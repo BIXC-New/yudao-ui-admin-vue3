@@ -41,16 +41,27 @@
           <el-button
             v-if="formData.deliveryType === DeliveryTypeEnum.EXPRESS.type"
             type="primary"
+            :disabled="shipmentInProgress"
             @click="delivery"
           >
-            发货
+            人工发货
           </el-button>
           <el-button
             v-if="formData.deliveryType === DeliveryTypeEnum.EXPRESS.type"
             type="primary"
+            :disabled="shipmentInProgress"
             @click="updateAddress"
           >
             修改地址
+          </el-button>
+          <el-button
+            v-if="showAutoShipment"
+            type="primary"
+            plain
+            :loading="submittingShipment"
+            @click="submitShipment"
+          >
+            立即寄件
           </el-button>
           <!-- 到店自提 -->
           <el-button
@@ -168,9 +179,27 @@
         <el-descriptions-item v-if="formData.deliveryTime" label="发货时间: ">
           {{ formatDate(formData.deliveryTime) }}
         </el-descriptions-item>
-        <el-descriptions-item v-for="item in 2" :key="item" label-class-name="no-colon" />
-        <el-descriptions-item v-if="expressTrackList.length > 0" label="物流详情: ">
-          <el-timeline>
+        <el-descriptions-item label="自动寄件">
+          <span v-if="latestShipment">{{
+            AutoDeliveryApi.shipmentStatusText[latestShipment.status]
+          }}</span>
+          <span v-else>暂无寄件记录</span>
+          <el-button
+            v-hasPermi="['trade:order:query']"
+            link
+            type="primary"
+            class="ml-8px"
+            @click="openShipmentLog"
+          >
+            下单日志
+          </el-button>
+        </el-descriptions-item>
+        <el-descriptions-item v-if="formData.logisticsNo" label="物流详情">
+          <el-button link type="primary" :loading="loadingTrack" @click="getTrack"
+            >刷新物流</el-button
+          >
+          <div v-if="!expressTrackList.length && !loadingTrack" class="text-info">暂无物流轨迹</div>
+          <el-timeline v-else-if="expressTrackList.length">
             <el-timeline-item
               v-for="(express, index) in expressTrackList"
               :key="index"
@@ -217,7 +246,8 @@
   </ContentWrap>
 
   <!-- 各种操作的弹窗 -->
-  <OrderDeliveryForm ref="deliveryFormRef" @success="getDetail" />
+  <OrderDeliveryForm ref="deliveryFormRef" @success="refreshShipping" />
+  <AutoDeliveryLog ref="autoLogRef" @changed="refreshShipping" />
   <OrderUpdateRemarkForm ref="updateRemarkForm" @success="getDetail" />
   <OrderUpdateAddressForm ref="updateAddressFormRef" @success="getDetail" />
   <OrderUpdatePriceForm ref="updatePriceFormRef" @success="getDetail" />
@@ -226,6 +256,8 @@
 import { parseId } from '@/utils/id'
 
 import * as TradeOrderApi from '@/api/mall/trade/order'
+import * as AutoDeliveryApi from '@/api/mall/trade/delivery/auto'
+import AutoDeliveryLog from '@/views/mall/trade/delivery/autoLog/AutoDeliveryLogDialog.vue'
 import { fenToYuan } from '@/utils'
 import { formatDate } from '@/utils/formatTime'
 import { DICT_TYPE, getDictLabel, getDictObj } from '@/utils/dict'
@@ -264,6 +296,47 @@ const formData = ref<TradeOrderApi.OrderVO>({
   items: [],
   logs: []
 })
+
+const autoLogRef = ref<InstanceType<typeof AutoDeliveryLog>>()
+const latestShipment = ref<AutoDeliveryApi.ShipmentLog>()
+const autoShipmentEnabled = ref(false)
+const submittingShipment = ref(false)
+const shipmentInProgress = computed(
+  () =>
+    latestShipment.value != null &&
+    ['PROCESSING', 'ACCEPTED', 'UNKNOWN', 'CONFLICT'].includes(latestShipment.value.status)
+)
+const showAutoShipment = computed(
+  () =>
+    formData.value.deliveryType === DeliveryTypeEnum.EXPRESS.type &&
+    autoShipmentEnabled.value &&
+    (!latestShipment.value || latestShipment.value.status === 'FAILED')
+)
+
+const openShipmentLog = () => {
+  if (formData.value.id != null) autoLogRef.value?.open(formData.value.id)
+}
+
+const submitShipment = async () => {
+  const orderId = formData.value.id
+  if (orderId == null) return
+  try {
+    await message.confirm('确认立即向快递平台下单？平台可能预扣运费。')
+  } catch {
+    return
+  }
+  submittingShipment.value = true
+  try {
+    const result = await AutoDeliveryApi.submitShipment(orderId)
+    latestShipment.value = result
+    const text = result.responseMessage || AutoDeliveryApi.shipmentStatusText[result.status]
+    if (result.status === 'ACCEPTED') message.success(text)
+    else message.warning(text)
+    await refreshShipping()
+  } finally {
+    submittingShipment.value = false
+  }
+}
 
 /** 各种操作 */
 const updateRemarkForm = ref() // 订单备注表单 Ref
@@ -332,14 +405,37 @@ const clipboardSuccess = () => {
 const deliveryExpressList = ref<DeliveryExpressApi.DeliveryExpressVO[]>([]) // 物流公司
 const expressTrackList = ref<Array<{ time?: Date | string; content?: string }>>([]) // 物流详情
 const pickUpStore = ref<DeliveryPickUpStoreApi.DeliveryPickUpStoreVO>() // 自提门店
+const loadingTrack = ref(false)
+const getTrack = async () => {
+  if (!formData.value.id || !formData.value.logisticsNo) {
+    expressTrackList.value = []
+    return
+  }
+  loadingTrack.value = true
+  try {
+    expressTrackList.value = await TradeOrderApi.getExpressTrackList(formData.value.id)
+  } finally {
+    loadingTrack.value = false
+  }
+}
+const getShipmentStatus = async () => {
+  if (formData.value.id == null || formData.value.deliveryType !== DeliveryTypeEnum.EXPRESS.type)
+    return
+  const data = await AutoDeliveryApi.getOrderShipmentStatus(formData.value.id)
+  autoShipmentEnabled.value = data.enabled
+  latestShipment.value = data.latest ?? undefined
+}
+const refreshShipping = async () => {
+  await getDetail()
+  await Promise.all([getShipmentStatus(), getTrack()])
+}
+
 onMounted(async () => {
   await getDetail()
   // 如果配送方式为快递，则查询物流公司
   if (formData.value.deliveryType === DeliveryTypeEnum.EXPRESS.type) {
     deliveryExpressList.value = await DeliveryExpressApi.getSimpleDeliveryExpressList()
-    if (formData.value.logisticsId) {
-      expressTrackList.value = await TradeOrderApi.getExpressTrackList(formData.value.id!)
-    }
+    await Promise.all([getShipmentStatus(), getTrack()])
   } else if (formData.value.deliveryType === DeliveryTypeEnum.PICK_UP.type) {
     if (formData.value.pickUpStoreId) {
       pickUpStore.value = await DeliveryPickUpStoreApi.getDeliveryPickUpStore(
