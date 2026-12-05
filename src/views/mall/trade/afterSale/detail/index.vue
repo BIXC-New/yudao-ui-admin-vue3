@@ -23,7 +23,16 @@
       </el-descriptions-item>
       <el-descriptions-item label="商家备注: ">{{ formData.order.remark }}</el-descriptions-item>
       <el-descriptions-item label="支付单号: ">
-        {{ formData.order.payOrderId }}
+        {{ formData.order.payOrderId ?? '-' }}
+        <el-button
+          v-if="formData.order.payOrderId"
+          v-hasPermi="['pay:order:query']"
+          link
+          type="primary"
+          @click="payOrderDetailRef?.open(formData.order.payOrderId!, formData.order)"
+        >
+          查看支付
+        </el-button>
       </el-descriptions-item>
       <el-descriptions-item label="付款方式: ">
         <dict-tag :type="DICT_TYPE.PAY_CHANNEL_CODE" :value="formData.order.payChannelCode!" />
@@ -33,7 +42,18 @@
 
     <!-- 售后信息 -->
     <el-descriptions title="售后信息">
-      <el-descriptions-item label="退款编号: ">{{ formData.no }}</el-descriptions-item>
+      <el-descriptions-item label="售后单号: ">{{ formData.no }}</el-descriptions-item>
+      <el-descriptions-item v-if="formData.payRefundId" label="支付退款单编号: ">
+        {{ formData.payRefundId }}
+        <el-button
+          v-hasPermi="['pay:refund:query']"
+          link
+          type="primary"
+          @click="payRefundDetailRef?.open(formData.payRefundId!)"
+        >
+          查看退款
+        </el-button>
+      </el-descriptions-item>
       <el-descriptions-item label="申请时间: ">
         {{ formatDate(formData.auditTime) }}
       </el-descriptions-item>
@@ -146,10 +166,14 @@
   </ContentWrap>
 
   <!-- 各种操作的弹窗 -->
+  <PayOrderDetail ref="payOrderDetailRef" />
+  <PayRefundDetail ref="payRefundDetailRef" />
   <UpdateAuditReasonForm ref="updateAuditReasonFormRef" @success="getDetail" />
 </template>
 <script lang="ts" setup>
 import { parseId } from '@/utils/id'
+import PayOrderDetail from '@/views/pay/order/OrderDetail.vue'
+import PayRefundDetail from '@/views/pay/refund/RefundDetail.vue'
 
 import * as AfterSaleApi from '@/api/mall/trade/afterSale/index'
 import { fenToYuan } from '@/utils'
@@ -168,6 +192,8 @@ const formData = ref<AfterSaleApi.TradeAfterSaleDetailVO>({
   order: {},
   logs: []
 } as AfterSaleApi.TradeAfterSaleDetailVO)
+const payOrderDetailRef = ref<InstanceType<typeof PayOrderDetail>>()
+const payRefundDetailRef = ref<InstanceType<typeof PayRefundDetail>>()
 const updateAuditReasonFormRef = ref() // 拒绝售后表单 Ref
 
 /** 获得 userType 颜色 */

@@ -30,6 +30,7 @@ export interface OrderVO {
 }
 
 export interface OrderDetailVO {
+  id?: number
   merchantOrderId?: string
   no?: string
   appId?: number
@@ -76,7 +77,7 @@ export const getOrder = async (id: number, sync?: boolean) => {
 
 // 获得支付订单的明细
 export const getOrderDetail = async (id: number) => {
-  return await request.get<OrderDetailVO>({ url: '/pay/order/get-detail?id=' + id })
+  return await request.get<OrderDetailVO | null>({ url: '/pay/order/get-detail?id=' + id })
 }
 
 // 提交支付订单

@@ -12,7 +12,18 @@
       </el-descriptions-item>
       <el-descriptions-item label="买家留言: ">{{ formData.userRemark }}</el-descriptions-item>
       <el-descriptions-item label="商家备注: ">{{ formData.remark }}</el-descriptions-item>
-      <el-descriptions-item label="支付单号: ">{{ formData.payOrderId }}</el-descriptions-item>
+      <el-descriptions-item label="支付单编号: ">
+        {{ formData.payOrderId ?? '-' }}
+        <el-button
+          v-if="formData.payOrderId"
+          v-hasPermi="['pay:order:query']"
+          link
+          type="primary"
+          @click="payOrderDetailRef?.open(formData.payOrderId!, formData)"
+        >
+          查看支付
+        </el-button>
+      </el-descriptions-item>
       <el-descriptions-item label="付款方式: ">
         <dict-tag :type="DICT_TYPE.PAY_CHANNEL_CODE" :value="formData.payChannelCode!" />
       </el-descriptions-item>
@@ -264,6 +275,7 @@
   </ContentWrap>
 
   <!-- 各种操作的弹窗 -->
+  <PayOrderDetail ref="payOrderDetailRef" />
   <OrderDeliveryForm ref="deliveryFormRef" @success="refreshShipping" />
   <AutoDeliveryLog ref="autoLogRef" @changed="refreshShipping" />
   <OrderUpdateRemarkForm ref="updateRemarkForm" @success="getDetail" />
@@ -272,6 +284,7 @@
 </template>
 <script lang="ts" setup>
 import { parseId } from '@/utils/id'
+import PayOrderDetail from '@/views/pay/order/OrderDetail.vue'
 
 import * as TradeOrderApi from '@/api/mall/trade/order'
 import * as AutoDeliveryApi from '@/api/mall/trade/delivery/auto'
@@ -315,6 +328,7 @@ const formData = ref<TradeOrderApi.OrderVO>({
   logs: []
 })
 
+const payOrderDetailRef = ref<InstanceType<typeof PayOrderDetail>>()
 const autoLogRef = ref<InstanceType<typeof AutoDeliveryLog>>()
 const latestShipment = ref<AutoDeliveryApi.ShipmentLog>()
 const autoShipmentEnabled = ref(false)
