@@ -41,7 +41,8 @@ export interface Spu {
   sliderPicUrls?: string[] // 商品轮播图
   introduction?: string // 商品简介
   deliveryTypes?: number[] // 配送方式
-  deliveryTemplateId?: number | undefined // 运费模版
+  deliveryTemplateId?: number // 运费模版
+  localDeliveryStoreId?: number // 同城配送发货门店
   brandId?: number // 商品品牌编号
   specType?: boolean // 商品规格
   subCommissionType?: boolean // 分销类型

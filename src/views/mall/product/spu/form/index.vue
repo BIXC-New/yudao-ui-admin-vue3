@@ -137,6 +137,7 @@ const formData = ref<ProductSpuApi.Spu>({
   sliderPicUrls: [], // 商品轮播图
   introduction: '', // 商品简介
   deliveryTypes: [], // 配送方式数组
+  localDeliveryStoreId: undefined,
   deliveryTemplateId: undefined, // 运费模版
   brandId: undefined, // 商品品牌
   specType: false, // 商品规格

@@ -101,6 +101,52 @@
       <el-form-item label="获取经纬度">
         <el-button type="primary" @click="openMapDialog">获取</el-button>
       </el-form-item>
+      <el-form-item label="同城配送">
+        <el-switch v-model="formData.localDeliveryEnabled" />
+      </el-form-item>
+      <template v-if="formData.localDeliveryEnabled">
+        <el-form-item label="配送范围" prop="localDeliveryScope">
+          <el-radio-group v-model="formData.localDeliveryScope">
+            <el-radio value="CITY">同城全市</el-radio>
+            <el-radio value="DISTRICT">指定区县</el-radio>
+            <el-radio value="RADIUS">同城限距</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item
+          v-if="formData.localDeliveryScope === 'DISTRICT'"
+          label="配送区县"
+          prop="localDeliveryAreaIds"
+        >
+          <el-cascader
+            v-model="formData.localDeliveryAreaIds"
+            :options="areaList"
+            :props="{ ...defaultProps, multiple: true }"
+            clearable
+          />
+        </el-form-item>
+        <el-form-item
+          v-if="formData.localDeliveryScope === 'RADIUS'"
+          label="配送半径"
+          prop="localDeliveryRadius"
+        >
+          <el-input-number v-model="formData.localDeliveryRadius" :min="1" :precision="0" />
+          <span class="ml-8px">米</span>
+        </el-form-item>
+        <el-form-item label="跑腿服务商">
+          <el-select v-model="formData.localDeliveryProvider" clearable placeholder="选择已注册的服务商">
+            <el-option
+              v-for="provider in selectableProviders"
+              :key="provider.code"
+              :label="provider.enabled === false ? provider.name + '（已停用）' : provider.name"
+              :value="provider.code"
+              :disabled="provider.enabled === false"
+            />
+          </el-select>
+          <span v-if="!providers.some((provider) => provider.enabled !== false)" class="ml-8px text-info">
+            请先在「跑腿服务商配置」中新增并启用服务商
+          </span>
+        </el-form-item>
+      </template>
     </el-form>
     <template #footer>
       <el-button @click="submitForm" type="primary" :disabled="formLoading">确 定</el-button>
@@ -117,6 +163,7 @@ import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { CommonStatusEnum } from '@/utils/constants'
 import { defaultProps } from '@/utils/tree'
 import { getAreaTree } from '@/api/system/area'
+import { getLocalProviders, type AutoDeliveryProvider } from '@/api/mall/trade/delivery/auto'
 import { bd09ToGcj02, gcj02ToBd09, MapDialog, toMapCoordinate } from '@/components/Map'
 const { t } = useI18n() // 国际化
 const message = useMessage() // 消息弹窗
@@ -125,6 +172,7 @@ const dialogVisible = ref(false) // 弹窗的是否展示
 const dialogTitle = ref('') // 弹窗的标题
 const formLoading = ref(false) // 表单的加载中：1）修改时的数据加载；2）提交的按钮禁用
 const formType = ref('') // 表单的类型：create - 新增；update - 修改
+const providers = ref<AutoDeliveryProvider[]>([])
 const formData = ref<DeliveryPickUpStoreApi.DeliveryPickUpStoreVO>({
   id: undefined,
   name: '',
@@ -137,8 +185,14 @@ const formData = ref<DeliveryPickUpStoreApi.DeliveryPickUpStoreVO>({
   closingTime: undefined,
   latitude: undefined,
   longitude: undefined,
-  status: CommonStatusEnum.ENABLE
+  status: CommonStatusEnum.ENABLE,
+  localDeliveryEnabled: false,
+  localDeliveryScope: 'CITY'
 })
+const selectableProviders = computed(() =>
+  providers.value.filter((provider) => provider.enabled !== false ||
+    provider.code === formData.value.localDeliveryProvider)
+)
 const formRules = reactive({
   name: [{ required: true, message: '门店名称不能为空', trigger: 'blur' }],
   logo: [{ required: true, message: '门店 logo 不能为空', trigger: 'blur' }],
@@ -152,7 +206,10 @@ const formRules = reactive({
   closingTime: [{ required: true, message: '营业结束时间不能为空', trigger: 'blur' }],
   latitude: [{ required: true, message: '纬度不能为空', trigger: 'blur' }],
   longitude: [{ required: true, message: '经度不能为空', trigger: 'blur' }],
-  status: [{ required: true, message: '开启状态不能为空', trigger: 'blur' }]
+  status: [{ required: true, message: '开启状态不能为空', trigger: 'blur' }],
+  localDeliveryScope: [{ required: true, message: '请选择配送范围' }],
+  localDeliveryAreaIds: [{ required: true, type: 'array' as const, min: 1, message: '请选择配送区县' }],
+  localDeliveryRadius: [{ required: true, message: '请输入配送半径' }]
 })
 const formRef = ref() // 表单 Ref
 const areaList = ref() // 区域树
@@ -164,6 +221,7 @@ const open = async (type: string, id?: number) => {
   dialogTitle.value = t('action.' + type)
   formType.value = type
   resetForm()
+  getLocalProviders().then((items) => (providers.value = items))
   // 修改时，设置数据
   if (id) {
     formLoading.value = true
@@ -186,7 +244,10 @@ const submitForm = async () => {
   // 提交请求
   formLoading.value = true
   try {
-    const data = formData.value
+    const data = {
+      ...formData.value,
+      localDeliveryProvider: formData.value.localDeliveryProvider || ''
+    }
     if (formType.value === 'create') {
       await DeliveryPickUpStoreApi.createDeliveryPickUpStore(data)
       message.success(t('common.createSuccess'))
@@ -216,7 +277,9 @@ const resetForm = () => {
     closingTime: undefined,
     latitude: undefined,
     longitude: undefined,
-    status: CommonStatusEnum.ENABLE
+    status: CommonStatusEnum.ENABLE,
+    localDeliveryEnabled: false,
+    localDeliveryScope: 'CITY'
   }
   formRef.value?.resetFields()
 }

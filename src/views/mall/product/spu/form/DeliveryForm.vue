@@ -26,6 +26,20 @@
         />
       </el-select>
     </el-form-item>
+    <el-form-item
+      v-if="formData.deliveryTypes?.includes(DeliveryTypeEnum.LOCAL.type)"
+      label="同城发货门店"
+      prop="localDeliveryStoreId"
+    >
+      <el-select
+        v-model="formData.localDeliveryStoreId"
+        class="w-80"
+        filterable
+        placeholder="请选择已启用同城配送的门店"
+      >
+        <el-option v-for="store in localStores" :key="store.id" :label="store.name" :value="store.id!" />
+      </el-select>
+    </el-form-item>
   </el-form>
 </template>
 <script lang="ts" setup>
@@ -34,6 +48,7 @@ import { copyValueToTarget } from '@/utils'
 import { propTypes } from '@/utils/propTypes'
 import type { Spu } from '@/api/mall/product/spu'
 import * as ExpressTemplateApi from '@/api/mall/trade/delivery/expressTemplate'
+import * as PickUpStoreApi from '@/api/mall/trade/delivery/pickUpStore'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { DeliveryTypeEnum } from '@/utils/constants'
 
@@ -51,11 +66,13 @@ const props = defineProps({
 const formRef = ref() // 表单 Ref
 const formData = reactive<Spu>({
   deliveryTypes: [], // 配送方式
-  deliveryTemplateId: undefined // 运费模版
+  deliveryTemplateId: undefined, // 运费模版
+  localDeliveryStoreId: undefined
 })
 const rules = reactive({
   deliveryTypes: [required],
-  deliveryTemplateId: [required]
+  deliveryTemplateId: [required],
+  localDeliveryStoreId: [required]
 })
 
 /** 将传进来的值赋值给 formData */
@@ -90,7 +107,13 @@ defineExpose({ validate })
 
 /** 初始化 */
 const deliveryTemplateList = ref<ExpressTemplateApi.DeliveryExpressTemplateVO[]>([]) // 运费模版
+const localStores = ref<PickUpStoreApi.DeliveryPickUpStoreVO[]>([])
 onMounted(async () => {
-  deliveryTemplateList.value = await ExpressTemplateApi.getSimpleTemplateList()
+  const [templates, stores] = await Promise.all([
+    ExpressTemplateApi.getSimpleTemplateList(),
+    PickUpStoreApi.getSimpleDeliveryPickUpStoreList()
+  ])
+  deliveryTemplateList.value = templates
+  localStores.value = stores.filter((store) => store.localDeliveryEnabled)
 })
 </script>

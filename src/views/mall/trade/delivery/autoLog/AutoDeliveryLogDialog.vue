@@ -1,5 +1,5 @@
 <template>
-  <Dialog v-model="visible" title="快递下单日志" width="min(1320px, 95vw)">
+  <Dialog v-model="visible" title="配送下单日志" width="min(1320px, 95vw)">
     <AutoDeliveryLogTable v-if="visible" :order-id="orderId" @changed="emit('changed')" />
   </Dialog>
 </template>

@@ -14,6 +14,11 @@ export interface DeliveryPickUpStoreVO {
   latitude?: number
   longitude?: number
   status: number
+  localDeliveryEnabled?: boolean
+  localDeliveryScope?: 'CITY' | 'DISTRICT' | 'RADIUS'
+  localDeliveryAreaIds?: number[]
+  localDeliveryRadius?: number
+  localDeliveryProvider?: string
   verifyUserIds?: number[] // 绑定用户编号组数
   verifyUsers?: UserVO[] // 绑定用户列表
 }

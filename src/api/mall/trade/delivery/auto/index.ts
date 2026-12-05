@@ -1,11 +1,12 @@
 import request from '@/config/axios'
 
 export type ShipmentStatus =
-  'PROCESSING' | 'ACCEPTED' | 'SHIPPED' | 'FAILED' | 'UNKNOWN' | 'CONFLICT'
+  'PROCESSING' | 'ACCEPTED' | 'SHIPPED' | 'FAILED' | 'UNKNOWN' | 'CONFLICT' | 'CANCELLED'
 
 export interface AutoDeliveryProvider {
   code: string
   name: string
+  enabled?: boolean
 }
 
 export interface AutoDeliveryConfig {
@@ -28,12 +29,21 @@ export interface AutoDeliveryConfig {
   customerConfigured?: boolean
 }
 
+export interface LocalDeliveryEvent {
+  operation: string
+  status?: string
+  time: string
+  message: string
+}
+
 export interface ShipmentLog {
   id: number
   orderId: number
   orderNo: string
   provider: string
   requestNo: string
+  deliveryType?: number
+  localEvents?: LocalDeliveryEvent[]
   status: ShipmentStatus
   expressName?: string
   quotedPrice?: number
@@ -54,13 +64,30 @@ export const shipmentStatusText: Record<ShipmentStatus, string> = {
   SHIPPED: '已揽收并发货',
   FAILED: '失败',
   UNKNOWN: '待核实',
-  CONFLICT: '待人工处理'
+  CONFLICT: '待人工处理',
+  CANCELLED: '已取消'
 }
+
+const localStatusText: Record<string, string> = {
+  WAITING_SUBMISSION: '待下单',
+  WAITING_ACCEPTANCE: '待接单',
+  WAITING_PICKUP: '待取货',
+  DELIVERING: '配送中',
+  DELIVERED: '已送达',
+  CANCELLED: '已取消',
+  EXCEPTION: '配送异常'
+}
+
+export const getShipmentStatusText = (log: ShipmentLog) =>
+  (log.deliveryType === 3 && localStatusText[log.platformStatus || '']) || shipmentStatusText[log.status]
 
 const baseUrl = '/trade/delivery/auto'
 
 export const getProviders = (): Promise<AutoDeliveryProvider[]> =>
   request.get({ url: baseUrl + '/providers' })
+
+export const getLocalProviders = (): Promise<AutoDeliveryProvider[]> =>
+  request.get({ url: baseUrl + '/local-providers' })
 
 export const getConfigPage = (params: {
   pageNo: number
@@ -82,6 +109,9 @@ export const getLogPage = (params: {
   pageSize: number
   orderId?: number
   orderNo?: string
+  deliveryType?: number
+  platformOrderId?: string
+  createTime?: string[]
   provider?: string
   status?: ShipmentStatus
 }): Promise<{ list: ShipmentLog[]; total: number }> =>
@@ -92,8 +122,8 @@ export const getOrderShipmentStatus = (
 ): Promise<{ enabled: boolean; latest?: ShipmentLog }> =>
   request.get({ url: baseUrl + '/order-status', params: { orderId } })
 
-export const submitShipment = (orderId: number): Promise<ShipmentLog> =>
-  request.post({ url: baseUrl + '/submit', params: { orderId } })
+export const submitShipment = (orderId: number, deliveryType?: number): Promise<ShipmentLog> =>
+  request.post({ url: baseUrl + '/submit', params: { orderId, deliveryType } })
 
 export const refreshShipment = (id: number) =>
   request.post({ url: baseUrl + '/refresh', params: { id } })

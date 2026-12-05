@@ -210,6 +210,24 @@
           </el-timeline>
         </el-descriptions-item>
       </div>
+      <template v-if="formData.deliveryType === DeliveryTypeEnum.LOCAL.type">
+        <el-descriptions-item v-if="formData.receiverDetailAddress" label="收货地址">
+          {{ formData.receiverAreaName }} {{ formData.receiverDetailAddress }}
+        </el-descriptions-item>
+        <el-descriptions-item label="同城配送">
+          <span>{{ latestShipment ? AutoDeliveryApi.getShipmentStatusText(latestShipment)
+            : formData.payStatus ? '待下单' : '待付款' }}</span>
+          <el-button class="ml-8px" link type="primary" @click="formData.id && autoLogRef?.open(formData.id)">
+            下单日志
+          </el-button>
+        </el-descriptions-item>
+        <el-descriptions-item v-if="latestShipment?.platformOrderId" label="平台配送单号">
+          {{ latestShipment.platformOrderId }}
+        </el-descriptions-item>
+        <el-descriptions-item v-if="latestShipment?.responseMessage" label="处理结果">
+          {{ latestShipment.responseMessage }}
+        </el-descriptions-item>
+      </template>
       <!-- 自提门店 -->
       <div v-if="formData.deliveryType === DeliveryTypeEnum.PICK_UP.type">
         <el-descriptions-item v-if="formData.pickUpStoreId" label="自提门店: ">
@@ -419,8 +437,8 @@ const getTrack = async () => {
   }
 }
 const getShipmentStatus = async () => {
-  if (formData.value.id == null || formData.value.deliveryType !== DeliveryTypeEnum.EXPRESS.type)
-    return
+  if (formData.value.id == null || ![DeliveryTypeEnum.EXPRESS.type, DeliveryTypeEnum.LOCAL.type]
+    .includes(formData.value.deliveryType ?? 0)) return
   const data = await AutoDeliveryApi.getOrderShipmentStatus(formData.value.id)
   autoShipmentEnabled.value = data.enabled
   latestShipment.value = data.latest ?? undefined
@@ -436,6 +454,8 @@ onMounted(async () => {
   if (formData.value.deliveryType === DeliveryTypeEnum.EXPRESS.type) {
     deliveryExpressList.value = await DeliveryExpressApi.getSimpleDeliveryExpressList()
     await Promise.all([getShipmentStatus(), getTrack()])
+  } else if (formData.value.deliveryType === DeliveryTypeEnum.LOCAL.type) {
+    await getShipmentStatus()
   } else if (formData.value.deliveryType === DeliveryTypeEnum.PICK_UP.type) {
     if (formData.value.pickUpStoreId) {
       pickUpStore.value = await DeliveryPickUpStoreApi.getDeliveryPickUpStore(
