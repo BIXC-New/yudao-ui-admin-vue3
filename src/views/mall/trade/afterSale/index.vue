@@ -39,11 +39,12 @@
           placeholder="请选择售后状态"
         >
           <el-option label="全部" value="0" />
+          <el-option label="商家待处理" value="pending" />
           <el-option
             v-for="dict in getDictOptions(DICT_TYPE.TRADE_AFTER_SALE_STATUS)"
             :key="dict.value"
             :label="dict.label"
-            :value="dict.value"
+            :value="String(dict.value)"
           />
         </el-select>
       </el-form-item>
@@ -87,6 +88,17 @@
           type="daterange"
           value-format="YYYY-MM-DD HH:mm:ss"
         />
+      </el-form-item>
+      <el-form-item label="等待时长" prop="pendingHours">
+        <el-input-number
+          v-model="queryParams.pendingHours"
+          :min="1"
+          :max="8760"
+          :precision="0"
+          class="!w-140px"
+          placeholder="小时"
+        />
+        <span class="ml-8px">填写后只查当前商家处理环节等待达到该时长的售后</span>
       </el-form-item>
       <el-form-item>
         <el-button @click="handleQuery">
@@ -135,7 +147,7 @@
           </div>
         </template>
       </el-table-column>
-      <el-table-column align="center" label="订单金额" min-width="120" prop="refundPrice">
+      <el-table-column align="center" label="申请退款金额" min-width="120" prop="refundPrice">
         <template #default="scope">
           <span>{{ fenToYuan(scope.row.refundPrice) }} 元</span>
         </template>
@@ -158,7 +170,7 @@
       </el-table-column>
       <el-table-column align="center" fixed="right" label="操作" width="160">
         <template #default="{ row }">
-          <el-button link type="primary" @click="openAfterSaleDetail(row.id)">处理退款</el-button>
+          <el-button link type="primary" @click="openAfterSaleDetail(row.id)">查看与处理</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -177,24 +189,25 @@ import { DICT_TYPE, getDictOptions } from '@/utils/dict'
 import { formatDate } from '@/utils/formatTime'
 import { createImageViewer } from '@/components/ImageViewer'
 import { TabsPaneContext } from 'element-plus'
-import { cloneDeep } from 'lodash-es'
 import { fenToYuan } from '@/utils'
 
 defineOptions({ name: 'TradeAfterSale' })
 
 const { push } = useRouter() // 路由跳转
+const route = useRoute()
 
 const loading = ref(true) // 列表的加载中
 const total = ref(0) // 列表的总页数
 const list = ref<AfterSaleApi.TradeAfterSaleVO[]>([]) // 列表的数据
-const statusTabs = ref([
-  {
-    label: '全部',
-    value: '0'
-  }
+const statusTabs = computed(() => [
+  { label: '全部', value: '0' },
+  { label: '商家待处理', value: 'pending' },
+  ...getDictOptions(DICT_TYPE.TRADE_AFTER_SALE_STATUS).map((dict) => ({
+    label: dict.label,
+    value: String(dict.value)
+  }))
 ])
-const queryFormRef = ref() // 搜索的表单
-// 查询参数
+const queryFormRef = ref()
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
@@ -204,22 +217,35 @@ const queryParams = reactive({
   spuName: null,
   createTime: [],
   way: null,
-  type: null
+  type: null,
+  pendingHours: undefined as number | undefined
 })
+let listRequestId = 0
 
-/** 查询列表 */
+/** 分页筛选由服务端执行，快速切换时只采纳最新一次响应。 */
 const getList = async () => {
+  const requestId = ++listRequestId
   loading.value = true
+  const { status, ...filters } = queryParams
   try {
-    const data = cloneDeep(queryParams)
-    // 处理掉全部的状态，不传就是全部
-    const queryData = data.status === '0' ? (({ status: _status, ...rest }) => rest)(data) : data
-    // 执行查询
-    const res = await AfterSaleApi.getAfterSalePage(queryData)
-    list.value = res.list as AfterSaleApi.TradeAfterSaleVO[]
-    total.value = res.total
+    const res = await AfterSaleApi.getAfterSalePage({
+      ...filters,
+      status: status && status !== '0' && status !== 'pending' ? Number(status) : undefined,
+      pendingOnly: status === 'pending' ? true : undefined
+    })
+    if (requestId === listRequestId) {
+      list.value = res.list
+      total.value = res.total
+    }
+  } catch {
+    if (requestId === listRequestId) {
+      list.value = []
+      total.value = 0
+    }
   } finally {
-    loading.value = false
+    if (requestId === listRequestId) {
+      loading.value = false
+    }
   }
 }
 
@@ -246,7 +272,7 @@ const tabClick = async (tab: TabsPaneContext) => {
 
 /** 处理退款 */
 const openAfterSaleDetail = (id: number) => {
-  push({ name: 'TradeAfterSaleDetail', params: { id } })
+  push({ name: 'TradeAfterSaleDetail', params: { id }, query: { status: queryParams.status } })
 }
 
 /** 查看订单详情 */
@@ -261,14 +287,46 @@ const imagePreview = (imgUrl: string) => {
   })
 }
 
-onMounted(async () => {
-  await getList()
-  // 设置 statuses 过滤
-  for (const dict of getDictOptions(DICT_TYPE.TRADE_AFTER_SALE_STATUS)) {
-    statusTabs.value.push({
-      label: dict.label,
-      value: dict.value
-    })
+/** 处理完售后返回时刷新列表，首次进入只请求一次。 */
+let wasDeactivated = false
+const syncRouteStatus = () => {
+  const status = route.query.status
+  // 首页状态入口在异步字典返回前也应按对应待办筛选。
+  const isMerchantStatus = Object.values(AfterSaleApi.merchantAfterSaleStatus).some(
+    (value) => value === status
+  )
+  if (
+    typeof status === 'string' &&
+    (isMerchantStatus || statusTabs.value.some((tab) => tab.value === status))
+  ) {
+    queryParams.status = status
+  } else {
+    queryParams.status = '0'
+  }
+}
+onMounted(() => {
+  syncRouteStatus()
+  getList()
+})
+onDeactivated(() => {
+  wasDeactivated = true
+})
+onActivated(() => {
+  if (wasDeactivated) {
+    wasDeactivated = false
+    if (route.query.status !== undefined) {
+      syncRouteStatus()
+    }
+    getList()
   }
 })
+watch(
+  () => route.query.status,
+  () => {
+    if (!wasDeactivated && route.name === 'TradeAfterSale') {
+      syncRouteStatus()
+      handleQuery()
+    }
+  }
+)
 </script>

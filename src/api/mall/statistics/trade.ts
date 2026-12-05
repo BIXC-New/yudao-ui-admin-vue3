@@ -34,8 +34,16 @@ export interface TradeOrderCountRespVO {
   undelivered?: number
   /** 待核销 */
   pickUp?: number
-  /** 退款中 */
+  /** 待审核售后（兼容旧字段） */
   afterSaleApply?: number
+  /** 售后待处理总数 */
+  afterSalePending?: number
+  /** 待审核售后 */
+  afterSaleAudit?: number
+  /** 待商家收货售后 */
+  afterSaleReceive?: number
+  /** 待退款售后 */
+  afterSaleRefund?: number
   /** 提现待审核 */
   auditingWithdraw?: number
 }

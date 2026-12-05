@@ -1,6 +1,13 @@
 import request from '@/config/axios'
 import type { OrderItemRespVO, OrderVO } from '@/api/mall/trade/order'
 
+// 与后端 AfterSaleStatusEnum 中需要商家处理的状态对应。
+export const merchantAfterSaleStatus = {
+  audit: '10',
+  receive: '30',
+  refund: '40'
+} as const
+
 export interface TradeAfterSaleVO {
   id?: number | null // 售后编号，主键自增
   no?: string // 售后单号
@@ -33,6 +40,21 @@ export interface TradeAfterSaleVO {
   receiveReason?: string // 收货备注
 }
 
+export interface TradeAfterSalePageReqVO {
+  pageNo: number
+  pageSize: number
+  status?: number | string
+  pendingOnly?: boolean
+  pendingHours?: number
+  userId?: number | string | null
+  no?: string | null
+  orderNo?: string | null
+  spuName?: string | null
+  way?: number | null
+  type?: number | null
+  createTime?: string[]
+}
+
 export interface TradeAfterSaleDetailVO extends TradeAfterSaleVO {
   order: OrderVO
   orderItem?: OrderItemRespVO
@@ -56,7 +78,7 @@ export interface ProductPropertiesVO {
 }
 
 // 获得交易售后分页
-export const getAfterSalePage = async (params) => {
+export const getAfterSalePage = async (params: TradeAfterSalePageReqVO) => {
   return await request.get<PageResult<TradeAfterSaleVO[]>>({
     url: `/trade/after-sale/page`,
     params

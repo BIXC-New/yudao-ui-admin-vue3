@@ -8,7 +8,7 @@
         v-for="item in data"
         :key="item.name"
         class="h-20 w-20% flex flex-col cursor-pointer items-center justify-center gap-2"
-        @click="handleClick(item.routerName)"
+        @click="handleClick(item)"
       >
         <CountTo
           :decimals="item.decimals"
@@ -25,6 +25,7 @@
 import * as ProductSpuApi from '@/api/mall/product/spu'
 import * as TradeStatisticsApi from '@/api/mall/statistics/trade'
 import * as PayStatisticsApi from '@/api/mall/statistics/pay'
+import { merchantAfterSaleStatus } from '@/api/mall/trade/afterSale'
 import { CardTitle } from '@/components/Card'
 import { fenToYuan } from '@/utils'
 
@@ -37,6 +38,7 @@ type OperationDataItem = {
   name: string
   value: number
   routerName: string
+  status?: string
   prefix?: string
   decimals?: number
 }
@@ -44,7 +46,24 @@ type OperationDataItem = {
 /** 数据 */
 const data = reactive<Record<string, OperationDataItem>>({
   orderUndelivered: { name: '待发货订单', value: 9, routerName: 'TradeOrder' },
-  orderAfterSaleApply: { name: '退款中订单', value: 4, routerName: 'TradeAfterSale' },
+  orderAfterSaleAudit: {
+    name: '待审核售后',
+    value: 0,
+    routerName: 'TradeAfterSale',
+    status: merchantAfterSaleStatus.audit
+  },
+  orderAfterSaleReceive: {
+    name: '待收货售后',
+    value: 0,
+    routerName: 'TradeAfterSale',
+    status: merchantAfterSaleStatus.receive
+  },
+  orderAfterSaleRefund: {
+    name: '待退款售后',
+    value: 0,
+    routerName: 'TradeAfterSale',
+    status: merchantAfterSaleStatus.refund
+  },
   orderWaitePickUp: { name: '待核销订单', value: 0, routerName: 'TradeOrder' },
   productAlertStock: { name: '库存预警', value: 0, routerName: 'ProductSpu' },
   productForSale: { name: '上架商品', value: 0, routerName: 'ProductSpu' },
@@ -65,9 +84,9 @@ const getOrderData = async () => {
   if (orderCount.undelivered != null) {
     data.orderUndelivered.value = orderCount.undelivered
   }
-  if (orderCount.afterSaleApply != null) {
-    data.orderAfterSaleApply.value = orderCount.afterSaleApply
-  }
+  data.orderAfterSaleAudit.value = orderCount.afterSaleAudit ?? orderCount.afterSaleApply ?? 0
+  data.orderAfterSaleReceive.value = orderCount.afterSaleReceive ?? 0
+  data.orderAfterSaleRefund.value = orderCount.afterSaleRefund ?? 0
   if (orderCount.pickUp != null) {
     data.orderWaitePickUp.value = orderCount.pickUp
   }
@@ -93,23 +112,30 @@ const getWalletRechargeData = async () => {
 /**
  * 跳转到对应页面
  *
- * @param routerName 路由页面组件的名称
+ * @param item 运营数据入口
  */
-const handleClick = (routerName: string) => {
-  router.push({ name: routerName })
+const handleClick = (item: OperationDataItem) => {
+  router.push({
+    name: item.routerName,
+    query: item.status ? { status: item.status } : undefined
+  })
 }
 
-/** 激活时 */
-onActivated(() => {
+/** 缓存页面返回时刷新，首次挂载与首次激活共享同一次加载。 */
+const refresh = () => {
   getOrderData()
   getProductData()
   getWalletRechargeData()
+}
+let wasDeactivated = false
+onMounted(refresh)
+onDeactivated(() => {
+  wasDeactivated = true
 })
-
-/** 初始化 **/
-onMounted(() => {
-  getOrderData()
-  getProductData()
-  getWalletRechargeData()
+onActivated(() => {
+  if (wasDeactivated) {
+    wasDeactivated = false
+    refresh()
+  }
 })
 </script>
