@@ -246,18 +246,24 @@ const getDetail = async () => {
     goReturnUrl('cancel')
     return
   }
-  // 1.3 如果已支付、或者已关闭，则直接跳转
-  if (data.status === PayOrderStatusEnum.SUCCESS.status) {
+  if (showTerminalResult(data.status)) return
+  payOrder.value = data
+}
+
+const showTerminalResult = (status: number) => {
+  if (status === PayOrderStatusEnum.SUCCESS.status) {
     message.success('支付成功')
     goReturnUrl('success')
-    return
-  } else if (data.status === PayOrderStatusEnum.CLOSED.status) {
-    message.error('无法支付，原因：订单已关闭')
+  } else if (status === PayOrderStatusEnum.REFUND.status) {
+    message.warning('该支付单已有退款，请查看退款记录')
+    goReturnUrl('refund')
+  } else if (status === PayOrderStatusEnum.CLOSED.status) {
+    message.warning('支付已关闭')
     goReturnUrl('close')
-    return
+  } else {
+    return false
   }
-  // 2. 正常展示支付信息
-  payOrder.value = data
+  return true
 }
 
 /** 提交支付 */
@@ -306,13 +312,7 @@ const submit0 = async (channelCode) => {
       ...buildSubmitParam(channelCode)
     }
     const data = await PayOrderApi.submitOrder(formData)
-    // 直接返回已支付的情况，例如说扫码支付
-    if (data.status === PayOrderStatusEnum.SUCCESS.status) {
-      clearQueryInterval()
-      message.success('支付成功！')
-      goReturnUrl('success')
-      return
-    }
+    if (showTerminalResult(data.status)) return
 
     // 展示对应的界面
     if (data.displayMode === PayDisplayModeEnum.URL.mode) {
@@ -387,28 +387,22 @@ const displayApp = (channelCode) => {
 }
 
 /** 轮询查询任务 */
+let polling = false
 const createQueryInterval = () => {
-  if (interval.value) {
-    return
-  }
+  if (interval.value) return
   interval.value = setInterval(async () => {
-    if (!id.value) {
-      return
+    if (!id.value || polling) return
+    const activeInterval = interval.value
+    polling = true
+    try {
+      const data = await PayOrderApi.getOrder(id.value)
+      if (data && interval.value === activeInterval) showTerminalResult(data.status)
+    } catch {
+      // 查单失败时保留当前支付状态，等待下一次查询。
+    } finally {
+      polling = false
     }
-    const data = await PayOrderApi.getOrder(id.value)
-    // 已支付
-    if (data.status === PayOrderStatusEnum.SUCCESS.status) {
-      clearQueryInterval()
-      message.success('支付成功！')
-      goReturnUrl('success')
-    }
-    // 已取消
-    if (data.status === PayOrderStatusEnum.CLOSED.status) {
-      clearQueryInterval()
-      message.error('支付已关闭！')
-      goReturnUrl('close')
-    }
-  }, 1000 * 2)
+  }, 2000)
 }
 
 /** 清空查询任务 */

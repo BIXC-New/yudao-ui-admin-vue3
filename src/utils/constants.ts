@@ -202,9 +202,13 @@ export const PayOrderStatusEnum = {
     status: 10,
     name: '已支付'
   },
-  CLOSED: {
+  REFUND: {
     status: 20,
-    name: '未支付'
+    name: '已退款'
+  },
+  CLOSED: {
+    status: 30,
+    name: '支付已关闭'
   }
 }
 
