@@ -40,6 +40,14 @@
         </el-button>
       </div>
     </el-card>
+    <div v-if="isDetail" v-hasPermi="['product:sku:stock-log:query']" class="mb-12px">
+      <template v-for="sku in formData.skus" :key="sku.id">
+        <el-button v-if="sku.id != null" link type="primary" @click="stockLogDrawer?.open(sku.id)">
+          库存流水 · SKU {{ sku.id }}
+        </el-button>
+      </template>
+    </div>
+    <StockLogDrawer ref="stockLogDrawer" />
     <el-tabs v-model="activeName">
       <el-tab-pane label="基础设置" name="info">
         <InfoForm
@@ -93,6 +101,7 @@
   </ContentWrap>
 </template>
 <script lang="ts" setup>
+import StockLogDrawer from '@/views/mall/product/lowStock/StockLogDrawer.vue'
 import { cloneDeep } from 'lodash-es'
 import { useTagsViewStore } from '@/store/modules/tagsView'
 import * as ProductSpuApi from '@/api/mall/product/spu'
@@ -106,6 +115,9 @@ import { convertToInteger, floatToFixed2, formatToFraction } from '@/utils'
 import { isEmpty } from '@/utils/is'
 
 defineOptions({ name: 'ProductSpuAdd' })
+
+const stockLogDrawer = ref<InstanceType<typeof StockLogDrawer>>()
+const originalStock = new Map<number, number>()
 
 const { t } = useI18n() // 国际化
 const message = useMessage() // 消息弹窗
@@ -231,7 +243,9 @@ const getDetail = async () => {
     formLoading.value = true
     try {
       const res = (await ProductSpuApi.getSpu(id)) as ProductSpuApi.Spu
+      originalStock.clear()
       res.skus?.forEach((item) => {
+        if (item.id != null && item.stock != null) originalStock.set(item.id, item.stock)
         if (isDetail.value) {
           item.price = floatToFixed2(item.price)
           item.marketPrice = floatToFixed2(item.marketPrice)
@@ -273,6 +287,11 @@ const submitForm = async () => {
       return
     }
     deepCopyFormData.skus!.forEach((item) => {
+      const expectedStock = item.id == null ? undefined : originalStock.get(item.id)
+      if (expectedStock != null) {
+        item.stockChanged = item.stock !== expectedStock
+        item.expectedStock = expectedStock
+      }
       // 给sku name赋值（使用商品名称作为 SKU 名称）
       item.name = deepCopyFormData.name
       // sku相关价格元转分

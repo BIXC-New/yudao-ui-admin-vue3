@@ -56,6 +56,7 @@ export interface TradeAfterSalePageReqVO {
 }
 
 export interface TradeAfterSaleDetailVO extends TradeAfterSaleVO {
+  canSyncRefunded?: boolean
   order: OrderVO
   orderItem?: OrderItemRespVO
   user?: {

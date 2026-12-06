@@ -1,6 +1,8 @@
 import request from '@/config/axios'
 
 export interface OrderVO {
+  canSyncPaid?: boolean
+  verifiedPayRefundId?: number
   // ========== 订单基本信息 ==========
   id?: number | null // 订单编号
   no?: string // 订单流水号
@@ -131,8 +133,8 @@ export const getOrderSummary = async (params: any) => {
 }
 
 // 查询交易订单详情
-export const getOrder = async (id: number | null) => {
-  return await request.get<OrderVO>({ url: `/trade/order/get-detail?id=` + id })
+export const getOrder = async (id: number | null, refundId?: number | null) => {
+  return await request.get<OrderVO>({ url: '/trade/order/get-detail', params: { id, refundId } })
 }
 
 // 查询交易订单物流详情

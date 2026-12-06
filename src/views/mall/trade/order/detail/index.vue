@@ -275,7 +275,19 @@
   </ContentWrap>
 
   <!-- 各种操作的弹窗 -->
+  <ContentWrap v-if="formData.canSyncPaid || formData.verifiedPayRefundId">
+    <el-button v-if="formData.canSyncPaid" :loading="syncingPaid" type="primary" @click="handleSyncPaid">
+      同步收款状态
+    </el-button>
+    <el-button
+      v-if="formData.verifiedPayRefundId"
+      @click="payRefundDetailRef?.open(formData.verifiedPayRefundId)"
+    >
+      查看整单退款
+    </el-button>
+  </ContentWrap>
   <PayOrderDetail ref="payOrderDetailRef" />
+  <PayRefundDetail ref="payRefundDetailRef" />
   <OrderDeliveryForm ref="deliveryFormRef" @success="refreshShipping" />
   <AutoDeliveryLog ref="autoLogRef" @changed="refreshShipping" />
   <OrderUpdateRemarkForm ref="updateRemarkForm" @success="getDetail" />
@@ -285,6 +297,8 @@
 <script lang="ts" setup>
 import { parseId } from '@/utils/id'
 import PayOrderDetail from '@/views/pay/order/OrderDetail.vue'
+import PayRefundDetail from '@/views/pay/refund/RefundDetail.vue'
+import { syncOrderPaid } from '@/api/mall/trade/order/exception'
 
 import * as TradeOrderApi from '@/api/mall/trade/order'
 import * as AutoDeliveryApi from '@/api/mall/trade/delivery/auto'
@@ -328,6 +342,8 @@ const formData = ref<TradeOrderApi.OrderVO>({
   logs: []
 })
 
+const payRefundDetailRef = ref<InstanceType<typeof PayRefundDetail>>()
+const syncingPaid = ref(false)
 const payOrderDetailRef = ref<InstanceType<typeof PayOrderDetail>>()
 const autoLogRef = ref<InstanceType<typeof AutoDeliveryLog>>()
 const latestShipment = ref<AutoDeliveryApi.ShipmentLog>()
@@ -402,7 +418,8 @@ const handlePickUp = async () => {
 }
 
 /** 获得详情 */
-const { params } = useRoute() // 查询参数
+const route = useRoute()
+const { params } = route // 查询参数
 const props = defineProps({
   id: propTypes.number.def(undefined), // 订单ID
   showPickUp: propTypes.bool.def(true) // 显示核销按钮
@@ -410,7 +427,7 @@ const props = defineProps({
 const id = parseId(params.id || props.id)
 const getDetail = async () => {
   if (id) {
-    const res = (await TradeOrderApi.getOrder(id)) as TradeOrderApi.OrderVO
+    const res = (await TradeOrderApi.getOrder(id, parseId(route.query.refundId))) as TradeOrderApi.OrderVO
     // 没有表单信息则关闭页面返回
     if (!res) {
       message.error('交易订单不存在')
@@ -420,12 +437,24 @@ const getDetail = async () => {
   }
 }
 
+const handleSyncPaid = async () => {
+  if (!id || syncingPaid.value) return
+  syncingPaid.value = true
+  try {
+    await syncOrderPaid(id)
+    message.success('收款状态已同步')
+  } finally {
+    syncingPaid.value = false
+    await getDetail()
+  }
+}
+
 /** 关闭 tag */
 const { delView } = useTagsViewStore() // 视图操作
 const { push, currentRoute } = useRouter() // 路由
 const close = () => {
   delView(unref(currentRoute))
-  push({ name: 'TradeOrder' })
+  push({ name: route.query.fromException === '1' ? 'TradeOrderException' : 'TradeOrder' })
 }
 
 /** 复制 */

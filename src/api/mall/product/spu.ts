@@ -19,6 +19,8 @@ export interface Sku {
   sourceSkuId?: string // 第三方平台 SKU 编号
   picUrl?: string // 图片地址
   stock?: number // 库存
+  stockChanged?: boolean
+  expectedStock?: number
   weight?: number // 商品重量，单位：kg 千克
   volume?: number // 商品体积，单位：m^3 平米
   firstBrokeragePrice?: number | string // 一级分销的佣金
@@ -144,4 +146,10 @@ export const getSpuSimpleList = async () => {
 // 从第三方平台采集商品信息（预览回填）
 export const importPreviewSpu = (data: SpuImportReqVO): Promise<SpuImportRespVO> => {
   return request.post({ url: '/product/spu/import-preview', data })
+}
+
+export const batchUpdateStatus = (data: { ids: number[]; status: number }) => {
+  return request.put<{ updatedCount: number; unchangedCount: number }>({
+    url: '/product/spu/batch-update-status', data
+  })
 }

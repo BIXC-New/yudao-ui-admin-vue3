@@ -194,6 +194,11 @@
   </ContentWrap>
 
   <!-- 各种操作的弹窗 -->
+  <ContentWrap v-if="formData.canSyncRefunded">
+    <el-button :loading="syncingRefund" type="primary" @click="handleSyncRefunded">
+      同步退款结果
+    </el-button>
+  </ContentWrap>
   <PayOrderDetail ref="payOrderDetailRef" />
   <PayRefundDetail ref="payRefundDetailRef" />
   <UpdateAuditReasonForm ref="updateAuditReasonFormRef" @success="getDetail" />
@@ -201,6 +206,7 @@
 <script lang="ts" setup>
 import { parseId } from '@/utils/id'
 import PayOrderDetail from '@/views/pay/order/OrderDetail.vue'
+import { syncAfterSaleRefunded } from '@/api/mall/trade/order/exception'
 import PayRefundDetail from '@/views/pay/refund/RefundDetail.vue'
 
 import * as AfterSaleApi from '@/api/mall/trade/afterSale/index'
@@ -312,7 +318,24 @@ const { delView } = useTagsViewStore() // 视图操作
 /** 关闭 tag */
 const close = () => {
   delView(unref(currentRoute))
-  push({ name: 'TradeAfterSale', query: { status: unref(currentRoute).query.status } })
+  if (unref(currentRoute).query.fromException === '1') {
+    push({ name: 'TradeOrderException' })
+  } else {
+    push({ name: 'TradeAfterSale', query: { status: unref(currentRoute).query.status } })
+  }
+}
+const syncingRefund = ref(false)
+const handleSyncRefunded = async () => {
+  const id = formData.value.id
+  if (!id || syncingRefund.value) return
+  syncingRefund.value = true
+  try {
+    await syncAfterSaleRefunded(id)
+    message.success('退款结果已同步')
+  } finally {
+    syncingRefund.value = false
+    await getDetail()
+  }
 }
 onMounted(async () => {
   await getDetail()

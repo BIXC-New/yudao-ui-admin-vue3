@@ -72,6 +72,28 @@
           新增
         </el-button>
         <el-button
+          v-hasPermi="['product:spu:update']"
+          :loading="batchLoading"
+          :disabled="selectedIds.length === 0 || queryParams.tabType === 4"
+          plain
+          type="success"
+          @click="handleBatchStatus(1)"
+        >
+          批量上架
+        </el-button>
+        <el-button
+          v-hasPermi="['product:spu:update']"
+          :loading="batchLoading"
+          :disabled="selectedIds.length === 0 || queryParams.tabType === 4"
+          plain
+          @click="handleBatchStatus(0)"
+        >
+          批量下架
+        </el-button>
+        <el-button v-if="router.hasRoute('ProductLowStock')" @click="push({ name: 'ProductLowStock' })">
+          低库存 SKU
+        </el-button>
+        <el-button
           v-hasPermi="['product:spu:export']"
           :loading="exportLoading"
           plain
@@ -95,7 +117,8 @@
         :name="item.type"
       />
     </el-tabs>
-    <el-table v-loading="loading" :data="list">
+    <el-table v-loading="loading" :data="list" @selection-change="handleSelectionChange">
+      <el-table-column type="selection" width="48" :selectable="(row) => row.status >= 0" />
       <el-table-column type="expand">
         <template #default="{ row }">
           <el-form class="spu-table-expand" label-position="left">
@@ -288,12 +311,15 @@ defineOptions({ name: 'ProductSpu' })
 const message = useMessage() // 消息弹窗
 const route = useRoute() // 路由
 const { t } = useI18n() // 国际化
-const { push } = useRouter() // 路由跳转
+const router = useRouter()
+const { push } = router
 
 const loading = ref(false) // 列表的加载中
 const exportLoading = ref(false) // 导出的加载中
 const total = ref(0) // 列表的总页数
 const list = ref<ProductSpuApi.Spu[]>([]) // 列表的数据
+const selectedIds = ref<number[]>([])
+const batchLoading = ref(false)
 // tabs 数据
 const tabsData = ref([
   {
@@ -357,6 +383,34 @@ const getTabsCount = async () => {
   const res = await ProductSpuApi.getTabsCount(queryParams.value)
   for (let objName in res) {
     tabsData.value[Number(objName)].count = res[objName]
+  }
+}
+
+const handleSelectionChange = (rows: ProductSpuApi.Spu[]) => {
+  selectedIds.value = rows.map((row) => row.id).filter((id): id is number => id !== undefined)
+}
+
+/** 批量上下架当前页所选商品 */
+const handleBatchStatus = async (status: number) => {
+  if (batchLoading.value) return
+  const ids = [...selectedIds.value]
+  if (!ids.length || ids.length > 100) {
+    message.warning('请选择 1 至 100 个商品')
+    return
+  }
+  const action = status === ProductSpuStatusEnum.ENABLE.status ? '上架' : '下架'
+  batchLoading.value = true
+  try {
+    await message.confirm(`确认将选中的 ${ids.length} 个商品${action}吗？`)
+    const result = await ProductSpuApi.batchUpdateStatus({ ids, status })
+    message.success(`已${action} ${result.updatedCount} 个，${result.unchangedCount} 个状态未变`)
+    selectedIds.value = []
+    await getTabsCount()
+    await getList()
+  } catch {
+    // 确认取消与接口失败均由现有提示处理。
+  } finally {
+    batchLoading.value = false
   }
 }
 
