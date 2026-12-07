@@ -28,6 +28,7 @@
     <el-form-item v-if="!formData.specType">
       <SkuList
         ref="skuListRef"
+        :enable-pricing="!isDetail"
         :prop-form-data="formData"
         :property-list="propertyList"
         :rule-config="ruleConfig"
@@ -43,11 +44,17 @@
     </el-form-item>
     <template v-if="formData.specType && propertyList.length > 0">
       <el-form-item v-if="!isDetail" label="批量设置">
-        <SkuList :is-batch="true" :prop-form-data="formData" :property-list="propertyList" />
+        <SkuList
+          enable-pricing
+          :is-batch="true"
+          :prop-form-data="formData"
+          :property-list="propertyList"
+        />
       </el-form-item>
       <el-form-item label="规格列表">
         <SkuList
           ref="skuListRef"
+          :enable-pricing="!isDetail"
           :is-detail="isDetail"
           :prop-form-data="formData"
           :property-list="propertyList"
