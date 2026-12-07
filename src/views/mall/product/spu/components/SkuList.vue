@@ -44,6 +44,16 @@
           class="w-100%"
           controls-position="right"
         />
+        <el-button
+          v-if="enablePricing"
+          class="mt-4px"
+          link
+          size="small"
+          type="primary"
+          @click="openPricingCalculator(row)"
+        >
+          定价计算器
+        </el-button>
       </template>
     </el-table-column>
     <el-table-column align="center" label="市场价" min-width="168">
@@ -281,16 +291,22 @@
     <!--  方便扩展每个活动配置的属性不一样  -->
     <slot name="extension"></slot>
   </el-table>
+  <PricingCalculatorDialog
+    v-if="enablePricing && !isDetail && !isActivityComponent"
+    ref="pricingCalculatorRef"
+    @apply="applySuggestedPrice"
+  />
 </template>
 <script lang="ts" setup>
 import { PropType, Ref } from 'vue'
-import { copyValueToTarget, formatToFraction } from '@/utils'
+import { convertToInteger, copyValueToTarget, formatToFraction } from '@/utils'
 import { propTypes } from '@/utils/propTypes'
 import { UploadImg } from '@/components/UploadFile'
 import type { Property, Sku, Spu } from '@/api/mall/product/spu'
 import { createImageViewer } from '@/components/ImageViewer'
 import { RuleConfig } from '@/views/mall/product/spu/components/index'
 import { PropertyAndValues } from './index'
+import PricingCalculatorDialog from './PricingCalculatorDialog.vue'
 import { ElTable } from 'element-plus'
 import { isEmpty } from '@/utils/is'
 
@@ -313,7 +329,8 @@ const props = defineProps({
   isBatch: propTypes.bool.def(false), // 是否作为批量操作组件
   isDetail: propTypes.bool.def(false), // 是否作为 sku 详情组件
   isComponent: propTypes.bool.def(false), // 是否作为 sku 选择组件
-  isActivityComponent: propTypes.bool.def(false) // 是否作为 sku 活动配置组件
+  isActivityComponent: propTypes.bool.def(false), // 是否作为 sku 活动配置组件
+  enablePricing: propTypes.bool.def(false)
 })
 const formData: Ref<Spu | undefined> = ref<Spu>() // 表单数据
 const skuList = ref<Sku[]>([
@@ -331,6 +348,27 @@ const skuList = ref<Sku[]>([
     secondBrokeragePrice: 0 // 二级分销的佣金
   }
 ]) // 批量添加时的临时数据
+
+const pricingCalculatorRef = ref<InstanceType<typeof PricingCalculatorDialog>>()
+const pricingSku = shallowRef<Sku>()
+
+const openPricingCalculator = (row: Sku) => {
+  pricingSku.value = row
+  const fixedCommission = formData.value?.subCommissionType
+    ? (convertToInteger(row.firstBrokeragePrice) + convertToInteger(row.secondBrokeragePrice)) / 100
+    : undefined
+  pricingCalculatorRef.value?.open(Number(row.costPrice ?? 0), fixedCommission)
+}
+
+const applySuggestedPrice = (price: number) => {
+  const row = pricingSku.value
+  const rows = props.isBatch ? skuList.value : formData.value?.skus
+  if (!row || !rows?.includes(row)) {
+    message.warning('规格已变更，请重新打开定价计算器')
+    return
+  }
+  row.price = price
+}
 
 /** 商品图预览 */
 const imagePreview = (imgUrl: string) => {
