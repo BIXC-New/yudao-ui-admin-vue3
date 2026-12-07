@@ -22,6 +22,17 @@
           type="textarea"
         />
       </el-form-item>
+      <el-form-item label="英文名称">
+        <AppTranslationInput v-model="formData.translations" field="name" />
+      </el-form-item>
+      <el-form-item label="英文描述">
+        <AppTranslationInput
+          v-model="formData.translations"
+          field="description"
+          variant="textarea"
+          :maxlength="512"
+        />
+      </el-form-item>
       <el-form-item label="优惠劵类型" prop="productScope">
         <el-radio-group v-model="formData.productScope">
           <el-radio
@@ -192,6 +203,8 @@
   </Dialog>
 </template>
 <script lang="ts" setup>
+import type { MallTranslations } from '@/api/mall/translations'
+import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import * as CouponTemplateApi from '@/api/mall/promotion/coupon/couponTemplate'
 import {
@@ -214,6 +227,7 @@ const formLoading = ref(false) // 表单的加载中：1）修改时的数据加
 const formType = ref('') // 表单的类型：create - 新增；update - 修改
 const formData = ref({
   id: undefined,
+  translations: undefined as MallTranslations | undefined,
   name: undefined,
   discountType: PromotionDiscountTypeEnum.PRICE.type,
   discountPrice: undefined,
@@ -337,6 +351,7 @@ const submitForm = async () => {
 const resetForm = () => {
   formData.value = {
     id: undefined,
+    translations: undefined,
     name: undefined,
     description: undefined,
     discountType: PromotionDiscountTypeEnum.PRICE.type,

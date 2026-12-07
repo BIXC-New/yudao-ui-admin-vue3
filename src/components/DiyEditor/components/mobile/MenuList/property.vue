@@ -5,7 +5,7 @@
 
     <!-- 表单 -->
     <el-form label-width="60px" :model="formData" class="m-t-8px">
-      <Draggable v-model="formData.list" :empty-item="EMPTY_MENU_LIST_ITEM_PROPERTY">
+      <Draggable v-model="formData.list" :empty-item="emptyItem">
         <template #default="{ element }">
           <el-form-item label="图标" prop="iconUrl">
             <UploadImg v-model="element.iconUrl" height="80px" width="80px">
@@ -29,6 +29,7 @@
 
 <script setup lang="ts">
 import { useVModel } from '@vueuse/core'
+import { cloneDiyDefaults, diyContentLocaleKey } from '@/components/DiyEditor/localization'
 import {
   EMPTY_MENU_LIST_ITEM_PROPERTY,
   MenuListProperty
@@ -40,6 +41,10 @@ defineOptions({ name: 'MenuListProperty' })
 const props = defineProps<{ modelValue: MenuListProperty }>()
 const emit = defineEmits(['update:modelValue'])
 const formData = useVModel(props, 'modelValue', emit)
+const emptyItem = cloneDiyDefaults(
+  EMPTY_MENU_LIST_ITEM_PROPERTY,
+  inject(diyContentLocaleKey, 'zh-CN')
+)
 </script>
 
 <style scoped lang="scss"></style>

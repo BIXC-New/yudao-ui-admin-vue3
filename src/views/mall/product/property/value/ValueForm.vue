@@ -13,6 +13,9 @@
       <el-form-item label="名称" prop="name">
         <el-input v-model="formData.name" placeholder="请输入名称" />
       </el-form-item>
+      <el-form-item label="英文名称">
+        <AppTranslationInput v-model="formData.translations" field="name" />
+      </el-form-item>
       <el-form-item label="备注" prop="remark">
         <el-input v-model="formData.remark" placeholder="请输入内容" type="textarea" />
       </el-form-item>
@@ -24,6 +27,7 @@
   </Dialog>
 </template>
 <script lang="ts" setup>
+import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import * as PropertyApi from '@/api/mall/product/property'
 
 defineOptions({ name: 'ProductPropertyValueForm' })
@@ -35,12 +39,7 @@ const dialogVisible = ref(false) // 弹窗的是否展示
 const dialogTitle = ref('') // 弹窗的标题
 const formLoading = ref(false) // 表单的加载中：1）修改时的数据加载；2）提交的按钮禁用
 const formType = ref('') // 表单的类型：create - 新增；update - 修改
-const formData = ref<{
-  id?: number
-  propertyId?: number
-  name: string
-  remark?: string
-}>({
+const formData = ref<PropertyApi.PropertyValueVO>({
   id: undefined as number | undefined,
   propertyId: undefined as number | undefined,
   name: '',

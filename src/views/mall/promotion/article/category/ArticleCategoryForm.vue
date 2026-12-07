@@ -10,6 +10,9 @@
       <el-form-item label="分类名称" prop="name">
         <el-input v-model="formData.name" placeholder="请输入分类名称" />
       </el-form-item>
+      <el-form-item label="英文名称">
+        <AppTranslationInput v-model="formData.translations" field="name" />
+      </el-form-item>
       <el-form-item label="图标地址" prop="picUrl">
         <UploadImg v-model="formData.picUrl" height="80px" />
       </el-form-item>
@@ -35,6 +38,8 @@
   </Dialog>
 </template>
 <script lang="ts" setup>
+import type { MallTranslations } from '@/api/mall/translations'
+import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import * as ArticleCategoryApi from '@/api/mall/promotion/articleCategory'
 import { CommonStatusEnum } from '@/utils/constants'
@@ -50,6 +55,7 @@ const formLoading = ref(false) // 表单的加载中：1）修改时的数据加
 const formType = ref('') // 表单的类型：create - 新增；update - 修改
 const formData = ref({
   id: undefined as number | undefined,
+  translations: undefined as MallTranslations | undefined,
   name: undefined as string | undefined,
   picUrl: undefined as string | undefined,
   status: undefined as number | undefined,
@@ -110,6 +116,7 @@ const submitForm = async () => {
 const resetForm = () => {
   formData.value = {
     id: undefined,
+    translations: undefined,
     name: undefined,
     picUrl: undefined,
     status: CommonStatusEnum.ENABLE,

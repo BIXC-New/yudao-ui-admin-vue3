@@ -1,4 +1,5 @@
 import request from '@/config/axios'
+import type { MallTranslations } from '@/api/mall/translations'
 
 export interface CouponTemplateVO {
   id: number
@@ -21,6 +22,7 @@ export interface CouponTemplateVO {
   discountLimitPrice: number
   takeCount: number
   useCount: number
+  translations?: MallTranslations
 }
 
 // 创建优惠劵模板

@@ -1,4 +1,5 @@
 import request from '@/config/axios'
+import type { MallTranslations } from '@/api/mall/translations'
 
 /**
  * 商品品牌
@@ -28,6 +29,7 @@ export interface BrandVO {
    * 开启状态
    */
   status: number
+  translations?: MallTranslations
 }
 
 // 创建商品品牌

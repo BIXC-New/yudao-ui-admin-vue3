@@ -3,6 +3,29 @@
   <doc-alert title="【交易】购物车" url="https://doc.iocoder.cn/mall/trade-cart/" />
 
   <ContentWrap>
+    <el-form v-loading="mallLanguageLoading" label-width="120px" @submit.prevent>
+      <el-form-item label="商城默认语言">
+        <el-select v-model="mallLanguage" class="w-200px">
+          <el-option label="简体中文" value="zh-CN" />
+          <el-option label="英文" value="en" />
+        </el-select>
+        <el-button
+          v-hasPermi="['trade:config:save']"
+          :disabled="!mallLanguageLoaded"
+          :loading="mallLanguageLoading"
+          class="ml-12px"
+          @click="saveMallLanguage"
+        >
+          保存语言
+        </el-button>
+        <div class="w-full text-secondary">
+          用户在 App 内主动切换后，优先使用用户选择的语言。
+        </div>
+      </el-form-item>
+    </el-form>
+  </ContentWrap>
+
+  <ContentWrap>
     <el-form
       ref="formRef"
       v-loading="formLoading"
@@ -32,6 +55,25 @@
               />
             </el-select>
           </el-form-item>
+          <el-form-item v-if="formData.afterSaleRefundReasons?.length" label="英文退款理由">
+            <div class="w-full flex flex-col gap-8px">
+              <div
+                v-for="reason in formData.afterSaleRefundReasons"
+                :key="reason"
+                class="flex items-center gap-12px"
+              >
+                <el-text class="min-w-120px">{{ reason }}</el-text>
+                <el-input
+                  :model-value="getReasonTranslation('refund', reason)"
+                  :aria-label="`退款理由英文翻译：${reason}`"
+                  class="w-80!"
+                  placeholder="请输入商城英文理由"
+                  clearable
+                  @update:model-value="setReasonTranslation('refund', reason, $event)"
+                />
+              </div>
+            </div>
+          </el-form-item>
           <el-form-item label="退货理由" prop="afterSaleReturnReasons">
             <el-select
               v-model="formData.afterSaleReturnReasons"
@@ -47,6 +89,25 @@
                 :value="reason"
               />
             </el-select>
+          </el-form-item>
+          <el-form-item v-if="formData.afterSaleReturnReasons?.length" label="英文退货理由">
+            <div class="w-full flex flex-col gap-8px">
+              <div
+                v-for="reason in formData.afterSaleReturnReasons"
+                :key="reason"
+                class="flex items-center gap-12px"
+              >
+                <el-text class="min-w-120px">{{ reason }}</el-text>
+                <el-input
+                  :model-value="getReasonTranslation('return', reason)"
+                  :aria-label="`退货理由英文翻译：${reason}`"
+                  class="w-80!"
+                  placeholder="请输入商城英文理由"
+                  clearable
+                  @update:model-value="setReasonTranslation('return', reason, $event)"
+                />
+              </div>
+            </div>
           </el-form-item>
         </el-tab-pane>
         <!-- 配送 -->
@@ -209,6 +270,31 @@ import { cloneDeep } from 'lodash-es'
 defineOptions({ name: 'TradeConfig' })
 
 const message = useMessage() // 消息弹窗
+const mallLanguage = ref<ConfigApi.MallLanguage>('zh-CN')
+const mallLanguageLoading = ref(false)
+const mallLanguageLoaded = ref(false)
+
+const getMallLanguage = async () => {
+  mallLanguageLoading.value = true
+  try {
+    mallLanguage.value = (await ConfigApi.getMallLanguage()) ?? 'zh-CN'
+    mallLanguageLoaded.value = true
+  } finally {
+    mallLanguageLoading.value = false
+  }
+}
+
+const saveMallLanguage = async () => {
+  if (!mallLanguageLoaded.value || mallLanguageLoading.value) return
+  mallLanguageLoading.value = true
+  try {
+    await ConfigApi.saveMallLanguage(mallLanguage.value)
+    message.success('商城默认语言已保存')
+  } finally {
+    mallLanguageLoading.value = false
+  }
+}
+
 
 const formLoading = ref(false) // 表单的加载中：1）修改时的数据加载；2）提交的按钮禁用
 const formRef = ref()
@@ -250,6 +336,26 @@ const formRules = reactive({
   ]
 })
 
+const getReasonTranslation = (type: ConfigApi.AfterSaleReasonType, reason: string) => {
+  const reasons = formData.value.afterSaleReasonTranslations?.en?.[type]
+  return reasons && Object.hasOwn(reasons, reason) ? reasons[reason] : ''
+}
+
+const setReasonTranslation = (
+  type: ConfigApi.AfterSaleReasonType,
+  reason: string,
+  value: string
+) => {
+  const translations = formData.value.afterSaleReasonTranslations
+  formData.value.afterSaleReasonTranslations = {
+    ...translations,
+    en: {
+      ...translations?.en,
+      [type]: { ...translations?.en?.[type], [reason]: value }
+    }
+  }
+}
+
 const submitForm = async () => {
   if (formLoading.value) return
   // 校验表单
@@ -260,10 +366,27 @@ const submitForm = async () => {
   formLoading.value = true
   try {
     const data = cloneDeep(unref(formData.value)) as unknown as ConfigApi.ConfigVO
+    if (data.afterSaleReasonTranslations?.en) {
+      data.afterSaleReasonTranslations.en = {
+        refund: Object.fromEntries(
+          (data.afterSaleRefundReasons ?? []).map((reason) => [
+            reason,
+            getReasonTranslation('refund', reason)
+          ])
+        ),
+        return: Object.fromEntries(
+          (data.afterSaleReturnReasons ?? []).map((reason) => [
+            reason,
+            getReasonTranslation('return', reason)
+          ])
+        )
+      }
+    }
     // 金额放大
     data.deliveryExpressFreePrice = data.deliveryExpressFreePrice * 100
     data.brokerageWithdrawMinPrice = data.brokerageWithdrawMinPrice * 100
     await ConfigApi.saveTradeConfig(data)
+    formData.value.afterSaleReasonTranslations = data.afterSaleReasonTranslations
     message.success('保存成功')
   } finally {
     formLoading.value = false
@@ -289,5 +412,6 @@ const getConfig = async () => {
 /** 初始化 **/
 onMounted(() => {
   getConfig()
+  getMallLanguage()
 })
 </script>

@@ -1,29 +1,39 @@
 <template>
   <DiyEditor
-    v-if="formData && !formLoading"
-    v-model="currentFormData!.property"
+    v-if="currentFormData && !formLoading"
+    :key="`${locale}-${selectedTemplateItem}`"
+    v-model="property"
     :libs="libs"
     :shop-theme="shopTheme"
     :preview-url="previewUrl"
+    :content-locale="locale"
     :show-navigation-bar="selectedTemplateItem !== 0"
     :show-page-config="selectedTemplateItem !== 0"
     :show-tab-bar="selectedTemplateItem === 0"
     :title="templateItems[selectedTemplateItem].name"
-    @reset="handleEditorReset"
+    @reset="storeEditorSelection"
     @save="submitForm"
   >
     <template #toolBarLeft>
-      <el-radio-group
-        :model-value="selectedTemplateItem"
-        class="h-full!"
-        @change="handleTemplateItemChange"
-      >
+      <el-radio-group v-model="selectedTemplateItem" class="h-full!">
         <el-tooltip v-for="(item, index) in templateItems" :key="index" :content="item.name">
           <el-radio-button :value="index">
             <Icon :icon="item.icon" :size="24" />
           </el-radio-button>
         </el-tooltip>
       </el-radio-group>
+      <el-radio-group v-model="locale" aria-label="装修内容语言">
+        <el-radio-button value="zh-CN">中文商城</el-radio-button>
+        <el-radio-button value="en">英文商城</el-radio-button>
+      </el-radio-group>
+      <AppTranslationInput
+        v-if="locale === 'en' && selectedTemplateItem !== 0"
+        v-model="pageTranslations"
+        field="name"
+        class="ml-8px w-180px!"
+        aria-label="英文页面名称"
+        placeholder="英文页面名称"
+      />
     </template>
   </DiyEditor>
 </template>
@@ -31,195 +41,126 @@
 // TODO @疯狂：要不要建个 decorate 目录，然后挪进去，改成 index.vue，这样可以更明确看到是个独立界面哈，更好找
 import * as DiyTemplateApi from '@/api/mall/promotion/diy/template'
 import * as DiyPageApi from '@/api/mall/promotion/diy/page'
+import {
+  getDiyProperty,
+  getDiyPropertyUpdate,
+  setDiyProperty,
+  type DiyLocale
+} from '@/api/mall/promotion/diy/localization'
 import { useTagsViewStore } from '@/store/modules/tagsView'
-import { DiyComponentLibrary, PAGE_LIBS } from '@/components/DiyEditor/util' // 商城的 DIY 组件，在 DiyEditor 目录下
-import { toNumber } from 'lodash-es'
-import { isEmpty } from '@/utils/is'
+import { PAGE_LIBS } from '@/components/DiyEditor/util'
 import { getTenantId } from '@/utils/auth'
+import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
+import type { MallTranslations } from '@/api/mall/translations'
 
 /** 装修模板表单 */
 defineOptions({ name: 'DiyTemplateDecorate' })
 
 // 左上角工具栏操作按钮
 const selectedTemplateItem = ref(0)
-const templateItems = reactive([
+const templateItems = [
   { name: '基础设置', icon: 'ep:iphone' },
   { name: '首页', icon: 'ep:home-filled' },
   { name: '我的', icon: 'ep:user-filled' }
-])
+]
 
 const message = useMessage() // 消息弹窗
 
 const formLoading = ref(false) // 表单的加载中：1）修改时的数据加载；2）提交的按钮禁用
 const formData = ref<DiyTemplateApi.DiyTemplatePropertyVO>()
-const formRef = ref() // 表单 Ref
-// 当前编辑的属性
-const currentFormData = ref<DiyTemplateApi.DiyTemplatePropertyVO | DiyPageApi.DiyPageVO>({
-  property: ''
-} as DiyPageApi.DiyPageVO)
-// templateItem 对应的缓存
-const currentFormDataMap = ref<
-  Map<string, DiyTemplateApi.DiyTemplatePropertyVO | DiyPageApi.DiyPageVO>
->(new Map())
-// 基础设置的主题同步到首页和个人中心编辑预览。
+const locale = ref<DiyLocale>('zh-CN')
+const modifiedItems = { 'zh-CN': new Set<number>(), en: new Set<number>() }
+const libs = computed(() => (selectedTemplateItem.value === 0 ? [] : PAGE_LIBS))
+const records = computed(() => [
+  formData.value,
+  ...templateItems
+    .slice(1)
+    .map((item) => formData.value?.pages.find((page) => page.name === item.name))
+])
 const shopTheme = computed(() => {
-  const property = formData.value?.property
+  const property = formData.value ? getDiyProperty(formData.value, locale.value) : undefined
   const parsed = typeof property === 'string' ? JSON.parse(property || '{}') : property
-  const home = formData.value?.pages.find((page) => page.name === '??')?.property
+  const homeRecord = records.value[1]
+  const home = homeRecord ? getDiyProperty(homeRecord, locale.value) : undefined
   const homePage = typeof home === 'string' ? JSON.parse(home || '{}') : home
   return { ...parsed?.tabBar, previewBackground: homePage?.page?.backgroundColor }
 })
-// 商城 H5 预览地址
-const previewUrl = ref('')
-
-// 获取详情
-const getPageDetail = async (id: any) => {
-  formLoading.value = true
-  try {
-    formData.value = await DiyTemplateApi.getDiyTemplateProperty(id)
-    // 拼接手机预览链接
-    const domain = import.meta.env.VITE_MALL_H5_DOMAIN
-    previewUrl.value = `${domain}?templateId=${formData.value.id}&tenantId=${getTenantId()}`
-  } finally {
-    formLoading.value = false
+const currentFormData = computed(() => records.value[selectedTemplateItem.value])
+const pageTranslations = computed({
+  get: () => currentFormData.value?.translations,
+  set: (translations: MallTranslations | undefined) => {
+    if (!currentFormData.value) return
+    currentFormData.value.translations = translations
+    modifiedItems.en.add(selectedTemplateItem.value)
   }
-}
+})
+const property = computed({
+  get: () => (currentFormData.value ? getDiyProperty(currentFormData.value, locale.value) : ''),
+  set: (value: string) => {
+    if (!currentFormData.value || value === property.value) return
+    setDiyProperty(currentFormData.value, locale.value, value)
+    modifiedItems[locale.value].add(selectedTemplateItem.value)
+  }
+})
+const previewUrl = computed(() => {
+  const domain = import.meta.env.VITE_MALL_H5_DOMAIN
+  if (!domain || !formData.value?.id) return ''
+  const params = new URLSearchParams({
+    templateId: String(formData.value.id),
+    tenantId: String(getTenantId()),
+    locale: locale.value
+  })
+  return `${domain}?${params}`
+})
 
-// 模板组件库
-const templateLibs = [] as DiyComponentLibrary[]
-// 当前组件库
-const libs = ref<DiyComponentLibrary[]>(templateLibs)
-// 模板选项切换
-const handleTemplateItemChange = (val: number) => {
-  // 缓存模版编辑数据
-  currentFormDataMap.value.set(
-    templateItems[selectedTemplateItem.value].name,
-    currentFormData.value!
-  )
-  // 读取模版缓存
-  const data = currentFormDataMap.value.get(templateItems[val].name)
-
-  // 切换模版
-  selectedTemplateItem.value = val
-  // 编辑模板
-  if (val === 0) {
-    libs.value = templateLibs
-    currentFormData.value = (isEmpty(data) ? formData.value : data) as
-      | DiyTemplateApi.DiyTemplatePropertyVO
-      | DiyPageApi.DiyPageVO
+// 保存当前语言下所有已修改的页面和基础设置。
+const submitForm = async () => {
+  const savedLocale = locale.value
+  const pendingItems = modifiedItems[savedLocale]
+  if (pendingItems.size === 0) {
+    message.info('当前语言暂无修改')
     return
   }
-
-  // 编辑页面
-  libs.value = PAGE_LIBS
-  currentFormData.value = (
-    isEmpty(data)
-      ? formData.value!.pages.find(
-          (page: DiyPageApi.DiyPageVO) => page.name === templateItems[val].name
-        )
-      : data
-  ) as DiyTemplateApi.DiyTemplatePropertyVO | DiyPageApi.DiyPageVO
-}
-
-// 提交表单
-const submitForm = async () => {
-  // 校验表单
-  if (!formRef) return
-  // 提交请求
   formLoading.value = true
   try {
-    currentFormDataMap.value.set(
-      templateItems[selectedTemplateItem.value].name,
-      currentFormData.value!
-    )
-    // 对所有的 templateItems 都进行保存，有缓存则保存缓存，解决都有修改时只保存了当前所编辑的 templateItem，导致装修效果存在差异
-    for (let i = 0; i < templateItems.length; i++) {
-      const data = currentFormDataMap.value.get(templateItems[i].name) as any
-      // 情况一：基础设置
-      if (i === 0) {
-        // 提交模板属性
-        await DiyTemplateApi.updateDiyTemplateProperty(isEmpty(data) ? unref(formData)! : data)
-        continue
-      }
-      // 提交页面属性
-      // 情况二：提交当前正在编辑的页面
-      if (currentFormData.value?.name?.includes(templateItems[i].name)) {
-        await DiyPageApi.updateDiyPageProperty(unref(currentFormData)!)
-        continue
-      }
-      // 情况三：提交页面编辑缓存
-      if (!isEmpty(data)) {
-        await DiyPageApi.updateDiyPageProperty(data!)
-      }
+    for (const index of pendingItems) {
+      const record = records.value[index]
+      if (!record?.id) continue
+      const update =
+        index === 0 ? DiyTemplateApi.updateDiyTemplateProperty : DiyPageApi.updateDiyPageProperty
+      await update(getDiyPropertyUpdate(record.id, record, savedLocale))
+      pendingItems.delete(index)
     }
-    message.success('保存成功')
+    message.success(savedLocale === 'en' ? '英文商城已保存' : '中文商城已保存')
   } finally {
     formLoading.value = false
   }
 }
 
-// 重置表单
-const resetForm = () => {
-  formData.value = {
-    id: undefined,
-    name: '',
-    used: false,
-    usedTime: undefined,
-    remark: '',
-    previewPicUrls: [],
-    property: '',
-    pages: []
-  } as DiyTemplateApi.DiyTemplatePropertyVO
-  formRef.value?.resetFields()
-}
-
-// 重置时记录当前编辑的页面
-const handleEditorReset = () => storePageIndex()
-
-//#region 无感刷新
-// 记录标识
 const DIY_PAGE_INDEX_KEY = 'diy_page_index'
+const DIY_LOCALE_KEY = 'diy_locale'
 
-// 1. 记录
-function storePageIndex() {
-  return sessionStorage.setItem(DIY_PAGE_INDEX_KEY, `${selectedTemplateItem.value}`)
+const storeEditorSelection = () => {
+  sessionStorage.setItem(DIY_PAGE_INDEX_KEY, String(selectedTemplateItem.value))
+  sessionStorage.setItem(DIY_LOCALE_KEY, locale.value)
 }
-// 2. 恢复
-const recoverPageIndex = () => {
-  // 恢复重置前的页面，默认是第一个页面
-  const pageIndex = toNumber(sessionStorage.getItem(DIY_PAGE_INDEX_KEY)) || 0
-  // 移除标记
-  sessionStorage.removeItem(DIY_PAGE_INDEX_KEY)
-
-  // 重新初始化数据
-  currentFormData.value = formData.value as
-    | DiyTemplateApi.DiyTemplatePropertyVO
-    | DiyPageApi.DiyPageVO
-  currentFormDataMap.value = new Map<
-    string,
-    DiyTemplateApi.DiyTemplatePropertyVO | DiyPageApi.DiyPageVO
-  >()
-  // 切换页面
-  if (pageIndex !== selectedTemplateItem.value) {
-    handleTemplateItemChange(pageIndex)
-  }
-}
-//#endregion
 
 /** 初始化 **/
 const { currentRoute } = useRouter() // 路由
 const { delView } = useTagsViewStore() // 视图操作
 onMounted(async () => {
-  resetForm()
-  if (!currentRoute.value.params.id) {
+  const id = Number(currentRoute.value.params.id)
+  if (!id) {
     message.warning('参数错误，页面编号不能为空！')
     delView(unref(currentRoute))
     return
   }
 
-  // 查询详情
-  await getPageDetail(currentRoute.value.params.id)
-  // 恢复重置前的页面
-  recoverPageIndex()
+  const pageIndex = Number(sessionStorage.getItem(DIY_PAGE_INDEX_KEY))
+  if (templateItems[pageIndex]) selectedTemplateItem.value = pageIndex
+  if (sessionStorage.getItem(DIY_LOCALE_KEY) === 'en') locale.value = 'en'
+  sessionStorage.removeItem(DIY_PAGE_INDEX_KEY)
+  sessionStorage.removeItem(DIY_LOCALE_KEY)
+  formData.value = await DiyTemplateApi.getDiyTemplateProperty(id)
 })
 </script>

@@ -59,6 +59,16 @@
             <el-input v-model="formData.memo" placeholder="请输入描述" type="textarea" />
           </el-form-item>
         </el-col>
+        <el-col :span="24">
+          <el-form-item label="英文标题">
+            <AppTranslationInput v-model="formData.translations" field="title" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="24">
+          <el-form-item label="英文图片">
+            <AppTranslationInput v-model="formData.translations" field="picUrl" variant="image" />
+          </el-form-item>
+        </el-col>
       </el-row>
     </el-form>
     <template #footer>
@@ -68,6 +78,8 @@
   </Dialog>
 </template>
 <script lang="ts" setup>
+import type { MallTranslations } from '@/api/mall/translations'
+import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import * as BannerApi from '@/api/mall/promotion/banner'
 
@@ -80,6 +92,7 @@ const formLoading = ref(false) // 表单的加载中：1）修改时的数据加
 const formType = ref('') // 表单的类型：create - 新增；update - 修改
 const formData = ref({
   id: undefined,
+  translations: undefined as MallTranslations | undefined,
   title: undefined,
   picUrl: undefined,
   status: 0,
@@ -146,6 +159,7 @@ const submitForm = async () => {
 const resetForm = () => {
   formData.value = {
     id: undefined,
+    translations: undefined,
     title: undefined,
     picUrl: undefined,
     status: 0,

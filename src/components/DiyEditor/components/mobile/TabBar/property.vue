@@ -95,7 +95,7 @@
 </template>
 
 <script setup lang="ts">
-import { TabBarProperty, component, THEME_LIST } from './config'
+import { TabBarProperty, THEME_LIST } from './config'
 import { useVModel } from '@vueuse/core'
 // 底部导航栏
 defineOptions({ name: 'TabBarProperty' })

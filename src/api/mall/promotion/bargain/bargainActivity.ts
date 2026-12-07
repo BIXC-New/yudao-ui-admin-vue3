@@ -1,7 +1,9 @@
 import request from '@/config/axios'
+import type { MallTranslations } from '@/api/mall/translations'
 import { Sku, Spu } from '@/api/mall/product/spu'
 
 export interface BargainActivityVO {
+  translations?: MallTranslations
   id?: number
   name?: string
   startTime?: Date

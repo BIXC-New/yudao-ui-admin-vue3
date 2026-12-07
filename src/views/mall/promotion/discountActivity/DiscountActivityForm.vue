@@ -17,6 +17,9 @@
               :placeholder="t('common.inputText') + '活动名称'"
             />
           </el-form-item>
+          <el-form-item label="英文活动名称">
+            <AppTranslationInput v-model="formData.translations" field="name" />
+          </el-form-item>
         </el-col>
         <el-col v-bind="colProps">
           <el-form-item label="活动开始时间" prop="startTime">
@@ -104,6 +107,7 @@
   <SpuSelect ref="spuSelectRef" :isSelectSku="true" @confirm="selectSpu" />
 </template>
 <script lang="ts" setup>
+import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import { SpuAndSkuList, SpuProperty, SpuSelect } from '../components'
 import { cloneDeep, debounce } from 'lodash-es'

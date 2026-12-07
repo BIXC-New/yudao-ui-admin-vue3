@@ -1,9 +1,15 @@
 import request from '@/config/axios'
 
+export type AfterSaleReasonType = 'refund' | 'return'
+
 export interface ConfigVO {
   id?: number | null
   afterSaleRefundReasons: string[]
   afterSaleReturnReasons: string[]
+  afterSaleReasonTranslations?: Record<
+    string,
+    Partial<Record<AfterSaleReasonType, Record<string, string>>>
+  >
   deliveryExpressFreeEnabled: boolean
   deliveryExpressFreePrice: number
   deliveryPickUpEnabled: boolean
@@ -28,4 +34,14 @@ export const getTradeConfig = async () => {
 // 保存交易中心配置
 export const saveTradeConfig = async (data: ConfigVO) => {
   return await request.put({ url: `/trade/config/save`, data })
+}
+
+export type MallLanguage = 'zh-CN' | 'en'
+
+export const getMallLanguage = async () => {
+  return await request.get<MallLanguage | null>({ url: '/trade/config/mall-language' })
+}
+
+export const saveMallLanguage = async (language: MallLanguage) => {
+  return await request.put({ url: '/trade/config/mall-language', data: { language } })
 }

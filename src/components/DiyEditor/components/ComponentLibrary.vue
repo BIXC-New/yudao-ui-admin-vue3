@@ -38,8 +38,8 @@
 <script setup lang="ts">
 import draggable from 'vuedraggable'
 import { componentConfigs } from '../components/mobile/index'
-import { cloneDeep } from 'lodash-es'
 import { DiyComponent, DiyComponentLibrary } from '@/components/DiyEditor/util'
+import { cloneDiyDefaults, diyContentLocaleKey } from '../localization'
 
 /** 组件库：目前左侧的【基础组件】、【图文组件】部分 */
 defineOptions({ name: 'ComponentLibrary' })
@@ -52,6 +52,7 @@ const props = defineProps<{
 const groups = reactive<any[]>([])
 // 展开的折叠面板
 const extendGroups = reactive<string[]>([])
+const contentLocale = inject(diyContentLocaleKey, 'zh-CN')
 
 // 监听 list 属性，按照 DiyComponentLibrary 的 name 分组
 watch(
@@ -85,7 +86,7 @@ watch(
 
 // 克隆组件
 const handleCloneComponent = (component: DiyComponent<any>) => {
-  const instance = cloneDeep(component)
+  const instance = { ...component, property: cloneDiyDefaults(component.property, contentLocale) }
   instance.uid = new Date().getTime()
   return instance
 }

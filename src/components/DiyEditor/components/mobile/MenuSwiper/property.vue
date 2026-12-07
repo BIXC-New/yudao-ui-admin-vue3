@@ -23,7 +23,7 @@
       </el-form-item>
 
       <el-card header="菜单设置" class="property-group" shadow="never">
-        <Draggable v-model="formData.list" :empty-item="cloneDeep(EMPTY_MENU_SWIPER_ITEM_PROPERTY)">
+        <Draggable v-model="formData.list" :empty-item="emptyItem">
           <template #default="{ element }">
             <el-form-item label="图标" prop="iconUrl">
               <UploadImg v-model="element.iconUrl" height="80px" width="80px">
@@ -59,11 +59,11 @@
 
 <script setup lang="ts">
 import { useVModel } from '@vueuse/core'
+import { cloneDiyDefaults, diyContentLocaleKey } from '@/components/DiyEditor/localization'
 import {
   EMPTY_MENU_SWIPER_ITEM_PROPERTY,
   MenuSwiperProperty
 } from '@/components/DiyEditor/components/mobile/MenuSwiper/config'
-import { cloneDeep } from 'lodash-es'
 
 /** 菜单导航属性面板 */
 defineOptions({ name: 'MenuSwiperProperty' })
@@ -71,6 +71,10 @@ defineOptions({ name: 'MenuSwiperProperty' })
 const props = defineProps<{ modelValue: MenuSwiperProperty }>()
 const emit = defineEmits(['update:modelValue'])
 const formData = useVModel(props, 'modelValue', emit)
+const emptyItem = cloneDiyDefaults(
+  EMPTY_MENU_SWIPER_ITEM_PROPERTY,
+  inject(diyContentLocaleKey, 'zh-CN')
+)
 </script>
 
 <style scoped lang="scss"></style>

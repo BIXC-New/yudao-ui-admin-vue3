@@ -1,9 +1,11 @@
 import request from '@/config/axios'
+import type { MallTranslations } from '@/api/mall/translations'
 import type { UserVO } from '@/api/system/user'
 
 export interface DeliveryPickUpStoreVO {
   id?: number
   name: string
+  translations?: MallTranslations
   introduction: string
   phone: string
   areaId?: number

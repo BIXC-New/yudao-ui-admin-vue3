@@ -1,9 +1,11 @@
 import request from '@/config/axios'
+import type { MallTranslations } from '@/api/mall/translations'
 
 export interface DeliveryExpressVO {
   id?: number
   code: string
   name: string
+  translations?: MallTranslations
   logo: string
   sort: number
   status: number

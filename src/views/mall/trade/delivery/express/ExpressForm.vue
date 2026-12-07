@@ -13,6 +13,9 @@
       <el-form-item label="公司名称" prop="name">
         <el-input v-model="formData.name" placeholder="请输入快递名称" />
       </el-form-item>
+      <el-form-item label="商城英文名称">
+        <AppTranslationInput v-model="formData.translations" field="name" />
+      </el-form-item>
       <el-form-item label="公司 logo" prop="logo">
         <UploadImg v-model="formData.logo" :limit="1" :is-show-tip="false" />
         <div style="font-size: 10px" class="pl-10px">推荐 180x180 图片分辨率</div>
@@ -42,6 +45,7 @@
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { CommonStatusEnum } from '@/utils/constants'
 import * as DeliveryExpressApi from '@/api/mall/trade/delivery/express'
+import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 
 defineOptions({ name: 'ExpressForm' })
 

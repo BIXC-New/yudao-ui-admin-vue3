@@ -1,4 +1,5 @@
 import request from '@/config/axios'
+import type { MallTranslations } from '@/api/mall/translations'
 
 export interface BannerVO {
   id: number
@@ -9,6 +10,7 @@ export interface BannerVO {
   position: number
   sort: number
   memo: string
+  translations?: MallTranslations
 }
 
 // 查询Banner管理列表

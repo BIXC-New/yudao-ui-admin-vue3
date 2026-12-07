@@ -10,6 +10,9 @@
       <el-form-item label="活动名称" prop="name">
         <el-input v-model="formData.name" placeholder="请输入活动名称" />
       </el-form-item>
+      <el-form-item label="英文活动名称">
+        <AppTranslationInput v-model="formData.translations" field="name" />
+      </el-form-item>
       <el-form-item label="活动时间" prop="startAndEndTime">
         <el-date-picker
           v-model="formData.startAndEndTime"
@@ -69,6 +72,7 @@
   </Dialog>
 </template>
 <script lang="ts" setup>
+import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import RewardRule from './components/RewardRule.vue'
 import SpuShowcase from '@/views/mall/product/spu/components/SpuShowcase.vue'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'

@@ -1,6 +1,8 @@
 import request from '@/config/axios'
+import type { MallTranslations } from '@/api/mall/translations'
 
 export interface RewardActivityVO {
+  translations?: MallTranslations
   id?: number
   name?: string
   startTime?: Date

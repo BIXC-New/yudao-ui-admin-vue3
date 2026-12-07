@@ -1,4 +1,5 @@
 import request from '@/config/axios'
+import type { MallTranslations } from '@/api/mall/translations'
 
 /**
  * 产品分类
@@ -28,6 +29,7 @@ export interface CategoryVO {
    * 开启状态
    */
   status: number
+  translations?: MallTranslations
 }
 
 // 创建商品分类

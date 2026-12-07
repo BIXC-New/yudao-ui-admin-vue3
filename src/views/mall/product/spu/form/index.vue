@@ -81,6 +81,40 @@
           :propFormData="formData"
         />
       </el-tab-pane>
+      <el-tab-pane label="商城翻译" name="translations" lazy>
+        <el-form label-width="120px">
+          <el-form-item>
+            <el-text type="info"
+              >商城默认使用英文。请填写商品英文内容，后台仍显示中文原文。</el-text
+            >
+          </el-form-item>
+          <el-form-item label="英文名称">
+            <AppTranslationInput
+              v-model="formData.translations"
+              field="name"
+              :readonly="isDetail"
+              class="w-80!"
+            />
+          </el-form-item>
+          <el-form-item label="英文简介">
+            <AppTranslationInput
+              v-model="formData.translations"
+              field="introduction"
+              variant="textarea"
+              :readonly="isDetail"
+              class="w-80!"
+            />
+          </el-form-item>
+          <el-form-item label="英文详情">
+            <AppTranslationInput
+              v-model="formData.translations"
+              field="description"
+              variant="editor"
+              :readonly="isDetail"
+            />
+          </el-form-item>
+        </el-form>
+      </el-tab-pane>
       <el-tab-pane label="其它设置" name="other">
         <OtherForm
           ref="otherRef"
@@ -106,6 +140,7 @@ import { cloneDeep } from 'lodash-es'
 import { useTagsViewStore } from '@/store/modules/tagsView'
 import * as ProductSpuApi from '@/api/mall/product/spu'
 import * as SourcePlatformApi from '@/api/mall/product/sourcePlatform'
+import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import InfoForm from './InfoForm.vue'
 import DescriptionForm from './DescriptionForm.vue'
 import OtherForm from './OtherForm.vue'

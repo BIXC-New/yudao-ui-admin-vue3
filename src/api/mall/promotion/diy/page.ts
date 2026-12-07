@@ -1,12 +1,11 @@
 import request from '@/config/axios'
+import type { DiyProperty, DiyPropertyUpdate } from './localization'
 
-export interface DiyPageVO {
-  id?: number
+export interface DiyPageVO extends DiyProperty {
   templateId?: number
   name: string
   remark: string
   previewPicUrls: string[]
-  property: string
 }
 
 // 查询装修页面列表
@@ -36,10 +35,10 @@ export const deleteDiyPage = async (id: number) => {
 
 // 获得装修页面属性
 export const getDiyPageProperty = async (id: number) => {
-  return await request.get({ url: `/promotion/diy-page/get-property?id=` + id })
+  return await request.get<DiyPageVO>({ url: `/promotion/diy-page/get-property?id=` + id })
 }
 
 // 更新装修页面属性
-export const updateDiyPageProperty = async (data: DiyPageVO) => {
+export const updateDiyPageProperty = async (data: DiyPropertyUpdate) => {
   return await request.put({ url: `/promotion/diy-page/update-property`, data })
 }

@@ -97,6 +97,35 @@
             <Editor v-model="formData.content" height="150px" />
           </el-form-item>
         </el-col>
+        <el-col :span="12">
+          <el-form-item label="英文标题">
+            <AppTranslationInput v-model="formData.translations" field="title" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item label="英文作者">
+            <AppTranslationInput v-model="formData.translations" field="author" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="24">
+          <el-form-item label="英文简介">
+            <AppTranslationInput
+              v-model="formData.translations"
+              field="introduction"
+              variant="textarea"
+            />
+          </el-form-item>
+        </el-col>
+        <el-col :span="24">
+          <el-form-item label="英文内容">
+            <AppTranslationInput
+              v-model="formData.translations"
+              field="content"
+              variant="editor"
+              height="150px"
+            />
+          </el-form-item>
+        </el-col>
       </el-row>
     </el-form>
     <template #footer>
@@ -107,6 +136,8 @@
   <SpuSelect ref="spuSelectRef" @confirm="selectSpu" />
 </template>
 <script lang="ts" setup>
+import type { MallTranslations } from '@/api/mall/translations'
+import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import { DICT_TYPE, getBoolDictOptions, getIntDictOptions } from '@/utils/dict'
 import * as ArticleApi from '@/api/mall/promotion/article'
 import * as ArticleCategoryApi from '@/api/mall/promotion/articleCategory'
@@ -124,6 +155,7 @@ const formLoading = ref(false) // 表单的加载中：1）修改时的数据加
 const formType = ref('') // 表单的类型：create - 新增；update - 修改
 const formData = ref({
   id: undefined,
+  translations: undefined as MallTranslations | undefined,
   categoryId: undefined,
   title: undefined,
   author: undefined,
@@ -200,6 +232,7 @@ const submitForm = async () => {
 const resetForm = () => {
   formData.value = {
     id: undefined,
+    translations: undefined,
     categoryId: undefined,
     title: undefined,
     author: undefined,

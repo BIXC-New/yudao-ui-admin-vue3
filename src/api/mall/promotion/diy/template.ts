@@ -1,14 +1,13 @@
 import request from '@/config/axios'
 import { DiyPageVO } from '@/api/mall/promotion/diy/page'
+import type { DiyProperty, DiyPropertyUpdate } from './localization'
 
-export interface DiyTemplateVO {
-  id?: number
+export interface DiyTemplateVO extends DiyProperty {
   name: string
   used: boolean
   usedTime?: Date
   remark: string
   previewPicUrls: string[]
-  property: string
 }
 
 export interface DiyTemplatePropertyVO extends DiyTemplateVO {
@@ -53,7 +52,7 @@ export const getDiyTemplateProperty = async (id: number) => {
 }
 
 // 更新装修模板属性
-export const updateDiyTemplateProperty = async (data: DiyTemplateVO) => {
+export const updateDiyTemplateProperty = async (data: DiyPropertyUpdate) => {
   return await request.put({ url: `/promotion/diy-template/update-property`, data })
 }
 

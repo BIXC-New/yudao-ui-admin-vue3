@@ -1,8 +1,10 @@
 import request from '@/config/axios'
+import type { MallTranslations } from '@/api/mall/translations'
 import { Sku, Spu } from '@/api/mall/product/spu' // 积分商城活动 VO
 
 // 积分商城活动 VO
 export interface PointActivityVO {
+  translations?: MallTranslations
   id: number // 积分商城活动编号
   spuId: number // 积分商城活动商品
   status: number // 活动状态

@@ -10,7 +10,7 @@
       </el-form-item>
 
       <el-card header="菜单设置" class="property-group" shadow="never">
-        <Draggable v-model="formData.list" :empty-item="EMPTY_MENU_GRID_ITEM_PROPERTY">
+        <Draggable v-model="formData.list" :empty-item="emptyItem">
           <template #default="{ element }">
             <el-form-item label="图标" prop="iconUrl">
               <UploadImg v-model="element.iconUrl" height="80px" width="80px">
@@ -49,6 +49,7 @@
 
 <script setup lang="ts">
 import { useVModel } from '@vueuse/core'
+import { cloneDiyDefaults, diyContentLocaleKey } from '@/components/DiyEditor/localization'
 import {
   EMPTY_MENU_GRID_ITEM_PROPERTY,
   MenuGridProperty
@@ -60,6 +61,10 @@ defineOptions({ name: 'MenuGridProperty' })
 const props = defineProps<{ modelValue: MenuGridProperty }>()
 const emit = defineEmits(['update:modelValue'])
 const formData = useVModel(props, 'modelValue', emit)
+const emptyItem = cloneDiyDefaults(
+  EMPTY_MENU_GRID_ITEM_PROPERTY,
+  inject(diyContentLocaleKey, 'zh-CN')
+)
 </script>
 
 <style scoped lang="scss"></style>

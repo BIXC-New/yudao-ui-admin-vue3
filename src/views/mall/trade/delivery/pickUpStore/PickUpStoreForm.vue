@@ -62,6 +62,28 @@
       </el-row>
       <el-row>
         <el-col :span="12">
+          <el-form-item label="商城英文名称">
+            <AppTranslationInput v-model="formData.translations" field="name" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item label="商城英文地区">
+            <AppTranslationInput v-model="formData.translations" field="areaName" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-form-item label="商城英文详细地址">
+        <AppTranslationInput v-model="formData.translations" field="detailAddress" />
+      </el-form-item>
+      <el-form-item label="商城英文简介">
+        <AppTranslationInput
+          v-model="formData.translations"
+          field="introduction"
+          variant="textarea"
+        />
+      </el-form-item>
+      <el-row>
+        <el-col :span="12">
           <el-form-item label="营业开始时间" prop="openingTime">
             <el-time-select
               v-model="formData.openingTime"
@@ -165,6 +187,7 @@ import { defaultProps } from '@/utils/tree'
 import { getAreaTree } from '@/api/system/area'
 import { getLocalProviders, type AutoDeliveryProvider } from '@/api/mall/trade/delivery/auto'
 import { bd09ToGcj02, gcj02ToBd09, MapDialog, toMapCoordinate } from '@/components/Map'
+import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 const { t } = useI18n() // 国际化
 const message = useMessage() // 消息弹窗
 

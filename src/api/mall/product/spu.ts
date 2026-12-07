@@ -1,4 +1,5 @@
 import request from '@/config/axios'
+import type { MallTranslations } from '@/api/mall/translations'
 
 export interface Property {
   propertyId?: number // 属性编号
@@ -91,6 +92,7 @@ export interface SpuImportRespVO {
   skus?: Sku[]
   duplicateSpuId?: number
   duplicateSpuName?: string
+  translations?: MallTranslations
 }
 
 // 获得 Spu 列表

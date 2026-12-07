@@ -1,4 +1,5 @@
 import request from '@/config/axios'
+import type { MallTranslations } from '@/api/mall/translations'
 
 export interface ArticleCategoryVO {
   id: number
@@ -6,6 +7,7 @@ export interface ArticleCategoryVO {
   picUrl: string
   status: number
   sort: number
+  translations?: MallTranslations
 }
 
 // 查询文章分类列表

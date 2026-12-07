@@ -1,4 +1,5 @@
 import request from '@/config/axios'
+import type { MallTranslations } from '@/api/mall/translations'
 
 export interface ArticleVO {
   id: number
@@ -14,6 +15,7 @@ export interface ArticleVO {
   recommendHot: boolean
   recommendBanner: boolean
   content: string
+  translations?: MallTranslations
 }
 
 // 查询文章管理列表

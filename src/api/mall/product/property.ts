@@ -1,4 +1,5 @@
 import request from '@/config/axios'
+import type { MallTranslations } from '@/api/mall/translations'
 
 /**
  * 商品属性
@@ -9,6 +10,7 @@ export interface PropertyVO {
   name: string
   /** 备注 */
   remark?: string
+  translations?: MallTranslations
 }
 
 /**
@@ -22,6 +24,7 @@ export interface PropertyValueVO {
   name: string
   /** 备注 */
   remark?: string
+  translations?: MallTranslations
 }
 
 // ------------------------ 属性项 -------------------

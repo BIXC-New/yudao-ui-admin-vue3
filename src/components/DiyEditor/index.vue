@@ -11,21 +11,24 @@
       <!-- 中心操作区 -->
       <div class="header-center flex flex-1 items-center justify-center">
         <span>{{ title }}</span>
+        <el-tooltip v-if="contentLocale === 'en'" content="请为商城可见的文字和图片配置英文内容。">
+          <Icon class="ml-6px" icon="ep:info-filled" />
+        </el-tooltip>
       </div>
       <!-- 右侧操作区 -->
       <el-button-group class="header-right">
         <el-tooltip content="重置">
-          <el-button @click="handleReset">
+          <el-button aria-label="重置" @click="handleReset">
             <Icon :size="24" icon="system-uicons:reset-alt" />
           </el-button>
         </el-tooltip>
         <el-tooltip v-if="previewUrl" content="预览">
-          <el-button @click="handlePreview">
+          <el-button aria-label="预览" @click="handlePreview">
             <Icon :size="24" icon="ep:view" />
           </el-button>
         </el-tooltip>
         <el-tooltip content="保存">
-          <el-button @click="handleSave">
+          <el-button aria-label="保存" @click="handleSave">
             <Icon :size="24" icon="ep:check" />
           </el-button>
         </el-tooltip>
@@ -205,6 +208,8 @@ import { isEmpty, isString } from '@/utils/is'
 import { DiyComponent, DiyComponentLibrary, PageConfig } from '@/components/DiyEditor/util'
 import { componentConfigs } from '@/components/DiyEditor/components/mobile'
 import type { PropType } from 'vue'
+import type { DiyLocale } from '@/api/mall/promotion/diy/localization'
+import { cloneDiyDefaults, diyContentLocaleKey } from './localization'
 
 /** 页面装修详情页 */
 defineOptions({ name: 'DiyPageDetail' })
@@ -238,9 +243,11 @@ const props = defineProps({
   showTabBar: { type: Boolean, default: false },
   // 是否显示页面配置
   showPageConfig: { type: Boolean, default: true },
+  contentLocale: { type: String as PropType<DiyLocale>, default: 'zh-CN' },
   // 预览地址：提供了预览地址，才会显示预览按钮
   previewUrl: { type: String, default: '' }
 })
+provide(diyContentLocaleKey, props.contentLocale)
 
 const previewTheme = computed(() =>
   props.shopTheme.theme ? props.shopTheme : tabBarComponent.value.property
@@ -290,13 +297,15 @@ watch(
         ? (JSON.parse(props.modelValue) as PageConfig)
         : props.modelValue
     pageConfigComponent.value.property =
-      (typeof modelValue !== 'string' && modelValue?.page) || PAGE_CONFIG_COMPONENT.property
+      (typeof modelValue !== 'string' && modelValue?.page) ||
+      cloneDeep(PAGE_CONFIG_COMPONENT.property)
     navigationBarComponent.value.property = normalizeNavigationBarProperty(
       (typeof modelValue !== 'string' && modelValue?.navigationBar) ||
         NAVIGATION_BAR_COMPONENT.property
     )
     tabBarComponent.value.property =
-      (typeof modelValue !== 'string' && modelValue?.tabBar) || TAB_BAR_COMPONENT.property
+      (typeof modelValue !== 'string' && modelValue?.tabBar) ||
+      cloneDiyDefaults(TAB_BAR_COMPONENT.property, props.contentLocale)
     // 查找对应的页面组件
     pageComponents.value = ((typeof modelValue !== 'string' && modelValue?.components) || []).map(
       (item) => {

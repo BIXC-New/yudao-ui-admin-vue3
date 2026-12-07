@@ -74,6 +74,9 @@
               type="textarea"
             />
           </el-form-item>
+          <el-form-item label="英文备注">
+            <AppTranslationInput v-model="formData.translations" field="remark" variant="textarea" />
+          </el-form-item>
         </el-col>
       </el-row>
     </el-form>
@@ -85,6 +88,7 @@
   <SpuSelect ref="spuSelectRef" :isSelectSku="true" @confirm="selectSpu" />
 </template>
 <script lang="ts" setup>
+import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import { SpuAndSkuList, SpuProperty, SpuSelect } from '../../components'
 import { cloneDeep } from 'lodash-es'
