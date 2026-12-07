@@ -6,6 +6,7 @@
     :title="formData.name"
     :libs="PAGE_LIBS"
     :content-locale="locale"
+    :preview-url="previewUrl"
     @save="submitForm"
   >
     <template #toolBarLeft>
@@ -27,6 +28,7 @@
 <script setup lang="ts">
 import * as DiyPageApi from '@/api/mall/promotion/diy/page'
 import {
+  getDiyPreviewUrl,
   getDiyProperty,
   getDiyPropertyUpdate,
   setDiyProperty,
@@ -35,6 +37,7 @@ import {
 import { useTagsViewStore } from '@/store/modules/tagsView'
 import { PAGE_LIBS } from '@/components/DiyEditor/util'
 import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
+import { getTenantId } from '@/utils/auth'
 
 /** 装修页面表单 */
 defineOptions({ name: 'DiyPageDecorate' })
@@ -44,6 +47,15 @@ const message = useMessage() // 消息弹窗
 const formLoading = ref(false) // 表单的加载中：1）修改时的数据加载；2）提交的按钮禁用
 const formData = ref<DiyPageApi.DiyPageVO>()
 const locale = ref<DiyLocale>('zh-CN')
+const previewUrl = computed(() =>
+  getDiyPreviewUrl(
+    import.meta.env.VITE_MALL_H5_DOMAIN,
+    'page',
+    formData.value?.id,
+    locale.value,
+    getTenantId()
+  )
+)
 const property = computed({
   get: () => (formData.value ? getDiyProperty(formData.value, locale.value) : ''),
   set: (value: string) => {

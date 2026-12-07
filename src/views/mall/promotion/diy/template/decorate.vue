@@ -42,6 +42,7 @@
 import * as DiyTemplateApi from '@/api/mall/promotion/diy/template'
 import * as DiyPageApi from '@/api/mall/promotion/diy/page'
 import {
+  getDiyPreviewUrl,
   getDiyProperty,
   getDiyPropertyUpdate,
   setDiyProperty,
@@ -102,16 +103,15 @@ const property = computed({
     modifiedItems[locale.value].add(selectedTemplateItem.value)
   }
 })
-const previewUrl = computed(() => {
-  const domain = import.meta.env.VITE_MALL_H5_DOMAIN
-  if (!domain || !formData.value?.id) return ''
-  const params = new URLSearchParams({
-    templateId: String(formData.value.id),
-    tenantId: String(getTenantId()),
-    locale: locale.value
-  })
-  return `${domain}?${params}`
-})
+const previewUrl = computed(() =>
+  getDiyPreviewUrl(
+    import.meta.env.VITE_MALL_H5_DOMAIN,
+    'template',
+    formData.value?.id,
+    locale.value,
+    getTenantId()
+  )
+)
 
 // 保存当前语言下所有已修改的页面和基础设置。
 const submitForm = async () => {

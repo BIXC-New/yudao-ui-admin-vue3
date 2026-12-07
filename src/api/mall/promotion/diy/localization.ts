@@ -41,3 +41,28 @@ export const getDiyPropertyUpdate = (
   }
   return { id, property: getDiyProperty(record, locale) }
 }
+
+export const getDiyPreviewUrl = (
+  domain: string | undefined,
+  target: 'template' | 'page',
+  id: number | undefined,
+  locale: DiyLocale,
+  tenantId: number | string | undefined
+) => {
+  if (!domain || !id) return ''
+  try {
+    const url = new URL(domain, window.location.origin)
+    if (target === 'template') {
+      url.searchParams.set('templateId', String(id))
+    } else {
+      url.pathname = `${url.pathname.replace(/\/$/, '')}/pages/index/page`
+      url.searchParams.set('id', String(id))
+      url.searchParams.set('diyPagePreviewId', String(id))
+    }
+    if (tenantId != null) url.searchParams.set('tenantId', String(tenantId))
+    url.searchParams.set('locale', locale)
+    return url.toString()
+  } catch {
+    return ''
+  }
+}
