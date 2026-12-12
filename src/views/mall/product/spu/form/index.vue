@@ -1,14 +1,21 @@
 <template>
-  <ContentWrap v-loading="formLoading">
+  <ContentWrap v-loading="formLoading || importLoading">
     <el-card v-if="!isDetail" class="mb-16px" shadow="never">
       <template #header>
         <div class="flex items-center justify-between">
-          <span class="font-bold">第三方商品引入（1688 / 网页爬虫）</span>
+          <span class="font-bold">第三方商品引入</span>
           <span class="text-12px text-gray-500">
             选择已配置的平台并输入商品链接或 ID，可一键抓取并回填到下方表单
           </span>
         </div>
       </template>
+      <div v-if="taskId" class="mb-12px flex flex-wrap items-center gap-12px">
+        <el-tag>采集任务 #{{ taskId }}</el-tag>
+        <span>回填将替换商品资料和规格，保留外部图片链接。请核对库存和价格。</span>
+        <el-button type="primary" :loading="importLoading" @click="loadSnapshot"
+          >回填采集结果</el-button
+        >
+      </div>
       <div class="flex flex-wrap items-center gap-12px">
         <el-select
           v-model="importForm.platformId"
@@ -140,6 +147,7 @@ import StockLogDrawer from '@/views/mall/product/lowStock/StockLogDrawer.vue'
 import { cloneDeep } from 'lodash-es'
 import { useTagsViewStore } from '@/store/modules/tagsView'
 import * as ProductSpuApi from '@/api/mall/product/spu'
+import { previewTask } from '@/api/mall/product/sourceTask'
 import * as SourcePlatformApi from '@/api/mall/product/sourcePlatform'
 import TranslationPanel from '@/views/mall/components/TranslationPanel.vue'
 import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
@@ -234,39 +242,65 @@ const handleImportPreview = async () => {
       sourceUrl: importForm.sourceUrl.trim(),
       downloadImages: importForm.downloadImages
     })
-    const convertedSkus = (res.skus || []).map((item) => ({
-      ...item,
-      price: formatToFraction(item.price || 0),
-      marketPrice: formatToFraction(item.marketPrice || 0),
-      costPrice: formatToFraction(item.costPrice || 0),
-      firstBrokeragePrice: formatToFraction(item.firstBrokeragePrice || 0),
-      secondBrokeragePrice: formatToFraction(item.secondBrokeragePrice || 0)
-    }))
-    formData.value = {
-      ...formData.value,
-      sourceType: res.sourceType ?? 1,
-      sourcePlatformId: res.sourcePlatformId,
-      sourcePlatformCode: res.sourcePlatformCode,
-      sourceProductId: res.sourceProductId,
-      sourceUrl: res.sourceUrl,
-      name: res.name || formData.value.name,
-      keyword: res.keyword || formData.value.keyword,
-      introduction: res.introduction || formData.value.introduction,
-      description: res.description || formData.value.description,
-      picUrl: res.picUrl || formData.value.picUrl,
-      sliderPicUrls: res.sliderPicUrls?.length ? res.sliderPicUrls : formData.value.sliderPicUrls,
-      specType: Boolean(res.specType),
-      skus: convertedSkus.length ? convertedSkus : formData.value.skus
-    }
-    if (res.duplicateSpuId) {
-      message.warning(
-        `采集成功！注意：系统已存在同来源商品「${res.duplicateSpuName}」(编号 ${res.duplicateSpuId})，请注意核对避免重复上架`
-      )
-    } else {
-      message.success('采集成功并已填充表单，请核对商品分类、品牌和销售价格后保存')
-    }
+    applyImport(res)
   } finally {
     importLoading.value = false
+  }
+}
+
+const taskId = computed(() => {
+  const route = currentRoute.value
+  const id = Number(route.query.sourceTaskId)
+  return route.name === 'ProductSpuAdd' && Number.isSafeInteger(id) && id > 0 ? id : undefined
+})
+const loadSnapshot = async () => {
+  const id = taskId.value
+  if (!id || importLoading.value) return
+  await message.confirm('将替换当前商品资料和规格，可能创建新的规格属性。确定回填吗？')
+  if (id !== taskId.value) return
+  importLoading.value = true
+  try {
+    const result = await previewTask(id)
+    if (id !== taskId.value) return
+    importForm.platformId = result.sourcePlatformId
+    importForm.sourceUrl = result.sourceUrl || ''
+    applyImport(result)
+  } finally {
+    importLoading.value = false
+  }
+}
+
+const applyImport = (res: ProductSpuApi.SpuImportRespVO) => {
+  const convertedSkus = (res.skus || []).map((item) => ({
+    ...item,
+    price: formatToFraction(item.price || 0),
+    marketPrice: formatToFraction(item.marketPrice || 0),
+    costPrice: formatToFraction(item.costPrice || 0),
+    firstBrokeragePrice: formatToFraction(item.firstBrokeragePrice || 0),
+    secondBrokeragePrice: formatToFraction(item.secondBrokeragePrice || 0)
+  }))
+  formData.value = {
+    ...formData.value,
+    sourceType: res.sourceType ?? 1,
+    sourcePlatformId: res.sourcePlatformId,
+    sourcePlatformCode: res.sourcePlatformCode,
+    sourceProductId: res.sourceProductId,
+    sourceUrl: res.sourceUrl,
+    name: res.name || formData.value.name,
+    keyword: res.keyword || formData.value.keyword,
+    introduction: res.introduction || formData.value.introduction,
+    description: res.description || formData.value.description,
+    picUrl: res.picUrl || formData.value.picUrl,
+    sliderPicUrls: res.sliderPicUrls?.length ? res.sliderPicUrls : formData.value.sliderPicUrls,
+    specType: Boolean(res.specType),
+    skus: convertedSkus.length ? convertedSkus : formData.value.skus
+  }
+  if (res.duplicateSpuId) {
+    message.warning(
+      `采集成功！注意：系统已存在同来源商品「${res.duplicateSpuName}」(编号 ${res.duplicateSpuId})，请注意核对避免重复上架`
+    )
+  } else {
+    message.success('采集成功并已填充表单，请核对商品分类、品牌和销售价格后保存')
   }
 }
 

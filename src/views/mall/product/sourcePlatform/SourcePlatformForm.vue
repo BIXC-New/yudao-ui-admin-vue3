@@ -8,7 +8,7 @@
       label-width="120px"
     >
       <el-form-item label="配置名称" prop="name">
-        <el-input v-model="formData.name" placeholder="例如：1688 开放平台 / 1688 网页爬虫" />
+        <el-input v-model="formData.name" placeholder="例如：供应商 A · 商品目录" />
       </el-form-item>
       <el-form-item label="所属平台" prop="platformCode">
         <el-select
@@ -33,12 +33,19 @@
           v-model="formData.baseUrl"
           :placeholder="
             formData.fetchMode === 1
-              ? '请输入 API 网关地址，如 https://gw.open.1688.com/openapi'
+              ? '请输入已确认的商品 API 网关地址'
               : '请输入平台站点 URL，如 https://detail.1688.com'
           "
         />
       </el-form-item>
 
+      <el-form-item v-if="formData.platformCode === '1688' && formData.fetchMode === 1">
+        <el-alert
+          type="warning"
+          :closable="false"
+          title="1688 仅预留报文适配。官方签名和授权续期尚未接入，请仅使用已验证的采集网关。"
+        />
+      </el-form-item>
       <!-- API 授权配置 -->
       <template v-if="formData.fetchMode === 1">
         <el-form-item label="AppKey" prop="appKey">
@@ -66,7 +73,7 @@
           <el-input
             v-model="formData.cookie"
             :rows="3"
-            placeholder="若目标站点需要登录态或防风控，可在此填入 Cookie"
+            placeholder="仅限已获授权的同源站点"
             type="textarea"
           />
         </el-form-item>
@@ -78,7 +85,7 @@
           :rows="4"
           :placeholder="
             formData.fetchMode === 1
-              ? '可选 JSON，例如：{&quot;adapterCode&quot;:&quot;alibaba_1688_api&quot;,&quot;httpMethod&quot;:&quot;GET&quot;,&quot;endpointPath&quot;:&quot;/product&quot;}'
+              ? '可选 JSON，例如：{&quot;httpMethod&quot;:&quot;GET&quot;,&quot;priceUnit&quot;:&quot;fen&quot;}'
               : '可选 JSON，例如：{&quot;titleSelector&quot;:&quot;h1&quot;,&quot;priceSelector&quot;:&quot;.price&quot;,&quot;descSelector&quot;:&quot;.detail&quot;}'
           "
           type="textarea"
@@ -127,7 +134,7 @@ const formRef = ref()
 const createInitialFormData = (): SourcePlatformApi.SourcePlatformVO => ({
   id: undefined,
   name: '',
-  platformCode: '1688',
+  platformCode: 'generic',
   fetchMode: 1,
   baseUrl: '',
   appKey: '',
@@ -170,6 +177,15 @@ defineExpose({ open })
 const emit = defineEmits(['success'])
 const submitForm = async () => {
   await formRef.value.validate()
+  if (formData.value.extraConfig?.trim()) {
+    try {
+      const config = JSON.parse(formData.value.extraConfig)
+      if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error()
+    } catch {
+      message.warning('扩展配置需要填写有效的 JSON 对象')
+      return
+    }
+  }
   formLoading.value = true
   try {
     if (formType.value === 'create') {

@@ -96,7 +96,9 @@
       <el-table-column label="平台 URL" min-width="240" prop="baseUrl" show-overflow-tooltip />
       <el-table-column label="AppKey / 授权" min-width="150" show-overflow-tooltip>
         <template #default="{ row }">
-          <span v-if="row.fetchMode === 1">{{ row.appKey || (row.accessToken ? '已配置Token' : '-') }}</span>
+          <span v-if="row.fetchMode === 1">{{
+            row.appKey || (row.accessToken ? '已配置Token' : '-')
+          }}</span>
           <span v-else>{{ row.cookie ? '已配置Cookie' : '无Cookie抓取' }}</span>
         </template>
       </el-table-column>
@@ -113,8 +115,17 @@
         prop="createTime"
         width="180"
       />
-      <el-table-column align="center" fixed="right" label="操作" width="150">
+      <el-table-column align="center" fixed="right" label="操作" width="280">
         <template #default="{ row }">
+          <el-button
+            v-hasPermi="['product:spu:import', 'product:spu:create']"
+            link
+            type="primary"
+            :disabled="row.status !== 0"
+            @click="taskDrawer?.open(row.id, row.name)"
+            >批量采集</el-button
+          >
+          <el-button link type="primary" @click="inspect(row.id, row.name)">配置检查</el-button>
           <el-button
             v-hasPermi="['product:source-platform:update']"
             link
@@ -143,16 +154,65 @@
   </ContentWrap>
 
   <!-- 表单弹窗 -->
+  <Dialog v-model="showReport" title="配置检查" width="540px">
+    <div v-if="report">
+      <h3 class="mb-12px mt-0">{{ reportName }}</h3>
+      <el-alert
+        :closable="false"
+        type="info"
+        title="仅检查本地配置和已注册的接口实现，未向供应商发送请求。"
+      />
+      <el-alert
+        v-for="warning in report.warnings"
+        :key="warning"
+        :closable="false"
+        class="mt-8px"
+        type="warning"
+        :title="warning"
+      />
+      <div class="my-16px flex justify-between"
+        ><strong>商品解析方式</strong>{{ report.adapter || '未匹配' }}</div
+      >
+      <div
+        v-for="item in capabilities"
+        :key="item.key"
+        class="flex items-center justify-between py-8px"
+      >
+        <span>{{ item.name }}</span>
+        <el-tag :type="report[item.key] ? 'success' : 'info'">{{
+          report[item.key] ? '已注册' : '预留接口'
+        }}</el-tag>
+      </div>
+    </div>
+  </Dialog>
+  <SourceTaskDrawer ref="taskDrawer" />
   <SourcePlatformForm ref="formRef" @success="getList" />
 </template>
 <script lang="ts" setup>
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
 import * as SourcePlatformApi from '@/api/mall/product/sourcePlatform'
+import SourceTaskDrawer from './SourceTaskDrawer.vue'
 import SourcePlatformForm from './SourcePlatformForm.vue'
 
 defineOptions({ name: 'ProductSourcePlatform' })
 
+const showReport = ref(false)
+const reportName = ref('')
+const report = ref<SourcePlatformApi.PlatformReport>()
+const capabilities = [
+  { key: 'authorization', name: '授权续期' },
+  { key: 'catalog', name: '价格、库存及上下架同步' },
+  { key: 'procurement', name: '采购与代发' },
+  { key: 'logistics', name: '物流跟踪' },
+  { key: 'afterSale', name: '退货退款' }
+] as const
+const inspect = async (id: number, name: string) => {
+  report.value = await SourcePlatformApi.inspectPlatform(id)
+  reportName.value = name
+  showReport.value = true
+}
+const taskDrawer = ref<InstanceType<typeof SourceTaskDrawer>>()
 const message = useMessage()
 const { t } = useI18n()
 

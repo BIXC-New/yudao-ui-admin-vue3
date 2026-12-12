@@ -35,6 +35,7 @@ export interface GiveCouponTemplate {
 }
 
 export interface Spu {
+  translations?: MallTranslations
   id?: number
   name?: string // 商品名称
   categoryId?: number // 商品分类
@@ -152,6 +153,7 @@ export const importPreviewSpu = (data: SpuImportReqVO): Promise<SpuImportRespVO>
 
 export const batchUpdateStatus = (data: { ids: number[]; status: number }) => {
   return request.put<{ updatedCount: number; unchangedCount: number }>({
-    url: '/product/spu/batch-update-status', data
+    url: '/product/spu/batch-update-status',
+    data
   })
 }
