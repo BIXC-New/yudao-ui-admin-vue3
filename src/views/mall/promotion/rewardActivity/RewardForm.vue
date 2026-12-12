@@ -10,9 +10,7 @@
       <el-form-item label="活动名称" prop="name">
         <el-input v-model="formData.name" placeholder="请输入活动名称" />
       </el-form-item>
-      <el-form-item label="英文活动名称">
-        <AppTranslationInput v-model="formData.translations" field="name" />
-      </el-form-item>
+
       <el-form-item label="活动时间" prop="startAndEndTime">
         <el-date-picker
           v-model="formData.startAndEndTime"
@@ -64,6 +62,14 @@
       <el-form-item label="备注" prop="remark">
         <el-input v-model="formData.remark" placeholder="请输入备注" />
       </el-form-item>
+      <TranslationPanel v-slot="{ locale }"
+        ><el-form-item label-position="top" label="活动名称">
+          <AppTranslationInput
+            :locale="locale"
+            v-model="formData.translations"
+            field="name"
+          /> </el-form-item
+      ></TranslationPanel>
     </el-form>
     <template #footer>
       <el-button :disabled="formLoading" type="primary" @click="submitForm">确 定</el-button>
@@ -72,6 +78,7 @@
   </Dialog>
 </template>
 <script lang="ts" setup>
+import TranslationPanel from '@/views/mall/components/TranslationPanel.vue'
 import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import RewardRule from './components/RewardRule.vue'
 import SpuShowcase from '@/views/mall/product/spu/components/SpuShowcase.vue'

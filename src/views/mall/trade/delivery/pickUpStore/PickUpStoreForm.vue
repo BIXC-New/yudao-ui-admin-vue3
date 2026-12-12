@@ -60,28 +60,7 @@
           </el-form-item>
         </el-col>
       </el-row>
-      <el-row>
-        <el-col :span="12">
-          <el-form-item label="商城英文名称">
-            <AppTranslationInput v-model="formData.translations" field="name" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item label="商城英文地区">
-            <AppTranslationInput v-model="formData.translations" field="areaName" />
-          </el-form-item>
-        </el-col>
-      </el-row>
-      <el-form-item label="商城英文详细地址">
-        <AppTranslationInput v-model="formData.translations" field="detailAddress" />
-      </el-form-item>
-      <el-form-item label="商城英文简介">
-        <AppTranslationInput
-          v-model="formData.translations"
-          field="introduction"
-          variant="textarea"
-        />
-      </el-form-item>
+
       <el-row>
         <el-col :span="12">
           <el-form-item label="营业开始时间" prop="openingTime">
@@ -155,7 +134,11 @@
           <span class="ml-8px">米</span>
         </el-form-item>
         <el-form-item label="跑腿服务商">
-          <el-select v-model="formData.localDeliveryProvider" clearable placeholder="选择已注册的服务商">
+          <el-select
+            v-model="formData.localDeliveryProvider"
+            clearable
+            placeholder="选择已注册的服务商"
+          >
             <el-option
               v-for="provider in selectableProviders"
               :key="provider.code"
@@ -164,11 +147,36 @@
               :disabled="provider.enabled === false"
             />
           </el-select>
-          <span v-if="!providers.some((provider) => provider.enabled !== false)" class="ml-8px text-info">
+          <span
+            v-if="!providers.some((provider) => provider.enabled !== false)"
+            class="ml-8px text-info"
+          >
             请先在「跑腿服务商配置」中新增并启用服务商
           </span>
         </el-form-item>
       </template>
+      <TranslationPanel v-slot="{ locale }"
+        ><el-form-item label-position="top" label="名称">
+          <AppTranslationInput :locale="locale" v-model="formData.translations" field="name" />
+        </el-form-item>
+        <el-form-item label-position="top" label="地区">
+          <AppTranslationInput :locale="locale" v-model="formData.translations" field="areaName" />
+        </el-form-item>
+        <el-form-item label-position="top" label="详细地址">
+          <AppTranslationInput
+            :locale="locale"
+            v-model="formData.translations"
+            field="detailAddress"
+          />
+        </el-form-item>
+        <el-form-item label-position="top" label="简介">
+          <AppTranslationInput
+            :locale="locale"
+            v-model="formData.translations"
+            field="introduction"
+            variant="textarea"
+          /> </el-form-item
+      ></TranslationPanel>
     </el-form>
     <template #footer>
       <el-button @click="submitForm" type="primary" :disabled="formLoading">确 定</el-button>
@@ -187,6 +195,7 @@ import { defaultProps } from '@/utils/tree'
 import { getAreaTree } from '@/api/system/area'
 import { getLocalProviders, type AutoDeliveryProvider } from '@/api/mall/trade/delivery/auto'
 import { bd09ToGcj02, gcj02ToBd09, MapDialog, toMapCoordinate } from '@/components/Map'
+import TranslationPanel from '@/views/mall/components/TranslationPanel.vue'
 import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 const { t } = useI18n() // 国际化
 const message = useMessage() // 消息弹窗
@@ -213,8 +222,10 @@ const formData = ref<DeliveryPickUpStoreApi.DeliveryPickUpStoreVO>({
   localDeliveryScope: 'CITY'
 })
 const selectableProviders = computed(() =>
-  providers.value.filter((provider) => provider.enabled !== false ||
-    provider.code === formData.value.localDeliveryProvider)
+  providers.value.filter(
+    (provider) =>
+      provider.enabled !== false || provider.code === formData.value.localDeliveryProvider
+  )
 )
 const formRules = reactive({
   name: [{ required: true, message: '门店名称不能为空', trigger: 'blur' }],
@@ -231,7 +242,9 @@ const formRules = reactive({
   longitude: [{ required: true, message: '经度不能为空', trigger: 'blur' }],
   status: [{ required: true, message: '开启状态不能为空', trigger: 'blur' }],
   localDeliveryScope: [{ required: true, message: '请选择配送范围' }],
-  localDeliveryAreaIds: [{ required: true, type: 'array' as const, min: 1, message: '请选择配送区县' }],
+  localDeliveryAreaIds: [
+    { required: true, type: 'array' as const, min: 1, message: '请选择配送区县' }
+  ],
   localDeliveryRadius: [{ required: true, message: '请输入配送半径' }]
 })
 const formRef = ref() // 表单 Ref

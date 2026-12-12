@@ -10,9 +10,7 @@
       <el-form-item label="品牌名称" prop="name">
         <el-input v-model="formData.name" placeholder="请输入品牌名称" />
       </el-form-item>
-      <el-form-item label="英文名称">
-        <AppTranslationInput v-model="formData.translations" field="name" />
-      </el-form-item>
+
       <el-form-item label="品牌图片" prop="picUrl">
         <UploadImg v-model="formData.picUrl" :limit="1" :is-show-tip="false" />
       </el-form-item>
@@ -33,13 +31,19 @@
       <el-form-item label="品牌描述">
         <el-input v-model="formData.description" type="textarea" placeholder="请输入品牌描述" />
       </el-form-item>
-      <el-form-item label="英文描述">
-        <AppTranslationInput
-          v-model="formData.translations"
-          field="description"
-          variant="textarea"
-        />
-      </el-form-item>
+
+      <TranslationPanel v-slot="{ locale }"
+        ><el-form-item label-position="top" label="名称">
+          <AppTranslationInput :locale="locale" v-model="formData.translations" field="name" />
+        </el-form-item>
+        <el-form-item label-position="top" label="描述">
+          <AppTranslationInput
+            :locale="locale"
+            v-model="formData.translations"
+            field="description"
+            variant="textarea"
+          /> </el-form-item
+      ></TranslationPanel>
     </el-form>
     <template #footer>
       <el-button @click="submitForm" type="primary" :disabled="formLoading">确 定</el-button>
@@ -48,6 +52,7 @@
   </Dialog>
 </template>
 <script lang="ts" setup>
+import TranslationPanel from '@/views/mall/components/TranslationPanel.vue'
 import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { CommonStatusEnum } from '@/utils/constants'

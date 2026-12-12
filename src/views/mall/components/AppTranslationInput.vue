@@ -1,29 +1,30 @@
 <template>
   <Editor
     v-if="variant === 'editor'"
-    v-model="englishText"
+    v-model="localizedText"
     :editor-id="editorId"
     :height="height"
     :readonly="readonly"
   />
-  <UploadImg v-else-if="variant === 'image'" v-model="englishText" :disabled="readonly" />
+  <UploadImg v-else-if="variant === 'image'" v-model="localizedText" :disabled="readonly" />
   <el-input
     v-else
-    v-model="englishText"
+    v-model="localizedText"
     :type="variant"
     :readonly="readonly"
     :maxlength="maxlength"
-    placeholder="请输入商城英文内容"
+    :placeholder="`请输入${languageName(locale)}内容`"
     clearable
   />
 </template>
 
 <script setup lang="ts">
 import { Editor } from '@/components/Editor'
-import type { MallTranslations } from '@/api/mall/translations'
+import { languageName, type MallLanguage, type MallTranslations } from '@/api/mall/translations'
 
 const props = withDefaults(
   defineProps<{
+    locale: MallLanguage
     field: string
     variant?: 'text' | 'textarea' | 'editor' | 'image'
     readonly?: boolean
@@ -35,19 +36,19 @@ const props = withDefaults(
 const translations = defineModel<MallTranslations>()
 const editorId = `mall-translation-${useId()}`
 
-const englishText = computed({
-  get: (): string => translations.value?.en?.[props.field] ?? '',
+const localizedText = computed({
+  get: (): string => translations.value?.[props.locale]?.[props.field] ?? '',
   set: (value: string) => {
     const text = props.variant === 'editor' && value === '<p><br></p>' ? '' : value
-    if (text === englishText.value) return
+    if (text === localizedText.value) return
 
-    const english = { ...translations.value?.en }
+    const fields = { ...translations.value?.[props.locale] }
     if (text) {
-      english[props.field] = text
+      fields[props.field] = text
     } else {
-      delete english[props.field]
+      delete fields[props.field]
     }
-    translations.value = { ...translations.value, en: english }
+    translations.value = { ...translations.value, [props.locale]: fields }
   }
 })
 </script>

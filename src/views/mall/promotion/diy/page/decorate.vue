@@ -10,17 +10,22 @@
     @save="submitForm"
   >
     <template #toolBarLeft>
-      <el-radio-group v-model="locale" aria-label="装修内容语言">
-        <el-radio-button value="zh-CN">中文商城</el-radio-button>
-        <el-radio-button value="en">英文商城</el-radio-button>
-      </el-radio-group>
+      <el-select v-model="locale" aria-label="装修内容语言" style="width: 140px" class="ml-8px">
+        <el-option
+          v-for="item in mallLanguages"
+          :key="item.code"
+          :value="item.code"
+          :label="item.name"
+        />
+      </el-select>
       <AppTranslationInput
-        v-if="locale === 'en'"
+        :locale="locale"
+        v-if="locale !== 'zh-CN'"
         v-model="formData.translations"
         field="name"
         class="ml-8px w-180px!"
-        aria-label="英文页面名称"
-        placeholder="英文页面名称"
+        aria-label="页面名称译文"
+        placeholder="页面名称译文"
       />
     </template>
   </DiyEditor>
@@ -36,6 +41,7 @@ import {
 } from '@/api/mall/promotion/diy/localization'
 import { useTagsViewStore } from '@/store/modules/tagsView'
 import { PAGE_LIBS } from '@/components/DiyEditor/util'
+import { mallLanguages, languageName } from '@/api/mall/translations'
 import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import { getTenantId } from '@/utils/auth'
 
@@ -81,7 +87,7 @@ const submitForm = async () => {
     await DiyPageApi.updateDiyPageProperty(
       getDiyPropertyUpdate(formData.value.id, formData.value, locale.value)
     )
-    message.success(locale.value === 'en' ? '英文商城已保存' : '中文商城已保存')
+    message.success(languageName(locale.value) + '商城已保存')
   } finally {
     formLoading.value = false
   }

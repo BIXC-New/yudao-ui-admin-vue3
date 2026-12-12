@@ -11,7 +11,7 @@
       <!-- 中心操作区 -->
       <div class="header-center flex flex-1 items-center justify-center">
         <span>{{ title }}</span>
-        <el-tooltip v-if="contentLocale === 'en'" content="请为商城可见的文字和图片配置英文内容。">
+        <el-tooltip v-if="contentLocale !== 'zh-CN'" content="请为当前语言配置文字和图片。">
           <Icon class="ml-6px" icon="ep:info-filled" />
         </el-tooltip>
       </div>

@@ -22,17 +22,22 @@
           </el-radio-button>
         </el-tooltip>
       </el-radio-group>
-      <el-radio-group v-model="locale" aria-label="装修内容语言">
-        <el-radio-button value="zh-CN">中文商城</el-radio-button>
-        <el-radio-button value="en">英文商城</el-radio-button>
-      </el-radio-group>
+      <el-select v-model="locale" aria-label="装修内容语言" style="width: 140px" class="ml-8px">
+        <el-option
+          v-for="item in mallLanguages"
+          :key="item.code"
+          :value="item.code"
+          :label="item.name"
+        />
+      </el-select>
       <AppTranslationInput
-        v-if="locale === 'en' && selectedTemplateItem !== 0"
+        :locale="locale"
+        v-if="locale !== 'zh-CN' && selectedTemplateItem !== 0"
         v-model="pageTranslations"
         field="name"
         class="ml-8px w-180px!"
-        aria-label="英文页面名称"
-        placeholder="英文页面名称"
+        aria-label="页面名称译文"
+        placeholder="页面名称译文"
       />
     </template>
   </DiyEditor>
@@ -51,6 +56,7 @@ import {
 import { useTagsViewStore } from '@/store/modules/tagsView'
 import { PAGE_LIBS } from '@/components/DiyEditor/util'
 import { getTenantId } from '@/utils/auth'
+import { mallLanguages, languageName } from '@/api/mall/translations'
 import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import type { MallTranslations } from '@/api/mall/translations'
 
@@ -70,7 +76,7 @@ const message = useMessage() // 消息弹窗
 const formLoading = ref(false) // 表单的加载中：1）修改时的数据加载；2）提交的按钮禁用
 const formData = ref<DiyTemplateApi.DiyTemplatePropertyVO>()
 const locale = ref<DiyLocale>('zh-CN')
-const modifiedItems = { 'zh-CN': new Set<number>(), en: new Set<number>() }
+const modifiedItems = Object.fromEntries(mallLanguages.map(({ code }) => [code, new Set<number>()]))
 const libs = computed(() => (selectedTemplateItem.value === 0 ? [] : PAGE_LIBS))
 const records = computed(() => [
   formData.value,
@@ -92,7 +98,7 @@ const pageTranslations = computed({
   set: (translations: MallTranslations | undefined) => {
     if (!currentFormData.value) return
     currentFormData.value.translations = translations
-    modifiedItems.en.add(selectedTemplateItem.value)
+    modifiedItems[locale.value].add(selectedTemplateItem.value)
   }
 })
 const property = computed({
@@ -131,7 +137,7 @@ const submitForm = async () => {
       await update(getDiyPropertyUpdate(record.id, record, savedLocale))
       pendingItems.delete(index)
     }
-    message.success(savedLocale === 'en' ? '英文商城已保存' : '中文商城已保存')
+    message.success(languageName(savedLocale) + '商城已保存')
   } finally {
     formLoading.value = false
   }
@@ -158,7 +164,9 @@ onMounted(async () => {
 
   const pageIndex = Number(sessionStorage.getItem(DIY_PAGE_INDEX_KEY))
   if (templateItems[pageIndex]) selectedTemplateItem.value = pageIndex
-  if (sessionStorage.getItem(DIY_LOCALE_KEY) === 'en') locale.value = 'en'
+  locale.value =
+    mallLanguages.find((item) => item.code === sessionStorage.getItem(DIY_LOCALE_KEY))?.code ??
+    'zh-CN'
   sessionStorage.removeItem(DIY_PAGE_INDEX_KEY)
   sessionStorage.removeItem(DIY_LOCALE_KEY)
   formData.value = await DiyTemplateApi.getDiyTemplateProperty(id)

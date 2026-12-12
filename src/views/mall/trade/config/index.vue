@@ -1,28 +1,37 @@
 <template>
-  <doc-alert title="【交易】交易订单" url="https://doc.iocoder.cn/mall/trade-order/" />
-  <doc-alert title="【交易】购物车" url="https://doc.iocoder.cn/mall/trade-cart/" />
-
   <ContentWrap>
-    <el-form v-loading="mallLanguageLoading" label-width="120px" @submit.prevent>
-      <el-form-item label="商城默认语言">
-        <el-select v-model="mallLanguage" class="w-200px">
-          <el-option label="简体中文" value="zh-CN" />
-          <el-option label="英文" value="en" />
-        </el-select>
+    <section v-loading="mallLanguageLoading" class="language-settings">
+      <div class="language-title">
+        <div>
+          <h3>商城默认语言</h3>
+          <p>首次访问时使用，顾客自行选择的语言优先。</p>
+        </div>
         <el-button
           v-hasPermi="['trade:config:save']"
-          :disabled="!mallLanguageLoaded"
+          type="primary"
+          :disabled="!mallLanguageLoaded || savedLanguage === mallLanguage"
           :loading="mallLanguageLoading"
-          class="ml-12px"
           @click="saveMallLanguage"
+          >保存默认语言</el-button
         >
-          保存语言
-        </el-button>
-        <div class="w-full text-secondary">
-          用户在 App 内主动切换后，优先使用用户选择的语言。
-        </div>
-      </el-form-item>
-    </el-form>
+      </div>
+      <div class="languages">
+        <button
+          v-for="item in mallLanguages"
+          :key="item.code"
+          type="button"
+          :aria-pressed="mallLanguage === item.code"
+          @click="mallLanguage = item.code"
+        >
+          <b>{{ item.code.split('-')[0].toUpperCase() }}</b>
+          <span
+            >{{ item.name
+            }}<small>{{ item.native === item.name ? item.code : item.native }}</small></span
+          >
+          <Icon v-if="mallLanguage === item.code" icon="ep:circle-check-filled" :size="19" />
+        </button>
+      </div>
+    </section>
   </ContentWrap>
 
   <ContentWrap>
@@ -55,25 +64,7 @@
               />
             </el-select>
           </el-form-item>
-          <el-form-item v-if="formData.afterSaleRefundReasons?.length" label="英文退款理由">
-            <div class="w-full flex flex-col gap-8px">
-              <div
-                v-for="reason in formData.afterSaleRefundReasons"
-                :key="reason"
-                class="flex items-center gap-12px"
-              >
-                <el-text class="min-w-120px">{{ reason }}</el-text>
-                <el-input
-                  :model-value="getReasonTranslation('refund', reason)"
-                  :aria-label="`退款理由英文翻译：${reason}`"
-                  class="w-80!"
-                  placeholder="请输入商城英文理由"
-                  clearable
-                  @update:model-value="setReasonTranslation('refund', reason, $event)"
-                />
-              </div>
-            </div>
-          </el-form-item>
+
           <el-form-item label="退货理由" prop="afterSaleReturnReasons">
             <el-select
               v-model="formData.afterSaleReturnReasons"
@@ -90,25 +81,23 @@
               />
             </el-select>
           </el-form-item>
-          <el-form-item v-if="formData.afterSaleReturnReasons?.length" label="英文退货理由">
-            <div class="w-full flex flex-col gap-8px">
-              <div
-                v-for="reason in formData.afterSaleReturnReasons"
-                :key="reason"
-                class="flex items-center gap-12px"
-              >
-                <el-text class="min-w-120px">{{ reason }}</el-text>
+
+          <TranslationPanel v-slot="{ locale }">
+            <section v-for="group in reasonGroups" :key="group.type" class="reason-group">
+              <h4>{{ group.title }} · {{ languageName(locale) }}</h4>
+              <p v-if="!formData[group.key]?.length">请先添加{{ group.title }}</p>
+              <label v-for="reason in formData[group.key]" :key="reason">
+                <span>{{ reason }}</span>
                 <el-input
-                  :model-value="getReasonTranslation('return', reason)"
-                  :aria-label="`退货理由英文翻译：${reason}`"
-                  class="w-80!"
-                  placeholder="请输入商城英文理由"
+                  :model-value="getReasonTranslation(locale, group.type, reason)"
+                  :aria-label="group.title + languageName(locale) + reason"
+                  :placeholder="'请输入' + languageName(locale) + '译文'"
                   clearable
-                  @update:model-value="setReasonTranslation('return', reason, $event)"
+                  @update:model-value="setReasonTranslation(locale, group.type, reason, $event)"
                 />
-              </div>
-            </div>
-          </el-form-item>
+              </label>
+            </section>
+          </TranslationPanel>
         </el-tab-pane>
         <!-- 配送 -->
         <el-tab-pane label="配送">
@@ -267,6 +256,14 @@ import * as ConfigApi from '@/api/mall/trade/config'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { cloneDeep } from 'lodash-es'
 
+import TranslationPanel from '@/views/mall/components/TranslationPanel.vue'
+import { mallLanguages, languageName } from '@/api/mall/translations'
+
+const savedLanguage = ref<ConfigApi.MallLanguage>()
+const reasonGroups = [
+  { type: 'refund', key: 'afterSaleRefundReasons', title: '退款理由' },
+  { type: 'return', key: 'afterSaleReturnReasons', title: '退货理由' }
+] as const
 defineOptions({ name: 'TradeConfig' })
 
 const message = useMessage() // 消息弹窗
@@ -278,6 +275,7 @@ const getMallLanguage = async () => {
   mallLanguageLoading.value = true
   try {
     mallLanguage.value = (await ConfigApi.getMallLanguage()) ?? 'zh-CN'
+    savedLanguage.value = mallLanguage.value
     mallLanguageLoaded.value = true
   } finally {
     mallLanguageLoading.value = false
@@ -289,12 +287,12 @@ const saveMallLanguage = async () => {
   mallLanguageLoading.value = true
   try {
     await ConfigApi.saveMallLanguage(mallLanguage.value)
+    savedLanguage.value = mallLanguage.value
     message.success('商城默认语言已保存')
   } finally {
     mallLanguageLoading.value = false
   }
 }
-
 
 const formLoading = ref(false) // 表单的加载中：1）修改时的数据加载；2）提交的按钮禁用
 const formRef = ref()
@@ -336,12 +334,17 @@ const formRules = reactive({
   ]
 })
 
-const getReasonTranslation = (type: ConfigApi.AfterSaleReasonType, reason: string) => {
-  const reasons = formData.value.afterSaleReasonTranslations?.en?.[type]
+const getReasonTranslation = (
+  locale: string,
+  type: ConfigApi.AfterSaleReasonType,
+  reason: string
+) => {
+  const reasons = formData.value.afterSaleReasonTranslations?.[locale]?.[type]
   return reasons && Object.hasOwn(reasons, reason) ? reasons[reason] : ''
 }
 
 const setReasonTranslation = (
+  locale: string,
   type: ConfigApi.AfterSaleReasonType,
   reason: string,
   value: string
@@ -349,9 +352,9 @@ const setReasonTranslation = (
   const translations = formData.value.afterSaleReasonTranslations
   formData.value.afterSaleReasonTranslations = {
     ...translations,
-    en: {
-      ...translations?.en,
-      [type]: { ...translations?.en?.[type], [reason]: value }
+    [locale]: {
+      ...translations?.[locale],
+      [type]: { ...translations?.[locale]?.[type], [reason]: value }
     }
   }
 }
@@ -366,20 +369,13 @@ const submitForm = async () => {
   formLoading.value = true
   try {
     const data = cloneDeep(unref(formData.value)) as unknown as ConfigApi.ConfigVO
-    if (data.afterSaleReasonTranslations?.en) {
-      data.afterSaleReasonTranslations.en = {
-        refund: Object.fromEntries(
-          (data.afterSaleRefundReasons ?? []).map((reason) => [
-            reason,
-            getReasonTranslation('refund', reason)
-          ])
-        ),
-        return: Object.fromEntries(
-          (data.afterSaleReturnReasons ?? []).map((reason) => [
-            reason,
-            getReasonTranslation('return', reason)
-          ])
-        )
+    if (data.afterSaleReasonTranslations) {
+      for (const [locale, fields] of Object.entries(data.afterSaleReasonTranslations)) {
+        for (const { type, key } of reasonGroups) {
+          fields[type] = Object.fromEntries(
+            (data[key] ?? []).map((reason) => [reason, getReasonTranslation(locale, type, reason)])
+          )
+        }
       }
     }
     // 金额放大
@@ -415,3 +411,99 @@ onMounted(() => {
   getMallLanguage()
 })
 </script>
+
+<style scoped>
+.language-settings {
+  padding: 4px;
+}
+.language-title,
+.languages button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.language-title {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+h3,
+h4,
+p {
+  margin: 0;
+}
+h3 {
+  font-size: 18px;
+}
+p,
+small {
+  display: block;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  margin-top: 5px;
+}
+.languages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 12px;
+}
+.languages button {
+  cursor: pointer;
+  text-align: left;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--el-border-color);
+  color: var(--el-text-color-primary);
+  background: var(--el-bg-color);
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.languages span {
+  flex: 1;
+  font-weight: 600;
+}
+.languages small {
+  font-weight: 400;
+}
+.languages b {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--el-fill-color);
+  border-radius: 10px;
+  letter-spacing: 1px;
+}
+.languages button:hover,
+.languages [aria-pressed='true'] {
+  border-color: var(--el-color-primary);
+}
+.languages button[aria-pressed='true'] {
+  background: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
+}
+.languages [aria-pressed='true'] b {
+  background: var(--el-color-primary);
+  color: white;
+}
+.reason-group + .reason-group {
+  margin-top: 22px;
+  border-top: 1px solid var(--el-border-color-lighter);
+  padding-top: 18px;
+}
+.reason-group label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(120px, 1fr) 2fr;
+  gap: 16px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .reason-group label {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+</style>

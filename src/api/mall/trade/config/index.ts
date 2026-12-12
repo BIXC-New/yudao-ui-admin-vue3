@@ -1,3 +1,4 @@
+import type { MallLanguage } from '@/api/mall/translations'
 import request from '@/config/axios'
 
 export type AfterSaleReasonType = 'refund' | 'return'
@@ -36,7 +37,7 @@ export const saveTradeConfig = async (data: ConfigVO) => {
   return await request.put({ url: `/trade/config/save`, data })
 }
 
-export type MallLanguage = 'zh-CN' | 'en'
+export type { MallLanguage }
 
 export const getMallLanguage = async () => {
   return await request.get<MallLanguage | null>({ url: '/trade/config/mall-language' })

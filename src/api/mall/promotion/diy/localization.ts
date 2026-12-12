@@ -1,6 +1,7 @@
 import type { MallTranslations } from '@/api/mall/translations'
 
-export type DiyLocale = 'zh-CN' | 'en'
+export type { MallLanguage as DiyLocale } from '@/api/mall/translations'
+import type { MallLanguage as DiyLocale } from '@/api/mall/translations'
 
 export interface DiyProperty {
   id?: number
@@ -15,14 +16,14 @@ export interface DiyPropertyUpdate {
 }
 
 export const getDiyProperty = (record: DiyProperty, locale: DiyLocale) => {
-  return (locale === 'en' ? record.translations?.en?.property : record.property) ?? ''
+  return (locale !== 'zh-CN' ? record.translations?.[locale]?.property : record.property) ?? ''
 }
 
 export const setDiyProperty = (record: DiyProperty, locale: DiyLocale, property: string) => {
-  if (locale === 'en') {
+  if (locale !== 'zh-CN') {
     record.translations = {
       ...record.translations,
-      en: { ...record.translations?.en, property }
+      [locale]: { ...record.translations?.[locale], property }
     }
   } else {
     record.property = property
@@ -34,10 +35,10 @@ export const getDiyPropertyUpdate = (
   record: DiyProperty,
   locale: DiyLocale
 ): DiyPropertyUpdate => {
-  if (locale === 'en') {
-    const english = { ...record.translations?.en }
-    if (!english.property) delete english.property
-    return { id, translations: { ...record.translations, en: english } }
+  if (locale !== 'zh-CN') {
+    const fields = { ...record.translations?.[locale] }
+    if (!fields.property) delete fields.property
+    return { id, translations: { ...record.translations, [locale]: fields } }
   }
   return { id, property: getDiyProperty(record, locale) }
 }

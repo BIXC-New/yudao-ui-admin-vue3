@@ -13,12 +13,18 @@
       <el-form-item label="名称" prop="name">
         <el-input v-model="formData.name" placeholder="请输入名称" />
       </el-form-item>
-      <el-form-item label="英文名称">
-        <AppTranslationInput v-model="formData.translations" field="name" />
-      </el-form-item>
+
       <el-form-item label="备注" prop="remark">
         <el-input v-model="formData.remark" placeholder="请输入内容" type="textarea" />
       </el-form-item>
+      <TranslationPanel v-slot="{ locale }"
+        ><el-form-item label-position="top" label="名称">
+          <AppTranslationInput
+            :locale="locale"
+            v-model="formData.translations"
+            field="name"
+          /> </el-form-item
+      ></TranslationPanel>
     </el-form>
     <template #footer>
       <el-button :disabled="formLoading" type="primary" @click="submitForm">确 定</el-button>
@@ -27,6 +33,7 @@
   </Dialog>
 </template>
 <script lang="ts" setup>
+import TranslationPanel from '@/views/mall/components/TranslationPanel.vue'
 import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import * as PropertyApi from '@/api/mall/product/property'
 

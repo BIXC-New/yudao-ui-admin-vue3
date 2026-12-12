@@ -74,11 +74,17 @@
               type="textarea"
             />
           </el-form-item>
-          <el-form-item label="英文备注">
-            <AppTranslationInput v-model="formData.translations" field="remark" variant="textarea" />
-          </el-form-item>
         </el-col>
       </el-row>
+      <TranslationPanel v-slot="{ locale }"
+        ><el-form-item label-position="top" label="备注">
+          <AppTranslationInput
+            :locale="locale"
+            v-model="formData.translations"
+            field="remark"
+            variant="textarea"
+          /> </el-form-item
+      ></TranslationPanel>
     </el-form>
     <template #footer>
       <el-button :disabled="formLoading" type="primary" @click="submitForm">确 定</el-button>
@@ -88,6 +94,7 @@
   <SpuSelect ref="spuSelectRef" :isSelectSku="true" @confirm="selectSpu" />
 </template>
 <script lang="ts" setup>
+import TranslationPanel from '@/views/mall/components/TranslationPanel.vue'
 import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import { SpuAndSkuList, SpuProperty, SpuSelect } from '../../components'

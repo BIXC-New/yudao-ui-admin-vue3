@@ -97,36 +97,31 @@
             <Editor v-model="formData.content" height="150px" />
           </el-form-item>
         </el-col>
-        <el-col :span="12">
-          <el-form-item label="英文标题">
-            <AppTranslationInput v-model="formData.translations" field="title" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item label="英文作者">
-            <AppTranslationInput v-model="formData.translations" field="author" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="英文简介">
-            <AppTranslationInput
-              v-model="formData.translations"
-              field="introduction"
-              variant="textarea"
-            />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="英文内容">
-            <AppTranslationInput
-              v-model="formData.translations"
-              field="content"
-              variant="editor"
-              height="150px"
-            />
-          </el-form-item>
-        </el-col>
       </el-row>
+      <TranslationPanel v-slot="{ locale }"
+        ><el-form-item label-position="top" label="标题">
+          <AppTranslationInput :locale="locale" v-model="formData.translations" field="title" />
+        </el-form-item>
+        <el-form-item label-position="top" label="作者">
+          <AppTranslationInput :locale="locale" v-model="formData.translations" field="author" />
+        </el-form-item>
+        <el-form-item label-position="top" label="简介">
+          <AppTranslationInput
+            :locale="locale"
+            v-model="formData.translations"
+            field="introduction"
+            variant="textarea"
+          />
+        </el-form-item>
+        <el-form-item label-position="top" label="内容">
+          <AppTranslationInput
+            :locale="locale"
+            v-model="formData.translations"
+            field="content"
+            variant="editor"
+            height="150px"
+          /> </el-form-item
+      ></TranslationPanel>
     </el-form>
     <template #footer>
       <el-button :disabled="formLoading" type="primary" @click="submitForm">确 定</el-button>
@@ -137,6 +132,7 @@
 </template>
 <script lang="ts" setup>
 import type { MallTranslations } from '@/api/mall/translations'
+import TranslationPanel from '@/views/mall/components/TranslationPanel.vue'
 import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import { DICT_TYPE, getBoolDictOptions, getIntDictOptions } from '@/utils/dict'
 import * as ArticleApi from '@/api/mall/promotion/article'

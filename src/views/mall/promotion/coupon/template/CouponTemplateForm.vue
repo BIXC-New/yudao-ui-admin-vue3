@@ -22,17 +22,7 @@
           type="textarea"
         />
       </el-form-item>
-      <el-form-item label="英文名称">
-        <AppTranslationInput v-model="formData.translations" field="name" />
-      </el-form-item>
-      <el-form-item label="英文描述">
-        <AppTranslationInput
-          v-model="formData.translations"
-          field="description"
-          variant="textarea"
-          :maxlength="512"
-        />
-      </el-form-item>
+
       <el-form-item label="优惠劵类型" prop="productScope">
         <el-radio-group v-model="formData.productScope">
           <el-radio
@@ -195,6 +185,19 @@
         />
         天有效
       </el-form-item>
+      <TranslationPanel v-slot="{ locale }"
+        ><el-form-item label-position="top" label="名称">
+          <AppTranslationInput :locale="locale" v-model="formData.translations" field="name" />
+        </el-form-item>
+        <el-form-item label-position="top" label="描述">
+          <AppTranslationInput
+            :locale="locale"
+            v-model="formData.translations"
+            field="description"
+            variant="textarea"
+            :maxlength="512"
+          /> </el-form-item
+      ></TranslationPanel>
     </el-form>
     <template #footer>
       <el-button :disabled="formLoading" type="primary" @click="submitForm">确 定</el-button>
@@ -204,6 +207,7 @@
 </template>
 <script lang="ts" setup>
 import type { MallTranslations } from '@/api/mall/translations'
+import TranslationPanel from '@/views/mall/components/TranslationPanel.vue'
 import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import * as CouponTemplateApi from '@/api/mall/promotion/coupon/couponTemplate'

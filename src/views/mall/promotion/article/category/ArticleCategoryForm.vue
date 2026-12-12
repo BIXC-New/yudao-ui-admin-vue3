@@ -10,9 +10,7 @@
       <el-form-item label="分类名称" prop="name">
         <el-input v-model="formData.name" placeholder="请输入分类名称" />
       </el-form-item>
-      <el-form-item label="英文名称">
-        <AppTranslationInput v-model="formData.translations" field="name" />
-      </el-form-item>
+
       <el-form-item label="图标地址" prop="picUrl">
         <UploadImg v-model="formData.picUrl" height="80px" />
       </el-form-item>
@@ -30,6 +28,14 @@
       <el-form-item label="排序" prop="sort">
         <el-input-number v-model="formData.sort" :min="0" clearable controls-position="right" />
       </el-form-item>
+      <TranslationPanel v-slot="{ locale }"
+        ><el-form-item label-position="top" label="名称">
+          <AppTranslationInput
+            :locale="locale"
+            v-model="formData.translations"
+            field="name"
+          /> </el-form-item
+      ></TranslationPanel>
     </el-form>
     <template #footer>
       <el-button :disabled="formLoading" type="primary" @click="submitForm">确 定</el-button>
@@ -39,6 +45,7 @@
 </template>
 <script lang="ts" setup>
 import type { MallTranslations } from '@/api/mall/translations'
+import TranslationPanel from '@/views/mall/components/TranslationPanel.vue'
 import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import * as ArticleCategoryApi from '@/api/mall/promotion/articleCategory'

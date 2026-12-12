@@ -59,17 +59,19 @@
             <el-input v-model="formData.memo" placeholder="请输入描述" type="textarea" />
           </el-form-item>
         </el-col>
-        <el-col :span="24">
-          <el-form-item label="英文标题">
-            <AppTranslationInput v-model="formData.translations" field="title" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="24">
-          <el-form-item label="英文图片">
-            <AppTranslationInput v-model="formData.translations" field="picUrl" variant="image" />
-          </el-form-item>
-        </el-col>
       </el-row>
+      <TranslationPanel v-slot="{ locale }"
+        ><el-form-item label-position="top" label="标题">
+          <AppTranslationInput :locale="locale" v-model="formData.translations" field="title" />
+        </el-form-item>
+        <el-form-item label-position="top" label="图片">
+          <AppTranslationInput
+            :locale="locale"
+            v-model="formData.translations"
+            field="picUrl"
+            variant="image"
+          /> </el-form-item
+      ></TranslationPanel>
     </el-form>
     <template #footer>
       <el-button :disabled="formLoading" type="primary" @click="submitForm">确 定</el-button>
@@ -79,6 +81,7 @@
 </template>
 <script lang="ts" setup>
 import type { MallTranslations } from '@/api/mall/translations'
+import TranslationPanel from '@/views/mall/components/TranslationPanel.vue'
 import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import * as BannerApi from '@/api/mall/promotion/banner'
