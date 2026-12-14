@@ -1,7 +1,12 @@
 <template>
   <doc-alert title="【统计】会员、商品、交易统计" url="https://doc.iocoder.cn/mall/statistics/" />
 
-  <div class="flex flex-col">
+  <el-tabs v-if="reportAllowed" v-model="section">
+    <el-tab-pane label="交易概览" name="statistics" />
+    <el-tab-pane label="经营报表" name="report" />
+  </el-tabs>
+  <OperationReport v-if="reportAllowed && section === 'report'" :key="user.user.id" />
+  <div v-show="section === 'statistics' || !reportAllowed" class="flex flex-col">
     <el-row :gutter="16" class="summary">
       <el-col :sm="6" :xs="12">
         <TradeStatisticValue
@@ -212,6 +217,9 @@
   </div>
 </template>
 <script lang="ts" setup>
+import OperationReport from './components/OperationReport.vue'
+import { useUserStore } from '@/store/modules/user'
+import { checkPermi } from '@/utils/permission'
 import * as TradeStatisticsApi from '@/api/mall/statistics/trade'
 import TradeStatisticValue from './components/TradeStatisticValue.vue'
 import SummaryCard from '@/components/SummaryCard/index.vue'
@@ -226,6 +234,16 @@ import dayjs from 'dayjs'
 
 /** 交易统计 */
 defineOptions({ name: 'TradeStatistics' })
+
+const user = useUserStore()
+const section = ref('statistics')
+const reportAllowed = computed(() => user.isSetUser && checkPermi(['statistics:trade:query']))
+watch(reportAllowed, (allowed) => {
+  if (!allowed) section.value = 'statistics'
+})
+onDeactivated(() => {
+  section.value = 'statistics'
+})
 
 const message = useMessage() // 消息弹窗
 

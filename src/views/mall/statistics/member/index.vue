@@ -1,7 +1,12 @@
 <template>
   <doc-alert title="【统计】会员、商品、交易统计" url="https://doc.iocoder.cn/mall/statistics/" />
 
-  <div class="flex flex-col">
+  <el-tabs v-if="portraitAllowed" v-model="section">
+    <el-tab-pane label="会员统计" name="statistics" />
+    <el-tab-pane label="用户画像" name="portrait" />
+  </el-tabs>
+  <MemberPortrait v-if="portraitAllowed && section === 'portrait'" :key="user.user.id" />
+  <div v-show="section === 'statistics' || !portraitAllowed" class="flex flex-col">
     <el-row :gutter="16" class="summary">
       <el-col v-loading="loading" :sm="6" :xs="12">
         <SummaryCard
@@ -140,6 +145,20 @@ import MemberTerminalCard from './components/MemberTerminalCard.vue'
 import { CardTitle } from '@/components/Card'
 
 /** 会员统计 */
+import { useUserStore } from '@/store/modules/user'
+import { canViewPortrait } from '@/api/mall/statistics/memberPortrait'
+import MemberPortrait from './components/MemberPortrait.vue'
+
+const user = useUserStore()
+const section = ref('statistics')
+const portraitAllowed = computed(() => user.isSetUser && canViewPortrait(user.permissions))
+watch(portraitAllowed, (allowed) => {
+  if (!allowed) section.value = 'statistics'
+})
+onDeactivated(() => {
+  section.value = 'statistics'
+})
+
 defineOptions({ name: 'MemberStatistics' })
 
 const loading = ref(true) // 加载中
