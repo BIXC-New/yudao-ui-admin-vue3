@@ -207,3 +207,4 @@ onMounted(() => {
 </script>
 
 <style scoped src="../../components/merchant-workspace.css"></style>
+<style scoped src="./platform-labels.css"></style>

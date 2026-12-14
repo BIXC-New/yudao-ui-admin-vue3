@@ -16,7 +16,6 @@
     >
       <section class="form-section" aria-label="平台标识">
         <header>
-          <span aria-hidden="true">01</span>
           <h3>平台标识</h3>
           <p>名称用于在商品引入时区分不同配置。</p>
         </header>
@@ -40,7 +39,6 @@
       </section>
       <section class="form-section" aria-label="采集与授权">
         <header>
-          <span aria-hidden="true">02</span>
           <h3>采集与授权</h3>
           <p>按平台提供的接入方式填写连接信息。</p>
         </header>
@@ -48,11 +46,11 @@
           <el-form-item class="wide" label="采集方式" prop="fetchMode">
             <el-radio-group v-model="formData.fetchMode" class="mode-options" aria-label="采集方式">
               <el-radio :value="1">
-                <b>API 接口</b>
+                API 接口
                 <span>通过平台开放接口获取商品</span>
               </el-radio>
               <el-radio :value="2">
-                <b>网页爬虫</b>
+                网页爬虫
                 <span>从获准访问的商品页提取信息</span>
               </el-radio>
             </el-radio-group>
@@ -117,7 +115,6 @@
       </section>
       <section class="form-section" aria-label="使用设置">
         <header>
-          <span aria-hidden="true">03</span>
           <h3>使用设置</h3>
           <p>设置当前配置的可用状态和显示顺序。</p>
         </header>
@@ -247,19 +244,8 @@ const submitForm = async () => {
 .form-section header {
   display: grid;
   align-content: start;
-  align-items: center;
-  grid-template-columns: 24px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-}
-.form-section header > span {
-  border-radius: 8px;
-  background: var(--el-color-primary-light-9);
-  color: var(--el-color-primary);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 24px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
 }
 .form-section h3 {
   margin: 0;
@@ -295,7 +281,6 @@ const submitForm = async () => {
 }
 .fields :deep(.el-form-item__label) {
   margin-bottom: 8px;
-  line-height: 24px;
 }
 .fields :deep(.el-form-item__content) {
   min-width: 0;
@@ -341,7 +326,6 @@ const submitForm = async () => {
   display: grid;
   padding: 0;
   min-width: 0;
-  line-height: 24px;
 }
 .form-actions {
   display: flex;
@@ -376,3 +360,4 @@ const submitForm = async () => {
   }
 }
 </style>
+<style scoped src="./platform-labels.css"></style>

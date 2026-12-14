@@ -1,0 +1,13 @@
+/* 弹窗会挂载到 body，列表和表单在各自的作用域内复用同一套字体。 */
+.merchant-workspace,
+.platform-form {
+  font-family: var(--el-font-family);
+}
+.merchant-workspace .merchant-filters :deep(.el-form-item__label),
+.platform-form :deep(.el-form-item__label),
+.platform-form :deep(.el-radio__label) {
+  font-family: var(--el-font-family);
+  font-size: var(--el-font-size-base);
+  font-weight: 500;
+  line-height: 24px;
+}
