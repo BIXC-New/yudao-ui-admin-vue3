@@ -147,6 +147,10 @@ export default {
     small: 'Small'
   },
   login: {
+    credentialFailure:
+      'Could not verify your request. Check your details or verification code and try again.',
+    secureConnection: 'A secure HTTPS connection is required.',
+    protectionUnavailable: 'Cannot protect your password. Please retry using a secure browser.',
     welcome: 'Welcome to the system',
     message: 'Backstage management system',
     tenantname: 'TenantName',

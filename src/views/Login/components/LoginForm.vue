@@ -39,7 +39,7 @@
       <el-col :span="24" class="px-10px">
         <el-form-item prop="password">
           <el-input
-            v-model="loginData.loginForm.password"
+            v-model="loginPassword"
             :placeholder="t('login.passwordPlaceholder')"
             autocomplete="current-password"
             :prefix-icon="iconLock"
@@ -169,10 +169,23 @@ const captchaType = ref('blockPuzzle') // blockPuzzle 滑块 clickWord 点击文
 
 const getShow = computed(() => unref(getLoginState) === LoginStateEnum.LOGIN)
 
+// 密码仅存于当前输入组件。表单缓存、账号快照和登录状态不含密码。
+const loginPassword = ref('')
+watch(getShow, (visible) => {
+  if (!visible) loginPassword.value = ''
+})
 const LoginRules = {
   tenantName: [required],
   username: [required],
-  password: [required]
+  password: [
+    {
+      trigger: 'blur',
+      validator: () =>
+        loginPassword.value
+          ? Promise.resolve()
+          : Promise.reject(new Error(t('login.passwordPlaceholder')))
+    }
+  ]
 }
 const loginData = reactive({
   isShowPassword: false,
@@ -180,9 +193,7 @@ const loginData = reactive({
   tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE,
   loginForm: {
     tenantName: import.meta.env.VITE_APP_DEFAULT_LOGIN_TENANT || '',
-    username: import.meta.env.VITE_APP_DEFAULT_LOGIN_USERNAME || '',
-    password: import.meta.env.VITE_APP_DEFAULT_LOGIN_PASSWORD || '',
-    captchaVerification: '',
+    username: '',
     rememberMe: true // 默认记录我。如果不需要，可手动修改
   }
 })
@@ -256,13 +267,18 @@ const handleLogin = async (params: any) => {
   loginLoading.value = true
   try {
     await getTenantId()
-    const data = await validForm()
-    if (!data) {
+    const data = await validForm().catch(() => false)
+    if (!data || !loginPassword.value || !getShow.value) {
       return
     }
     const loginDataLoginForm = { ...loginData.loginForm }
-    loginDataLoginForm.captchaVerification = params.captchaVerification
-    const res = await LoginApi.login(loginDataLoginForm)
+    const pending = LoginApi.login({
+      username: loginDataLoginForm.username,
+      password: loginPassword.value,
+      captchaVerification: params.captchaVerification
+    })
+    loginPassword.value = ''
+    const res = await pending
     if (!res) {
       return
     }
@@ -288,6 +304,7 @@ const handleLogin = async (params: any) => {
       await push(resolveLoginRedirect(redirect.value))
     }
   } finally {
+    loginPassword.value = ''
     loginPending = false
     loginLoading.value = false
     // 校验失败、接口无返回或异常时，尚未创建 loading 实例

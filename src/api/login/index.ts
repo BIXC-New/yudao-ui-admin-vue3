@@ -1,4 +1,6 @@
 import request from '@/config/axios'
+import { credentialPaths } from './passwordProtocol'
+import { passwordRequest } from './passwordRequest'
 import type { RegisterVO, TokenType, UserLoginVO } from './types'
 
 export enum AuthQrcodeStatusEnum {
@@ -30,13 +32,7 @@ export interface SmsLoginVO {
 
 // 登录
 export const login = (data: UserLoginVO) => {
-  return request.post({
-    url: '/system/auth/login',
-    data,
-    headers: {
-      isEncrypt: false
-    }
-  })
+  return passwordRequest(credentialPaths.login, data.username, data)
 }
 
 // 沿用登录页已选择的租户，不携带旧登录态。
@@ -57,7 +53,7 @@ export const pollQrcode = (data: { qrcodeId: string; secret: string }) => {
 
 // 注册
 export const register = (data: RegisterVO) => {
-  return request.post({ url: '/system/auth/register', data })
+  return passwordRequest(credentialPaths.register, data.username, data)
 }
 
 // 使用租户名，获得租户编号
@@ -124,6 +120,6 @@ export const reqCheck = (data: any) => {
 }
 
 // 通过短信重置密码
-export const smsResetPassword = (data: any) => {
-  return request.post({ url: '/system/auth/reset-password', data })
+export const smsResetPassword = (data: { mobile: string; password: string; code: string }) => {
+  return passwordRequest(credentialPaths.reset, data.mobile, data)
 }

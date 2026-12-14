@@ -165,6 +165,14 @@ const registerData = reactive({
   }
 })
 
+const clearCredentials = () => {
+  registerData.registerForm.password = ''
+  registerData.registerForm.confirmPassword = ''
+  registerData.registerForm.captchaVerification = ''
+}
+watch(getShow, (visible) => {
+  if (!visible) clearCredentials()
+})
 const loading = ref() // ElLoading.service 返回的实例
 // 注册进行中的同步锁：点击与验证码 success 重复回调只触发一次注册（与 LoginForm 一致）
 let registerPending = false
@@ -176,21 +184,24 @@ const handleRegister = async (params: any) => {
   registerPending = true
   loginLoading.value = true
   try {
-    if (registerData.tenantEnable) {
+    if (registerData.tenantEnable === 'true') {
       await getTenantId()
       registerData.registerForm.tenantId = authUtil.getTenantId()
     }
 
-    if (registerData.captchaEnable) {
+    if (registerData.captchaEnable === 'true') {
       registerData.registerForm.captchaVerification = params.captchaVerification
     }
 
-    const data = await validForm()
-    if (!data) {
+    const data = await validForm().catch(() => false)
+    if (!data || !getShow.value) {
       return
     }
 
-    const res = await LoginApi.register(registerData.registerForm)
+    const { username, nickname, password, captchaVerification } = registerData.registerForm
+    const pending = LoginApi.register({ username, nickname, password, captchaVerification })
+    clearCredentials()
+    const res = await pending
     if (!res) {
       return
     }
@@ -214,6 +225,7 @@ const handleRegister = async (params: any) => {
       await push(resolveLoginRedirect(redirect.value))
     }
   } finally {
+    clearCredentials()
     registerPending = false
     loginLoading.value = false
     // 校验失败、接口无返回或异常时，尚未创建 loading 实例

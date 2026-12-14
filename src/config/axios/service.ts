@@ -17,6 +17,12 @@ import { isCanceledByRequestCancellation, throwIfRequestCanceled } from './reque
 import router, { resetRouter } from '@/router'
 import { deleteUserCache } from '@/hooks/web/useCache'
 import { ApiEncrypt } from '@/utils/encrypt'
+import {
+  isCredentialRequest,
+  isSecureTransport,
+  needsSecureTransport,
+  withRequestId
+} from '@/api/login/passwordProtocol'
 
 const tenantEnable = import.meta.env.VITE_APP_TENANT_ENABLE
 const { result_code, base_url, request_timeout } = config
@@ -50,6 +56,13 @@ const service: AxiosInstance = axios.create({
 // request拦截器
 service.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
+    if (
+      needsSecureTransport(config.url) &&
+      !isSecureTransport(window.location.href, config.baseURL ?? '', __AUTH_LOCAL_DEV__)
+    ) {
+      const { t } = useI18n()
+      throw new Error(t('login.secureConnection'))
+    }
     // 是否需要设置访问租户；该配置仅供前端请求拦截器使用，Axios 不会发送值为 false 的请求头
     const isVisitTenant = config.headers.get('isVisitTenant') !== false
     if (isVisitTenant) {
@@ -108,8 +121,6 @@ service.interceptors.request.use(
     return config
   },
   (error: AxiosError) => {
-    // Do something with request error
-    console.log(error) // for debug
     return Promise.reject(error)
   }
 )
@@ -119,6 +130,10 @@ service.interceptors.response.use(
   async (response: AxiosResponse<any>) => {
     let { data } = response
     const config = response.config
+    const oneShot = isCredentialRequest(config.url)
+    const requestId = oneShot ? response.headers['x-request-id'] : undefined
+    // 凭据及挑战不进入异常追踪或令牌刷新队列。
+    if (oneShot) config.data = undefined
     const { t } = useI18n()
     // 本处理函数主动抛出的错误不会进入下方的错误拦截器：与其一样提示后再抛出，被取消的请求不提示
     const withMessage = (error: Error) => {
@@ -130,7 +145,7 @@ service.interceptors.response.use(
         return error
       }
       if (!axios.isCancel(error)) {
-        ElMessage.error(error.message || t('sys.api.errorMessage'))
+        ElMessage.error(withRequestId(error.message || t('sys.api.errorMessage'), requestId))
       }
       return error
     }
@@ -172,6 +187,16 @@ service.interceptors.response.use(
       throwIfRequestCanceled(config)
     }
     const code = data.code ?? result_code
+    // 认证失败只展示本地文案及受限的请求编号，不回显服务端原始正文。
+    if (oneShot && code !== 0 && code !== 200) {
+      const message = withRequestId(
+        code === 500 ? t('sys.api.errMsg500') : t('login.credentialFailure'),
+        requestId
+      )
+      ElMessage.error(message)
+      if (code === 401) return handleAuthorized()
+      return Promise.reject(new Error(message))
+    }
     // 获取错误信息
     const msg = data.msg || errorCode[code] || errorCode['default']
     if (ignoreMsgs.indexOf(msg) !== -1) {
@@ -255,6 +280,18 @@ service.interceptors.response.use(
     }
   },
   (error: AxiosError) => {
+    if (error.config && needsSecureTransport(error.config.url)) {
+      // 不向调用链暴露含原始请求、认证头或响应体的 AxiosError。
+      error.config.data = undefined
+      if (axios.isCancel(error)) return Promise.reject(new axios.CanceledError())
+      const { t } = useI18n()
+      const message = withRequestId(
+        t('sys.api.errorMessage'),
+        error.response?.headers?.['x-request-id']
+      )
+      ElMessage.error(message)
+      return Promise.reject(new Error(message))
+    }
     // request.cancelRequest / cancelAllRequest 主动取消的请求（含刷新令牌后的回放）不提示，原样拒绝；调用方自管 signal 的取消仍按原逻辑提示
     // 请求选项 silentCancel 为 true 时，调用方自管 signal 的取消同样不提示（默认 false）
     if (
@@ -263,7 +300,6 @@ service.interceptors.response.use(
     ) {
       return Promise.reject(error)
     }
-    console.log('err' + error) // for debug
     let { message } = error
     const { t } = useI18n()
     if (message === 'Network Error') {
@@ -279,6 +315,9 @@ service.interceptors.response.use(
 )
 
 const refreshToken = async () => {
+  if (!isSecureTransport(window.location.href, base_url, __AUTH_LOCAL_DEV__)) {
+    throw new Error('HTTPS required')
+  }
   // tenant-id 只随本次刷新请求发送，不写入 axios.defaults：避免遗留到之后的裸 axios 请求和新建的 axios 实例
   // （如 createRequest 创建的通用实例会按 Axios 标准继承全局 defaults）
   return await axios.post(

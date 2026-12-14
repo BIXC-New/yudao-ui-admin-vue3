@@ -91,7 +91,8 @@
                 <el-col :span="24" style="padding-right: 10px; padding-left: 10px">
                   <el-form-item prop="password">
                     <el-input
-                      v-model="loginData.loginForm.password"
+                      v-model="loginPassword"
+                      autocomplete="current-password"
                       :placeholder="t('login.passwordPlaceholder')"
                       :prefix-icon="iconLock"
                       show-password
@@ -198,20 +199,31 @@ const captchaType = ref('blockPuzzle') // blockPuzzle 滑块 clickWord 点击文
 
 const getShow = computed(() => unref(getLoginState) === LoginStateEnum.LOGIN)
 
+// 密码仅存于当前输入组件。表单缓存、账号快照和登录状态不含密码。
+const loginPassword = ref('')
+watch(getShow, (visible) => {
+  if (!visible) loginPassword.value = ''
+})
 const LoginRules = {
   tenantName: [required],
   username: [required],
-  password: [required]
+  password: [
+    {
+      trigger: 'blur',
+      validator: () =>
+        loginPassword.value
+          ? Promise.resolve()
+          : Promise.reject(new Error(t('login.passwordPlaceholder')))
+    }
+  ]
 }
 const loginData = reactive({
   isShowPassword: false,
   captchaEnable: import.meta.env.VITE_APP_CAPTCHA_ENABLE !== 'false',
   tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE !== 'false',
   loginForm: {
-    tenantName: '芋道源码',
-    username: 'admin',
-    password: 'admin123',
-    captchaVerification: '',
+    tenantName: import.meta.env.VITE_APP_DEFAULT_LOGIN_TENANT || '',
+    username: '',
     rememberMe: false
   }
 })
@@ -295,24 +307,26 @@ const handleLogin = async (params) => {
   loginLoading.value = true
   try {
     await getTenantId()
-    const data = await validForm()
-    if (!data) {
+    const data = await validForm().catch(() => false)
+    if (!data || !loginPassword.value || !getShow.value) {
       return
     }
 
     let redirect = socialRedirect
 
     const loginDataLoginForm = { ...loginData.loginForm }
-    const res = await LoginApi.login({
+    const pending = LoginApi.login({
       // 账号密码登录
       username: loginDataLoginForm.username,
-      password: loginDataLoginForm.password,
+      password: loginPassword.value,
       captchaVerification: params.captchaVerification,
       // 社交登录
       socialCode,
       socialState,
       socialType
     })
+    loginPassword.value = ''
+    const res = await pending
     if (!res) {
       return
     }
@@ -338,6 +352,7 @@ const handleLogin = async (params) => {
       push(resolveLoginRedirect(redirect))
     }
   } finally {
+    loginPassword.value = ''
     loginPending = false
     loginLoading.value = false
     // 校验失败、接口无返回或异常时，尚未创建 loading 实例

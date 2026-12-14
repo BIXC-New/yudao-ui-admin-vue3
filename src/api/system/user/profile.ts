@@ -1,4 +1,6 @@
 import request from '@/config/axios'
+import { credentialPaths } from '@/api/login/passwordProtocol'
+import { passwordRequest } from '@/api/login/passwordRequest'
 
 export interface ProfileVO {
   id: number
@@ -47,11 +49,5 @@ export const updateUserProfile = (data: UserProfileUpdateReqVO) => {
 
 // 用户密码重置
 export const updateUserPassword = (oldPassword: string, newPassword: string) => {
-  return request.put({
-    url: '/system/user/profile/update-password',
-    data: {
-      oldPassword: oldPassword,
-      newPassword: newPassword
-    }
-  })
+  return passwordRequest(credentialPaths.profile, '', { oldPassword, newPassword })
 }

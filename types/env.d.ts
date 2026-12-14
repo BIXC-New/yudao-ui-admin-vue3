@@ -6,6 +6,8 @@ declare module '*.vue' {
   export default component
 }
 
+declare const __AUTH_LOCAL_DEV__: boolean
+
 interface ImportMetaEnv {
   readonly VITE_APP_TITLE: string
   readonly VITE_PORT: number
@@ -14,8 +16,6 @@ interface ImportMetaEnv {
   readonly VITE_APP_CAPTCHA_ENABLE: string
   readonly VITE_APP_TENANT_ENABLE: string
   readonly VITE_APP_DEFAULT_LOGIN_TENANT: string
-  readonly VITE_APP_DEFAULT_LOGIN_USERNAME: string
-  readonly VITE_APP_DEFAULT_LOGIN_PASSWORD: string
   readonly VITE_APP_DOCALERT_ENABLE: string
   readonly VITE_BASE_URL: string
   readonly VITE_API_URL: string

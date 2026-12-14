@@ -176,6 +176,14 @@ const resetPasswordData = reactive({
   code: ''
 })
 
+const clearCredentials = () => {
+  resetPasswordData.password = ''
+  resetPasswordData.check_password = ''
+  resetPasswordData.code = ''
+}
+watch(getShow, (visible) => {
+  if (!visible) clearCredentials()
+})
 const smsVO = reactive({
   tenantName: '',
   mobile: '',
@@ -238,17 +246,24 @@ const getTenantId = async () => {
 
 // 重置密码
 const resetPassword = async () => {
-  const data = await validForm()
-  if (!data) return
-  await getTenantId()
+  if (loginLoading.value) return
+  const data = await validForm().catch(() => false)
+  if (!data || !getShow.value || loginLoading.value) return
   loginLoading.value = true
-  await smsResetPassword(resetPasswordData)
+  await getTenantId()
+    .then(() => {
+      if (!getShow.value) throw new Error('Reset cancelled')
+      const { mobile, password, code } = resetPasswordData
+      clearCredentials()
+      return smsResetPassword({ mobile, password, code })
+    })
     .then(async () => {
       message.success(t('login.resetPasswordSuccess'))
       setLoginState(LoginStateEnum.LOGIN)
     })
     .catch(() => {})
     .finally(() => {
+      clearCredentials()
       loginLoading.value = false
       setTimeout(() => {
         const loadingInstance = ElLoading.service()

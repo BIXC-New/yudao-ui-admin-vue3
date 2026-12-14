@@ -22,6 +22,27 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
   const isBuild = command === 'build'
   // 统一使用 Vite 解析后的 mode，兼容 --mode=x、--host 在前等任意参数顺序
   const env = loadEnv(mode, root) as any
+  // 生产构建不可依赖 NODE_ENV 判断是否为本地开发，也不能打包默认密码。
+  if (isBuild && process.env.VITE_APP_DEFAULT_LOGIN_PASSWORD) {
+    throw new Error('Default login passwords are not allowed in client builds')
+  }
+  // 遗留配置可能含演示账号、固定密钥或 HTTP 地址，不能注入浏览器（包括动态 env 访问）。
+  const ignored = [
+    'VITE_APP_DEFAULT_LOGIN_USERNAME',
+    'VITE_APP_DEFAULT_LOGIN_PASSWORD',
+    'VITE_APP_API_ENCRYPT_REQUEST_KEY',
+    'VITE_APP_API_ENCRYPT_RESPONSE_KEY'
+  ]
+  for (const key of ignored) delete env[key]
+  const hosted = isBuild && !['env.local', 'dev', 'development'].includes(mode)
+  if (hosted) {
+    // 托管版默认同源；跨域仅接受构建进程明确指定的 HTTPS 地址。
+    env.VITE_BASE_URL = process.env.VITE_BASE_URL ?? ''
+    const api = new URL(env.VITE_BASE_URL + env.VITE_API_URL, 'https://localhost')
+    if (api.protocol !== 'https:' || api.username || api.password) {
+      throw new Error('Admin API must use HTTPS')
+    }
+  }
   const variablesScssPath = pathResolve('src/styles/variables.scss')
   // CSS 产物目标：VITE_CSS_TARGET 为逗号分隔的目标（如 chrome87,safari14），设置时用于 CSS 转换与压缩，
   // 避免 autoprefixer 加的前缀按默认现代目标被剔除；未设置保持 Vite 默认。只影响 CSS，不代表 JS 及依赖兼容这些浏览器；无效目标构建报错
@@ -31,6 +52,9 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
     .filter(Boolean)
   return {
     base: env.VITE_BASE_PATH,
+    define: {
+      __AUTH_LOCAL_DEV__: !isBuild && ['env.local', 'dev', 'development'].includes(mode)
+    },
     // 服务端渲染
     server: {
       port: env.VITE_PORT, // 端口号
@@ -47,7 +71,17 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
       // },
     },
     // 项目使用的vite插件。 单独提取到build/vite/plugin中管理
-    plugins: createVitePlugins(isBuild, env),
+    plugins: [
+      {
+        name: 'admin-public-env',
+        enforce: 'pre',
+        configResolved(config) {
+          for (const key of ignored) delete config.env[key]
+          if (hosted) config.env.VITE_BASE_URL = env.VITE_BASE_URL
+        }
+      },
+      ...createVitePlugins(isBuild, env)
+    ],
     css: {
       lightningcss: {
         // Preserve legacy star-hack declarations by stripping invalid syntax during minification.

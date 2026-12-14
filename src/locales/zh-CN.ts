@@ -148,6 +148,9 @@ export default {
     small: '小'
   },
   login: {
+    credentialFailure: '验证失败，请核对账号、密码或验证码后重试。',
+    secureConnection: '请通过 HTTPS 安全连接访问管理端。',
+    protectionUnavailable: '无法安全提交密码，请换用支持安全加密的浏览器或稍后重试。',
     welcome: '欢迎使用本系统',
     message: '开箱即用的中后台管理系统',
     tenantname: '租户名称',

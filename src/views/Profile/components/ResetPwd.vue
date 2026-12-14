@@ -10,7 +10,9 @@
       <InputPassword v-model="password.confirmPassword" strength />
     </el-form-item>
     <el-form-item>
-      <el-button type="primary" @click="submit(formRef)">{{ t('common.save') }}</el-button>
+      <el-button type="primary" :loading="saving" @click="submit(formRef)">{{
+        t('common.save')
+      }}</el-button>
       <el-button type="danger" @click="reset(formRef)">{{ t('common.reset') }}</el-button>
     </el-form-item>
   </el-form>
@@ -56,15 +58,21 @@ const rules = reactive<FormRules>({
   ]
 })
 
-const submit = (formEl: FormInstance | undefined) => {
-  if (!formEl) return
-  formEl.validate(async (valid) => {
-    if (valid) {
-      await updateUserPassword(password.oldPassword, password.newPassword)
-      message.success(t('common.updateSuccess'))
-    }
-  })
+const saving = ref(false)
+const submit = async (formEl: FormInstance | undefined) => {
+  if (!formEl || saving.value) return
+  saving.value = true
+  try {
+    if (!(await formEl.validate().catch(() => false))) return
+    const pending = updateUserPassword(password.oldPassword, password.newPassword)
+    formEl.resetFields()
+    await pending
+    message.success(t('common.updateSuccess'))
+  } finally {
+    saving.value = false
+  }
 }
+onDeactivated(() => formRef.value?.resetFields())
 
 const reset = (formEl: FormInstance | undefined) => {
   if (!formEl) return
