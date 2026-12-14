@@ -14,17 +14,10 @@
         </div>
         <!-- 左边的背景图 + 欢迎语 -->
         <div class="h-[calc(100%-60px)] flex items-center justify-center">
-          <TransitionGroup
-            appear
-            enter-active-class="animate__animated animate__bounceInLeft"
-            tag="div"
-          >
-            <img key="1" alt="" class="w-350px" src="@/assets/svgs/login-box-bg.svg" />
-            <div key="2" class="text-3xl text-white">{{ t('login.welcome') }}</div>
-            <div key="3" class="mt-5 text-14px font-normal text-white">
-              {{ t('login.message') }}
-            </div>
-          </TransitionGroup>
+          <div class="social-copy">
+            <div class="text-3xl text-white">{{ t('login.welcome') }}</div>
+            <div class="mt-5 text-14px font-normal text-white">{{ t('login.message') }}</div>
+          </div>
         </div>
       </div>
       <div
@@ -141,7 +134,7 @@
                   v-if="loginData.captchaEnable"
                   ref="verify"
                   :captchaType="captchaType"
-                  :imgSize="{ width: '400px', height: '200px' }"
+                  :imgSize="captchaSize"
                   mode="pop"
                   @success="handleLogin"
                 />
@@ -155,6 +148,7 @@
 </template>
 
 <script lang="ts" setup>
+import { DEFAULT_LOGIN_TENANT } from '@/utils/brand'
 import { underlineToHump } from '@/utils'
 import { clearSocialCallback, getSocialCallback } from '@/utils/social'
 
@@ -171,6 +165,7 @@ import * as authUtil from '@/utils/auth'
 import { ThemeSwitch } from '@/layout/components/ThemeSwitch'
 import { LocaleDropdown } from '@/layout/components/LocaleDropdown'
 import {
+  getCaptchaSize,
   LoginStateEnum,
   resolveLoginRedirect,
   useFormValid,
@@ -195,6 +190,7 @@ const { getLoginState } = useLoginState()
 const { push } = useRouter()
 const loginLoading = ref(false)
 const verify = ref()
+const captchaSize = getCaptchaSize()
 const captchaType = ref('blockPuzzle') // blockPuzzle 滑块 clickWord 点击文字 pictureWord 文字验证码
 
 const getShow = computed(() => unref(getLoginState) === LoginStateEnum.LOGIN)
@@ -222,7 +218,7 @@ const loginData = reactive({
   captchaEnable: import.meta.env.VITE_APP_CAPTCHA_ENABLE !== 'false',
   tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE !== 'false',
   loginForm: {
-    tenantName: import.meta.env.VITE_APP_DEFAULT_LOGIN_TENANT || '',
+    tenantName: DEFAULT_LOGIN_TENANT,
     username: '',
     rememberMe: false
   }
@@ -379,17 +375,12 @@ $prefix-cls: #{$namespace}-login;
   overflow: auto;
 
   &__left {
-    &::before {
+    background: #182e4c url('@/assets/imgs/muxue-login-hero.webp') center / cover;
+
+    .social-copy {
       position: absolute;
-      top: 0;
-      left: 0;
-      z-index: -1;
-      width: 100%;
-      height: 100%;
-      background-image: url('@/assets/svgs/login-bg.svg');
-      background-position: center;
-      background-repeat: no-repeat;
-      content: '';
+      top: 20%;
+      left: 10%;
     }
   }
 }

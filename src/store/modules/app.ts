@@ -2,10 +2,12 @@ import { CACHE_KEY, useCache } from '@/hooks/web/useCache'
 import { ElementPlusSize } from '@/types/elementPlus'
 import { LayoutType } from '@/types/layout'
 import { ThemeTypes } from '@/types/theme'
+import { ADMIN_BRAND } from '@/utils/brand'
+import { isDark } from '@/utils/is'
+import type { ThemePreference } from '@/api/system/user/theme'
 import { humpToUnderline, setCssVar } from '@/utils'
 import { colorIsDark, getCssColorVariable, hexToRGB, lighten, mix } from '@/utils/color'
 import { isHeaderNavLayout, normalizeLayout } from '@/utils/layout'
-import { useCssVar } from '@vueuse/core'
 import { ElMessage } from 'element-plus'
 import { defineStore } from 'pinia'
 import { store } from '../index'
@@ -52,24 +54,9 @@ const removeCssVar = (prop: string) => {
   document.documentElement.style.removeProperty(prop)
 }
 
-/**
- * 已自定义的主题部分：无 THEME 缓存为全新默认（忽略残留标记）；
- * 有 THEME 缓存时只认合法标记，标记缺失或异常一律视为全部自定义，不按颜色推断用户意图
- */
-const resolveCustomThemeParts = (): ThemePart[] => {
-  if (!wsCache.get(CACHE_KEY.THEME)) {
-    return []
-  }
-  const parts = wsCache.get(CACHE_KEY.THEME_CUSTOM_PARTS)
-  if (Array.isArray(parts) && parts.every((part) => THEME_PARTS.includes(part))) {
-    return THEME_PARTS.filter((part) => parts.includes(part))
-  }
-  return [...THEME_PARTS]
-}
-
 // 按菜单背景色推导菜单主题（原 setMenuTheme 规则，由 Setting 移入）
 const getMenuThemeByColor = (color: string): Recordable => {
-  const primaryColor = useCssVar('--el-color-primary', document.documentElement)
+  const primaryColor = getCssColorVariable('--el-color-primary') || '#409eff'
   const isDarkColor = colorIsDark(color)
   return {
     // 左侧菜单边框颜色
@@ -79,13 +66,11 @@ const getMenuThemeByColor = (color: string): Recordable => {
     // 左侧菜单浅色背景颜色
     leftMenuBgLightColor: isDarkColor ? lighten(color!, 6) : color,
     // 左侧菜单选中背景颜色
-    leftMenuBgActiveColor: isDarkColor
-      ? 'var(--el-color-primary)'
-      : hexToRGB(primaryColor.value || '#409eff', 0.1),
+    leftMenuBgActiveColor: isDarkColor ? 'var(--el-color-primary)' : hexToRGB(primaryColor, 0.1),
     // 左侧菜单收起选中背景颜色
     leftMenuCollapseBgActiveColor: isDarkColor
       ? 'var(--el-color-primary)'
-      : hexToRGB(primaryColor.value || '#409eff', 0.1),
+      : hexToRGB(primaryColor, 0.1),
     // 左侧菜单字体颜色
     leftMenuTextColor: isDarkColor ? '#bfcbd9' : '#333',
     // 左侧菜单选中字体颜色
@@ -109,6 +94,37 @@ const getHeaderThemeByColor = (color: string): Recordable => {
   }
 }
 
+const defaultTheme = (): ThemeTypes => ({
+  // 主题色
+  elColorPrimary: '#409eff',
+  // 左侧菜单边框颜色
+  leftMenuBorderColor: '#eee',
+  // 左侧菜单背景颜色
+  leftMenuBgColor: '#fff',
+  // 左侧菜单浅色背景颜色
+  leftMenuBgLightColor: '#fff',
+  // 左侧菜单选中背景颜色
+  leftMenuBgActiveColor: 'RGBA(64,158,255,0.1)',
+  // 左侧菜单收起选中背景颜色
+  leftMenuCollapseBgActiveColor: 'RGBA(64,158,255,0.1)',
+  // 左侧菜单字体颜色
+  leftMenuTextColor: '#333',
+  // 左侧菜单选中字体颜色
+  leftMenuTextActiveColor: 'var(--el-color-primary)',
+  // logo字体颜色
+  logoTitleTextColor: '#172033',
+  // logo边框颜色
+  logoBorderColor: '#eee',
+  // 头部背景颜色
+  topHeaderBgColor: '#fff',
+  // 头部字体颜色（与 var.css 浅色默认一致）
+  topHeaderTextColor: '#526077',
+  // 头部悬停颜色
+  topHeaderHoverColor: '#f4f5fb',
+  // 头部边框颜色
+  topToolBorderColor: '#eee'
+})
+
 interface AppState {
   breadcrumb: boolean
   breadcrumbIcon: boolean
@@ -128,6 +144,7 @@ interface AppState {
   fixedHeader: boolean
   greyMode: boolean
   pageLoading: boolean
+  desktopLayout: LayoutType
   layout: LayoutType
   title: string
   isDark: boolean
@@ -145,7 +162,7 @@ export const useAppStore = defineStore('app', {
     return {
       sizeMap: ['default', 'large', 'small'],
       mobile: false, // 是否是移动端
-      title: import.meta.env.VITE_APP_TITLE, // 标题
+      title: ADMIN_BRAND, // 标题
       pageLoading: false, // 路由跳转loading
 
       breadcrumb: true, // 面包屑
@@ -169,43 +186,12 @@ export const useAppStore = defineStore('app', {
       greyMode: false, // 是否开始灰色模式，用于特殊悼念日
       fixedMenu: wsCache.get(CACHE_KEY.FIXED_MENU) || false, // 是否固定菜单
 
-      layout: normalizeLayout(wsCache.get(CACHE_KEY.LAYOUT)), // layout布局
-      isDark: wsCache.get(CACHE_KEY.IS_DARK) || false, // 是否是暗黑模式
+      desktopLayout: 'sidebar-nav',
+      layout: 'sidebar-nav',
+      isDark: isDark(), // 是否是暗黑模式
       currentSize: wsCache.get(CACHE_KEY.CURRENT_SIZE) || 'default', // 组件尺寸
-      // 已显式自定义的主题部分（见 resolveCustomThemeParts），只有显式设置主题时才会增加
-      customThemeParts: resolveCustomThemeParts(),
-      // 已保存的主题缓存原样使用；仅无缓存时采用默认主题对象（仅作展示与拷贝，未自定义的部分不按它渲染）：
-      // 主色 #409eff + 浅色菜单（选中背景为主色 10%，Logo 标题 #172033）
-      theme: wsCache.get(CACHE_KEY.THEME) || {
-        // 主题色
-        elColorPrimary: '#409eff',
-        // 左侧菜单边框颜色
-        leftMenuBorderColor: '#eee',
-        // 左侧菜单背景颜色
-        leftMenuBgColor: '#fff',
-        // 左侧菜单浅色背景颜色
-        leftMenuBgLightColor: '#fff',
-        // 左侧菜单选中背景颜色
-        leftMenuBgActiveColor: 'RGBA(64,158,255,0.1)',
-        // 左侧菜单收起选中背景颜色
-        leftMenuCollapseBgActiveColor: 'RGBA(64,158,255,0.1)',
-        // 左侧菜单字体颜色
-        leftMenuTextColor: '#333',
-        // 左侧菜单选中字体颜色
-        leftMenuTextActiveColor: 'var(--el-color-primary)',
-        // logo字体颜色
-        logoTitleTextColor: '#172033',
-        // logo边框颜色
-        logoBorderColor: '#eee',
-        // 头部背景颜色
-        topHeaderBgColor: '#fff',
-        // 头部字体颜色（与 var.css 浅色默认一致）
-        topHeaderTextColor: '#526077',
-        // 头部悬停颜色
-        topHeaderHoverColor: '#f4f5fb',
-        // 头部边框颜色
-        topToolBorderColor: '#eee'
-      }
+      customThemeParts: [],
+      theme: defaultTheme()
     }
   },
   getters: {
@@ -292,9 +278,34 @@ export const useAppStore = defineStore('app', {
     }
   },
   actions: {
+    applyAccountTheme(value?: ThemePreference) {
+      this.desktopLayout = normalizeLayout(value?.layout)
+      this.layout = this.mobile ? 'sidebar-nav' : this.desktopLayout
+      this.theme = defaultTheme()
+      this.customThemeParts = []
+      this.setIsDark(value?.dark ?? isDark())
+      this.setCssVarTheme()
+      // 先应用主色，再生成依赖于主色的菜单选中态；非显式部分仍跟随明暗。
+      if (value?.primaryColor) this.setTheme({ elColorPrimary: value.primaryColor })
+      if (value?.menuColor) this.setMenuTheme(value.menuColor)
+      if (value?.headerColor) this.setHeaderTheme(value.headerColor)
+    },
+    accountTheme(): ThemePreference {
+      return {
+        layout: normalizeLayout(this.desktopLayout),
+        dark: this.isDark,
+        primaryColor: this.customThemeParts.includes('primary') ? this.theme.elColorPrimary : null,
+        menuColor: this.customThemeParts.includes('menu') ? this.theme.leftMenuBgColor : null,
+        headerColor: this.customThemeParts.includes('header') ? this.theme.topHeaderBgColor : null
+      }
+    },
     setPrimaryLight() {
       if (this.customThemeParts.includes('primary') && this.theme.elColorPrimary) {
-        const elColorPrimary = this.theme.elColorPrimary
+        const primary = this.theme.elColorPrimary
+        const elColorPrimary =
+          primary.length === 4
+            ? '#' + primary.slice(1).replace(/./g, (digit) => digit + digit)
+            : primary
         // 与 Element Plus 一致：light-* 明色混白、暗色混暗色背景 #141414；dark-2 明色混黑、暗色混白
         const lightBase = this.isDark ? '#141414' : '#ffffff'
         const darkBase = this.isDark ? '#ffffff' : '#000000'
@@ -399,14 +410,14 @@ export const useAppStore = defineStore('app', {
       this.layout = normalizedLayout
       // 移动端强制的 sidebar-nav 只用于显示，不写入缓存，回到桌面端由 restoreLayout 恢复用户选择的布局
       if (!this.mobile) {
-        wsCache.set(CACHE_KEY.LAYOUT, this.layout)
+        this.desktopLayout = this.layout
       }
       // 顶部导航布局的菜单跟随头部色显示：只重新渲染，不改已保存的主题
       this.setCssVarTheme()
     },
-    // 从移动端回到桌面端时，恢复缓存中用户选择的布局
+    // 从移动端回到桌面端时，恢复账号选择的桌面布局
     restoreLayout() {
-      const layout = normalizeLayout(wsCache.get(CACHE_KEY.LAYOUT))
+      const layout = this.desktopLayout
       if (layout !== this.layout) {
         this.layout = layout
         this.setCssVarTheme()
@@ -424,7 +435,6 @@ export const useAppStore = defineStore('app', {
         document.documentElement.classList.add('light')
         document.documentElement.classList.remove('dark')
       }
-      wsCache.set(CACHE_KEY.IS_DARK, this.isDark)
       this.setPrimaryLight()
     },
     setCurrentSize(currentSize: ElementPlusSize) {
@@ -443,8 +453,6 @@ export const useAppStore = defineStore('app', {
           this.customThemeParts.push(part)
         }
       })
-      wsCache.set(CACHE_KEY.THEME, this.theme)
-      wsCache.set(CACHE_KEY.THEME_CUSTOM_PARTS, this.customThemeParts)
       this.setCssVarTheme()
     },
     // 按已保存主题渲染 CSS 变量；加载、切换布局、明暗切换等自动路径只走这里，不写缓存、不改主题对象。

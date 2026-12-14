@@ -5,6 +5,7 @@ import { useClipboard } from '@vueuse/core'
 import { CACHE_KEY, useCache } from '@/hooks/web/useCache'
 
 import { setCssVar } from '@/utils'
+import { themeStatus, resetAccountTheme, retryAccountTheme } from '@/store/modules/accountTheme'
 import { useAppStore } from '@/store/modules/app'
 import { ThemeSwitch } from '@/layout/components/ThemeSwitch'
 import ColorRadioPicker from './components/ColorRadioPicker.vue'
@@ -21,7 +22,7 @@ const layout = computed(() => appStore.getLayout)
 const { drawerVisible } = useSetting()
 
 // 主题色相关
-const systemTheme = ref(appStore.getTheme.elColorPrimary)
+const systemTheme = computed(() => appStore.getTheme.elColorPrimary)
 
 // 显式选择主色：主色记为已自定义；已自定义菜单色时按新主色重新推导菜单选中色（原行为），
 // 未自定义菜单色时默认菜单选中色由 var.css 随主色变化，不把菜单记为自定义
@@ -36,7 +37,7 @@ const setSystemTheme = (color: string) => {
 
 // 头部 / 菜单色块只回显用户显式选过的颜色；未自定义时不选中任何色块（默认颜色随明暗变化）
 // 头部主题相关
-const headerTheme = ref(
+const headerTheme = computed(() =>
   appStore.getCustomThemeParts.includes('header') ? appStore.getTheme.topHeaderBgColor || '' : ''
 )
 
@@ -46,7 +47,7 @@ const setHeaderTheme = (color: string) => {
 }
 
 // 菜单主题相关
-const menuTheme = ref(
+const menuTheme = computed(() =>
   appStore.getCustomThemeParts.includes('menu') ? appStore.getTheme.leftMenuBgColor || '' : ''
 )
 
@@ -144,7 +145,8 @@ const copyConfig = async () => {
 }
 
 // 清空缓存
-const clear = () => {
+const clear = async () => {
+  if (!(await resetAccountTheme())) return
   const { wsCache } = useCache()
   wsCache.delete(CACHE_KEY.LAYOUT)
   wsCache.delete(CACHE_KEY.THEME)
@@ -164,6 +166,19 @@ const clear = () => {
     </template>
 
     <div class="text-center">
+      <div aria-live="polite" class="mb-3">
+        <el-text :type="themeStatus.endsWith('Failed') ? 'warning' : 'info'">{{
+          t('setting.accountTheme.' + themeStatus)
+        }}</el-text>
+        <el-button
+          v-if="themeStatus.endsWith('Failed')"
+          link
+          type="primary"
+          @click="retryAccountTheme"
+        >
+          {{ t('setting.accountTheme.retry') }}
+        </el-button>
+      </div>
       <!-- 主题 -->
       <ElDivider>{{ t('setting.theme') }}</ElDivider>
       <ThemeSwitch
@@ -178,7 +193,7 @@ const clear = () => {
       <!-- 系统主题 -->
       <ElDivider>{{ t('setting.systemTheme') }}</ElDivider>
       <ColorRadioPicker
-        v-model="systemTheme"
+        :model-value="systemTheme"
         :schema="[
           '#409eff',
           '#5b5bd6',
@@ -196,7 +211,7 @@ const clear = () => {
       <!-- 头部主题 -->
       <ElDivider>{{ t('setting.headerTheme') }}</ElDivider>
       <ColorRadioPicker
-        v-model="headerTheme"
+        :model-value="headerTheme"
         :schema="[
           '#fff',
           '#151515',
@@ -214,7 +229,7 @@ const clear = () => {
       <template v-if="!isHeaderNavLayout(layout)">
         <ElDivider>{{ t('setting.menuTheme') }}</ElDivider>
         <ColorRadioPicker
-          v-model="menuTheme"
+          :model-value="menuTheme"
           :schema="[
             '#fff',
             '#001529',
@@ -241,7 +256,7 @@ const clear = () => {
       </el-button>
     </div>
     <div class="mt-5px">
-      <el-button class="w-full" type="danger" @click="clear">
+      <el-button class="w-full" type="danger" :disabled="themeStatus !== 'ready'" @click="clear">
         {{ t('setting.clearAndReset') }}
       </el-button>
     </div>

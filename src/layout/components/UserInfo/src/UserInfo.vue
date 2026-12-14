@@ -48,9 +48,6 @@ const loginOut = async () => {
 const toProfile = async () => {
   push('/user/profile')
 }
-const toDocument = () => {
-  window.open('https://doc.iocoder.cn/')
-}
 </script>
 
 <template>
@@ -67,10 +64,6 @@ const toDocument = () => {
         <ElDropdownItem @click="toProfile">
           <Icon icon="ep:tools" />
           <div>{{ t('common.profile') }}</div>
-        </ElDropdownItem>
-        <ElDropdownItem @click="toDocument">
-          <Icon icon="ep:menu" />
-          <div>{{ t('common.document') }}</div>
         </ElDropdownItem>
         <ElDropdownItem divided @click="lockScreen">
           <Icon icon="ep:lock" />

@@ -1,30 +1,25 @@
 <!-- 商品中心 - 第三方货源平台配置 -->
 <template>
-  <ContentWrap>
-    <!-- 搜索工作栏 -->
-    <el-form
-      ref="queryFormRef"
-      :inline="true"
-      :model="queryParams"
-      class="-mb-15px"
-      label-width="82px"
+  <ContentWrap
+    class="merchant-workspace"
+    :body-style="{ padding: 'clamp(16px, 2vw, 24px)', overflow: 'hidden' }"
+  >
+    <header class="merchant-heading"
+      ><div><h2>第三方货源平台</h2><p>管理商品采集所用的平台、连接方式和授权。</p></div
+      ><strong>共 {{ total }} 个配置</strong></header
     >
+    <!-- 搜索工作栏 -->
+    <el-form ref="queryFormRef" class="merchant-filters" label-position="top" :model="queryParams">
       <el-form-item label="配置名称" prop="name">
         <el-input
           v-model="queryParams.name"
-          class="!w-220px"
           clearable
           placeholder="请输入配置名称"
           @keyup.enter="handleQuery"
         />
       </el-form-item>
       <el-form-item label="所属平台" prop="platformCode">
-        <el-select
-          v-model="queryParams.platformCode"
-          class="!w-180px"
-          clearable
-          placeholder="请选择平台"
-        >
+        <el-select v-model="queryParams.platformCode" clearable placeholder="请选择平台">
           <el-option
             v-for="item in platformOptions"
             :key="item.value"
@@ -34,18 +29,13 @@
         </el-select>
       </el-form-item>
       <el-form-item label="采集方式" prop="fetchMode">
-        <el-select
-          v-model="queryParams.fetchMode"
-          class="!w-160px"
-          clearable
-          placeholder="请选择采集方式"
-        >
+        <el-select v-model="queryParams.fetchMode" clearable placeholder="请选择采集方式">
           <el-option label="API 接口" :value="1" />
           <el-option label="网页爬虫" :value="2" />
         </el-select>
       </el-form-item>
       <el-form-item label="状态" prop="status">
-        <el-select v-model="queryParams.status" class="!w-140px" clearable placeholder="请选择状态">
+        <el-select v-model="queryParams.status" clearable placeholder="请选择状态">
           <el-option
             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
             :key="dict.value"
@@ -54,8 +44,8 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item>
-        <el-button @click="handleQuery">
+      <div class="merchant-actions">
+        <el-button type="primary" @click="handleQuery">
           <Icon class="mr-5px" icon="ep:search" />
           搜索
         </el-button>
@@ -72,31 +62,28 @@
           <Icon class="mr-5px" icon="ep:plus" />
           新增
         </el-button>
-      </el-form-item>
+      </div>
     </el-form>
-  </ContentWrap>
 
-  <!-- 列表 -->
-  <ContentWrap>
-    <el-table v-loading="loading" :data="list">
-      <el-table-column align="center" label="编号" prop="id" width="80" />
-      <el-table-column label="配置名称" min-width="160" prop="name" />
-      <el-table-column align="center" label="所属平台" prop="platformCode" width="120">
+    <el-table class="merchant-table" v-loading="loading" :data="list">
+      <el-table-column label="配置名称 / 编号" min-width="176">
+        <template #default="{ row }"
+          ><strong>{{ row.name }}</strong
+          ><div class="merchant-note">#{{ row.id }}</div></template
+        >
+      </el-table-column>
+      <el-table-column label="货源平台 / 采集方式" min-width="164">
         <template #default="{ row }">
-          <el-tag>{{ formatPlatformLabel(row.platformCode) }}</el-tag>
+          {{ formatPlatformLabel(row.platformCode) }}
+          <div class="merchant-note">{{ row.fetchMode === 1 ? 'API 接口' : '网页爬虫' }}</div>
         </template>
       </el-table-column>
-      <el-table-column align="center" label="采集方式" prop="fetchMode" width="110">
-        <template #default="{ row }">
-          <el-tag :type="row.fetchMode === 1 ? 'success' : 'warning'">
-            {{ row.fetchMode === 1 ? 'API 接口' : '网页爬虫' }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="平台 URL" min-width="240" prop="baseUrl" show-overflow-tooltip />
+      <el-table-column label="平台 URL" min-width="168" prop="baseUrl" show-overflow-tooltip />
       <el-table-column label="AppKey / 授权" min-width="150" show-overflow-tooltip>
         <template #default="{ row }">
-          <span v-if="row.fetchMode === 1">{{ row.appKey || (row.accessToken ? '已配置Token' : '-') }}</span>
+          <span v-if="row.fetchMode === 1">{{
+            row.appKey || (row.accessToken ? '已配置Token' : '-')
+          }}</span>
           <span v-else>{{ row.cookie ? '已配置Cookie' : '无Cookie抓取' }}</span>
         </template>
       </el-table-column>
@@ -113,7 +100,7 @@
         prop="createTime"
         width="180"
       />
-      <el-table-column align="center" fixed="right" label="操作" width="150">
+      <el-table-column align="center" fixed="right" label="操作" width="120">
         <template #default="{ row }">
           <el-button
             v-hasPermi="['product:source-platform:update']"
@@ -217,3 +204,5 @@ onMounted(() => {
   getList()
 })
 </script>
+
+<style scoped src="../../components/merchant-workspace.css"></style>

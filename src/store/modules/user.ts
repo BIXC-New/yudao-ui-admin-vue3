@@ -4,6 +4,7 @@ import { getAccessToken, removeToken } from '@/utils/auth'
 import { CACHE_KEY, useCache, deleteUserCache } from '@/hooks/web/useCache'
 import { getInfo, loginOut } from '@/api/login'
 import { resetRouter } from '@/router'
+import { startAccountTheme, stopAccountTheme } from './accountTheme'
 import { usePermissionStoreWithOut } from './permission'
 // 与 tagsView 互相引用：双方只在 action 运行时取对方 store，模块加载阶段不访问，循环引用安全
 import { useTagsViewStoreWithOut } from './tagsView'
@@ -85,6 +86,8 @@ export const useUserStore = defineStore('admin-user', {
       this.isSetUser = true
       wsCache.set(CACHE_KEY.USER, userInfo)
       wsCache.set(CACHE_KEY.ROLE_ROUTERS, userInfo.menus)
+      // 个人主题读取失败不阻断用户登录和菜单初始化。
+      await startAccountTheme(this.user.id)
     },
     async setUserAvatarAction(avatar: string) {
       const userInfo = wsCache.get(CACHE_KEY.USER)
@@ -121,6 +124,7 @@ export const useUserStore = defineStore('admin-user', {
       resetRouter()
     },
     resetState() {
+      stopAccountTheme()
       this.permissions = new Set<string>()
       this.roles = []
       this.isSetUser = false

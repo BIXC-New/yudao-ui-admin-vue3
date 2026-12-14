@@ -28,7 +28,7 @@ export const component = {
   name: '公告栏',
   icon: 'ep:bell',
   property: {
-    iconUrl: 'http://mall.yudao.iocoder.cn/static/images/xinjian.png',
+    iconUrl: '/static/theme/order-1.svg',
     contents: [
       {
         text: '',

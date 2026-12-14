@@ -50,3 +50,9 @@ export function useFormValid<T extends Object = any>(formRef: Ref<any>) {
     validForm
   }
 }
+
+// 验证组件按渲染宽度换算滑块坐标；预留弹窗内边距和手机两侧的安全距离。
+export function getCaptchaSize() {
+  const width = Math.min(400, Math.max(200, document.documentElement.clientWidth - 48))
+  return { width: width + 'px', height: Math.round(width / 2) + 'px' }
+}

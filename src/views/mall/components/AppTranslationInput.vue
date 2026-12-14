@@ -13,7 +13,9 @@
     :type="variant"
     :readonly="readonly"
     :maxlength="maxlength"
-    :placeholder="`请输入${languageName(locale)}内容`"
+    :placeholder="`请输入${languageName(locale)}译文`"
+    :autosize="variant === 'textarea' ? { minRows: 3, maxRows: 8 } : false"
+    :show-word-limit="!!maxlength && !readonly"
     clearable
   />
 </template>

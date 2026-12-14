@@ -1,18 +1,12 @@
 <template>
   <ContentWrap v-loading="formLoading">
-    <el-card v-if="!isDetail && !params.id" class="mb-16px" shadow="never">
-      <template #header>
-        <div class="flex items-center justify-between">
-          <span class="font-bold">第三方商品引入（1688 / 网页爬虫）</span>
-          <span class="text-12px text-gray-500">
-            选择已配置的平台并输入商品链接或 ID，可一键抓取并回填到下方表单
-          </span>
-        </div>
-      </template>
-      <div class="flex flex-wrap items-center gap-12px">
+    <section v-if="!isDetail && !params.id" class="source-import">
+      <h3>从第三方平台引入商品</h3>
+      <p>选择货源平台，输入商品链接或 ID，采集结果将填入下方表单。</p>
+      <div class="source-tools">
         <el-select
           v-model="importForm.platformId"
-          class="!w-240px"
+          aria-label="货源平台"
           clearable
           placeholder="请选择货源平台配置"
         >
@@ -25,9 +19,9 @@
         </el-select>
         <el-input
           v-model="importForm.sourceUrl"
-          class="!w-380px"
+          aria-label="商品链接或 ID"
           clearable
-          placeholder="请输入第三方商品链接（如 1688 商品 URL）或商品 ID"
+          placeholder="商品链接或 ID"
         />
         <el-checkbox v-model="importForm.downloadImages">自动转存图片</el-checkbox>
         <el-button
@@ -39,22 +33,26 @@
           采集并填充
         </el-button>
       </div>
-    </el-card>
+    </section>
     <el-alert
       v-if="!isDetail && (formData.sourceType === 1 || sourceSnapshot.length)"
-      class="mb-12px"
+      class="mb-16px"
       type="warning"
       :closable="false"
-      :title="params.id ? '仅填写本店已验收的可售库存，核实各规格售价后再单独上架。' : '货源快照不计入本店库存。首次保存将以零库存下架，请随后编辑实收库存并单独上架。'"
+      :title="
+        params.id
+          ? '仅填写本店已验收的可售库存，核实各规格售价后再单独上架。'
+          : '货源快照不计入本店库存。首次保存将以零库存下架，请随后编辑实收库存并单独上架。'
+      "
     >
       <div v-if="sourceSnapshot.length">
         采集时的上游库存（按原始规格顺序）：
-        <span v-for="(count, i) in sourceSnapshot" :key="i" class="mr-12px">
+        <span v-for="(count, i) in sourceSnapshot" :key="i" class="mr-16px">
           #{{ i + 1 }}：{{ count == null ? '未知，待核' : count }}
         </span>
       </div>
     </el-alert>
-    <div v-if="isDetail" v-hasPermi="['product:sku:stock-log:query']" class="mb-12px">
+    <div v-if="isDetail" v-hasPermi="['product:sku:stock-log:query']" class="mb-16px">
       <template v-for="sku in formData.skus" :key="sku.id">
         <el-button v-if="sku.id != null" link type="primary" @click="stockLogDrawer?.open(sku.id)">
           库存流水 · SKU {{ sku.id }}
@@ -99,7 +97,7 @@
         <el-form label-width="120px">
           <TranslationPanel v-slot="{ locale }"
             ><el-form-item label-position="top" label="名称"
-              ><div class="w-full mb-6px text-secondary">原文 · {{ formData.name || '暂无' }}</div>
+              ><div class="original-copy">原文 · {{ formData.name || '暂无' }}</div>
               <AppTranslationInput
                 :locale="locale"
                 v-model="formData.translations"
@@ -108,9 +106,7 @@
               />
             </el-form-item>
             <el-form-item label-position="top" label="简介"
-              ><div class="w-full mb-6px text-secondary"
-                >原文 · {{ formData.introduction || '暂无' }}</div
-              >
+              ><div class="original-copy">原文 · {{ formData.introduction || '暂无' }}</div>
               <AppTranslationInput
                 :locale="locale"
                 v-model="formData.translations"
@@ -367,7 +363,9 @@ const submitForm = async () => {
     const id = params.id as unknown as number
     if (!id) {
       await ProductSpuApi.createSpu(data)
-      message.success(data.sourceType === 1 ? '已下架保存，请编辑实收库存后单独上架' : t('common.createSuccess'))
+      message.success(
+        data.sourceType === 1 ? '已下架保存，请编辑实收库存后单独上架' : t('common.createSuccess')
+      )
     } else {
       await ProductSpuApi.updateSpu(data)
       message.success(t('common.updateSuccess'))
@@ -392,3 +390,47 @@ onMounted(async () => {
   await getDetail()
 })
 </script>
+
+<style scoped>
+.source-import {
+  padding: 16px;
+  margin-bottom: 24px;
+  background: var(--el-fill-color-lighter);
+  border-radius: 12px;
+}
+.source-import h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--el-text-color-primary);
+}
+.source-import p,
+.original-copy {
+  margin: 8px 0 16px;
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+  line-height: 20px;
+}
+.original-copy {
+  width: 100%;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.source-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.source-tools > .el-select {
+  flex: 1 1 192px;
+  min-width: 0;
+}
+.source-tools > .el-input {
+  flex: 2 1 280px;
+  min-width: 0;
+}
+.source-tools > .el-checkbox {
+  margin-right: 0;
+}
+</style>

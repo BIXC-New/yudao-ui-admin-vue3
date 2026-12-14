@@ -1,8 +1,13 @@
 <template>
-  <section class="translation-panel">
+  <section class="translation-panel" aria-label="多语言内容">
     <header>
-      <span class="heading"><Icon icon="ep:collection" :size="19" />多语言内容</span>
-      <el-select v-model="locale" aria-label="目标语言" style="width: 168px">
+      <div class="heading">
+        <span class="translation-icon" aria-hidden="true"
+          ><Icon icon="ep:chat-line-square" :size="20"
+        /></span>
+        <div><strong>多语言内容</strong><p>切换语言分别编辑，未填写的内容沿用中文。</p></div>
+      </div>
+      <el-select v-model="locale" aria-label="目标语言" class="translation-language">
         <el-option
           v-for="item in translationTargets"
           :key="item.code"
@@ -27,44 +32,77 @@ watch(locale, (value) => sessionStorage.setItem(storageKey, value))
 </script>
 <style scoped>
 .translation-panel {
-  margin: 16px 0;
-  border: 1px solid var(--el-border-color-light);
-  border-radius: 12px;
-  background: var(--el-bg-color);
+  container-type: inline-size;
+  min-width: 0;
+  width: 100%;
+  margin-block: 24px 16px;
 }
 header,
 .heading {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 16px;
 }
 header {
   flex-wrap: wrap;
   justify-content: space-between;
-  background: linear-gradient(
-    105deg,
-    var(--el-color-primary-light-9),
-    var(--el-fill-color-lighter)
-  );
-  padding: 14px 20px;
-  border-radius: 12px 12px 0 0;
+  padding-block: 16px;
+  border-block: 1px solid var(--el-border-color-lighter);
 }
-.heading {
+.translation-icon {
+  display: grid;
+  flex: 0 0 40px;
+  height: 40px;
+  place-items: center;
   color: var(--el-color-primary);
-  font-size: 15px;
+  background: var(--el-color-primary-light-9);
+  border-radius: 12px;
+}
+.heading strong {
+  color: var(--el-text-color-primary);
+  font-size: 16px;
+  line-height: 24px;
   font-weight: 600;
 }
-.fields {
-  padding: 18px 20px;
+.heading p {
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+  line-height: 20px;
+  margin: 0;
 }
-.fields :deep(.el-form-item:last-child) {
-  margin-bottom: 0;
+.translation-language {
+  width: 192px;
+  max-width: 100%;
+}
+.fields {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: 24px;
+}
+.fields :deep(.el-form-item) {
+  margin: 0;
+  min-width: 0;
+}
+.fields :deep(.el-form-item__label) {
+  color: var(--el-text-color-primary);
+  margin-bottom: 8px;
+  line-height: 20px;
+  height: auto;
 }
 .fields :deep(.el-form-item__content) {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
-.fields :deep(.el-input__wrapper),
 .fields :deep(.el-textarea__inner) {
-  border-radius: 7px;
+  padding: 8px 12px;
+}
+@container (max-width: 540px) {
+  .translation-language {
+    width: 100%;
+  }
+  .heading {
+    gap: 8px;
+  }
 }
 </style>

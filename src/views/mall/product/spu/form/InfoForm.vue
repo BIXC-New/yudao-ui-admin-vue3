@@ -1,6 +1,13 @@
 <!-- 商品发布 - 基础设置 -->
 <template>
-  <el-form ref="formRef" :disabled="isDetail" :model="formData" :rules="rules" label-width="120px">
+  <el-form
+    class="product-fields"
+    ref="formRef"
+    :disabled="isDetail"
+    :model="formData"
+    :rules="rules"
+    label-width="120px"
+  >
     <el-form-item label="商品名称" prop="name">
       <el-input
         v-model="formData.name"
@@ -57,7 +64,8 @@
     <el-form-item label="商品轮播图" prop="sliderPicUrls">
       <UploadImgs v-model="sliderPicUrls" :disabled="isDetail" />
     </el-form-item>
-    <el-form-item label="商品来源" prop="sourceType">
+    <h3>货源信息</h3
+    ><el-form-item label="商品来源" prop="sourceType">
       <el-radio-group v-model="formData.sourceType">
         <el-radio :value="0">自有商品</el-radio>
         <el-radio :value="1">第三方平台</el-radio>
@@ -89,7 +97,7 @@
         />
       </el-form-item>
       <el-form-item label="商品来源 URL" prop="sourceUrl">
-        <div class="flex items-center gap-8px">
+        <div class="source-url">
           <el-input
             v-model="formData.sourceUrl"
             class="w-80!"
@@ -222,3 +230,32 @@ onMounted(async () => {
   sourcePlatformList.value = await SourcePlatformApi.getSimpleSourcePlatformList()
 })
 </script>
+
+<style scoped>
+.product-fields h3 {
+  margin: 24px 0 16px;
+  border-top: 1px solid var(--el-border-color-lighter);
+  padding-top: 24px;
+  color: var(--el-text-color-primary);
+  font-size: 16px;
+}
+.product-fields :deep(.el-form-item__content) {
+  min-width: 0;
+}
+.product-fields :deep(.el-form-item) {
+  margin-bottom: 24px;
+}
+.product-fields :deep(.el-input),
+.product-fields :deep(.el-select),
+.product-fields :deep(.el-textarea),
+.product-fields :deep(.el-cascader) {
+  max-width: 100%;
+}
+.source-url {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+}
+</style>

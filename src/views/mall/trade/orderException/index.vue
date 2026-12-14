@@ -1,6 +1,12 @@
 <template>
-  <ContentWrap>
-    <el-form :inline="true" :model="query">
+  <ContentWrap
+    class="merchant-workspace"
+    :body-style="{ padding: 'clamp(16px, 2vw, 24px)', overflow: 'hidden' }"
+  >
+    <header class="merchant-heading"
+      ><div><h2>订单异常</h2><p>按异常类型筛选，核对订单及关联的支付、退款记录。</p></div></header
+    >
+    <el-form class="merchant-filters" label-position="top" :model="query">
       <el-form-item label="订单号">
         <el-input v-model="query.orderNo" clearable maxlength="64" @keyup.enter="search" />
       </el-form-item>
@@ -10,10 +16,12 @@
       <el-form-item v-if="canPay" label="支付或退款单号">
         <el-input v-model="query.payNo" clearable maxlength="64" @keyup.enter="search" />
       </el-form-item>
-      <el-button type="primary" @click="search">搜索</el-button>
-      <el-button @click="reset">重置</el-button>
-      <el-button @click="load">刷新</el-button>
-    </el-form>
+      <div class="merchant-actions"
+        ><el-button type="primary" @click="search">搜索</el-button>
+        <el-button @click="reset">重置</el-button>
+        <el-button @click="load">刷新</el-button>
+      </div></el-form
+    >
     <el-tabs v-model="tab" @tab-change="search">
       <el-tab-pane name="all" :label="'全部 (' + allCount + ')'" />
       <el-tab-pane
@@ -23,11 +31,16 @@
         :label="label + ' (' + (result?.counts[type] ?? 0) + ')'"
       />
     </el-tabs>
-    <el-table v-loading="loading" :data="result?.page.list || []" row-key="rowKey">
+    <el-table
+      class="merchant-table"
+      v-loading="loading"
+      :data="result?.page.list || []"
+      row-key="rowKey"
+    >
       <el-table-column label="异常类型" min-width="180">
         <template #default="{ row }">
           {{ labels[row.type as ExceptionType] }}
-          <div class="text-12px text-gray-500">
+          <div class="merchant-note">
             <span v-if="row.reasonCode === 'CHANNEL_REFUND_FAILED'">失败即列入</span>
             <span v-else>阈值 {{ result?.thresholds[row.type as ExceptionType] }} 分钟</span>
           </div>
@@ -43,9 +56,11 @@
           {{ reasons[row.reasonCode] || row.reasonCode }}
           <div v-if="row.paymentAction">
             {{ actionLabels[row.paymentAction] }}
-            <span>{{ row.mine ? ' · 我已认领' : row.ownerId ? ' · 处理人 #' + row.ownerId : ' · 未认领' }}</span>
+            <span>{{
+              row.mine ? ' · 我已认领' : row.ownerId ? ' · 处理人 #' + row.ownerId : ' · 未认领'
+            }}</span>
           </div>
-          <div class="text-12px text-gray-500">
+          <div class="merchant-note">
             <dict-tag :type="DICT_TYPE.TRADE_ORDER_STATUS" :value="row.orderStatus" />
             <dict-tag
               v-if="row.afterSaleStatus != null"
@@ -64,14 +79,36 @@
       </el-table-column>
       <el-table-column label="操作" width="215" fixed="right">
         <template #default="{ row }">
-          <template v-if="canHandle && row.payOrderId && row.paymentAction && row.paymentAction !== 'RESOLVED'">
-            <el-button v-if="!row.mine" link type="primary" :disabled="busy" @click="handle(row, 'claim')">
+          <template
+            v-if="
+              canHandle && row.payOrderId && row.paymentAction && row.paymentAction !== 'RESOLVED'
+            "
+          >
+            <el-button
+              v-if="!row.mine"
+              link
+              type="primary"
+              :disabled="busy"
+              @click="handle(row, 'claim')"
+            >
               {{ row.ownerId ? '接手' : '认领' }}
             </el-button>
-            <el-button v-else-if="row.paymentAction === 'RETRY_CLOSE'" link type="warning"
-              :disabled="busy" @click="handle(row, 'retry-close')">重试关单</el-button>
-            <el-button v-else-if="canRefund && row.paymentAction === 'REFUND'" link type="danger"
-              :disabled="busy" @click="handle(row, 'refund-closed')">原路全额退款</el-button>
+            <el-button
+              v-else-if="row.paymentAction === 'RETRY_CLOSE'"
+              link
+              type="warning"
+              :disabled="busy"
+              @click="handle(row, 'retry-close')"
+              >重试关单</el-button
+            >
+            <el-button
+              v-else-if="canRefund && row.paymentAction === 'REFUND'"
+              link
+              type="danger"
+              :disabled="busy"
+              @click="handle(row, 'refund-closed')"
+              >原路全额退款</el-button
+            >
           </template>
           <el-button link type="primary" @click="openRecord(row)">查看原记录</el-button>
         </template>
@@ -139,7 +176,8 @@ const handle = async (row: ExceptionRow, operation: PaymentOperation) => {
     const action = {
       claim: row.ownerId ? '接手处理人 #' + row.ownerId + ' 的资金核对' : '认领资金核对',
       'retry-close': '再次请求关闭支付单（不会恢复交易）',
-      'refund-closed': '将实际收款 ¥' + fenToYuan(row.amountFen) + ' 全额原路退回。请确认未在渠道线下退款'
+      'refund-closed':
+        '将实际收款 ¥' + fenToYuan(row.amountFen) + ' 全额原路退回。请确认未在渠道线下退款'
     }[operation]
     await message.confirm('已取消订单 ' + row.orderNo + '，确认' + action + '？')
     await handleClosedPayment(operation, row)
@@ -206,3 +244,5 @@ onActivated(() => {
   if (!loading.value) void load()
 })
 </script>
+
+<style scoped src="../../components/merchant-workspace.css"></style>

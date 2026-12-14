@@ -231,8 +231,13 @@ export default defineComponent({
       return []
     }
 
+    // 折叠时 open() 会弹出浮层，而非展开侧栏。仅同步展开状态下的路由祖先。
+    const menuCollapsed = computed(
+      () => unref(menuMode) !== 'horizontal' && !isTwoColumnLayout(unref(layout)) && unref(collapse)
+    )
+
     const defaultOpeneds = computed(() => {
-      if (unref(menuMode) === 'horizontal') {
+      if (unref(menuMode) === 'horizontal' || unref(menuCollapsed)) {
         return []
       }
       if (props.rootOnly) {
@@ -296,7 +301,7 @@ export default defineComponent({
           return
         }
         const nextOpeneds = unref(defaultOpeneds)
-        if (unref(uniqueOpened)) {
+        if (unref(menuCollapsed) || unref(uniqueOpened)) {
           lastAutoOpeneds
             .filter((path) => !nextOpeneds.includes(path))
             .forEach((path) => {
@@ -322,7 +327,7 @@ export default defineComponent({
       () =>
         [
           unref(menuMode),
-          unref(collapse),
+          unref(menuCollapsed),
           unref(defaultOpeneds).join(','),
           unref(uniqueOpened)
         ] as const,
@@ -460,11 +465,7 @@ export default defineComponent({
           defaultOpeneds={unref(defaultOpeneds)}
           mode={unref(menuMode)}
           menuTrigger={props.rootOnly && unref(menuMode) === 'horizontal' ? 'click' : 'hover'}
-          collapse={
-            unref(menuMode) === 'horizontal' || isTwoColumnLayout(unref(layout))
-              ? false
-              : unref(collapse)
-          }
+          collapse={unref(menuCollapsed)}
           uniqueOpened={unref(menuMode) === 'horizontal' ? false : unref(uniqueOpened)}
           backgroundColor={unref(menuBgColor)}
           ellipsis={unref(menuMode) === 'horizontal' ? true : undefined}

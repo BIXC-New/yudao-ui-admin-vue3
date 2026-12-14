@@ -86,6 +86,7 @@
   </el-form>
 </template>
 <script lang="ts" setup>
+import { DEFAULT_LOGIN_TENANT } from '@/utils/brand'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 
 import { useIcon } from '@/hooks/web/useIcon'
@@ -124,7 +125,7 @@ const loginData = reactive({
   },
   loginForm: {
     uuid: '',
-    tenantName: '芋道源码',
+    tenantName: DEFAULT_LOGIN_TENANT,
     mobileNumber: '',
     code: ''
   }
@@ -141,7 +142,14 @@ const smsVO = reactive({
 })
 const mobileCodeTimer = ref(0)
 const redirect = ref<string>('')
+const missingTenant = () => {
+  if (loginData.tenantEnable !== 'true' || loginData.loginForm.tenantName?.trim()) return false
+  message.warning(t('login.tenantNamePlaceholder'))
+  return true
+}
+
 const getSmsCode = async () => {
+  if (missingTenant()) return
   await getTenantId()
   smsVO.smsCode.mobile = loginData.loginForm.mobileNumber
   await sendSmsCode(smsVO.smsCode).then(async () => {
@@ -174,6 +182,7 @@ const getTenantId = async () => {
 }
 // 登录
 const signIn = async () => {
+  if (missingTenant()) return
   await getTenantId()
   const data = await validForm()
   if (!data) return

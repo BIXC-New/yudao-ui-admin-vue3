@@ -19,7 +19,7 @@
         <el-form-item v-if="registerData.tenantEnable === 'true'" prop="tenantName">
           <el-input
             v-model="registerData.registerForm.tenantName"
-            :placeholder="t('login.tenantname')"
+            :placeholder="t('login.tenantNamePlaceholder')"
             :prefix-icon="iconHouse"
             link
             type="primary"
@@ -85,7 +85,7 @@
         v-if="registerData.captchaEnable === 'true'"
         ref="verify"
         :captchaType="captchaType"
-        :imgSize="{ width: '400px', height: '200px' }"
+        :imgSize="captchaSize"
         mode="pop"
         @success="handleRegister"
       />
@@ -94,13 +94,20 @@
   </el-form>
 </template>
 <script lang="ts" setup>
+import { DEFAULT_LOGIN_TENANT } from '@/utils/brand'
 import { ElLoading } from 'element-plus'
 import LoginFormTitle from './LoginFormTitle.vue'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { useIcon } from '@/hooks/web/useIcon'
 import * as authUtil from '@/utils/auth'
 import * as LoginApi from '@/api/login'
-import { LoginStateEnum, resolveLoginRedirect, useLoginState, useFormValid } from './useLogin'
+import {
+  getCaptchaSize,
+  LoginStateEnum,
+  resolveLoginRedirect,
+  useLoginState,
+  useFormValid
+} from './useLogin'
 
 defineOptions({ name: 'RegisterForm' })
 
@@ -115,6 +122,7 @@ const { currentRoute, push } = useRouter()
 const redirect = ref<string>('')
 const loginLoading = ref(false)
 const verify = ref()
+const captchaSize = getCaptchaSize()
 const captchaType = ref('blockPuzzle') // blockPuzzle 滑块 clickWord 点击文字 pictureWord 文字验证码
 
 const getShow = computed(() => unref(getLoginState) === LoginStateEnum.REGISTER)
@@ -155,7 +163,7 @@ const registerData = reactive({
   captchaEnable: import.meta.env.VITE_APP_CAPTCHA_ENABLE,
   tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE,
   registerForm: {
-    tenantName: import.meta.env.VITE_APP_DEFAULT_LOGIN_TENANT || '',
+    tenantName: DEFAULT_LOGIN_TENANT,
     nickname: '',
     tenantId: 0,
     username: '',

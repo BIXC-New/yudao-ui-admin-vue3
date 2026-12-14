@@ -1,6 +1,14 @@
 <template>
-  <ContentWrap>
-    <el-form :inline="true" :model="query">
+  <ContentWrap
+    class="merchant-workspace"
+    :body-style="{ padding: 'clamp(16px, 2vw, 24px)', overflow: 'hidden' }"
+  >
+    <header class="merchant-heading"
+      ><div
+        ><h2>低库存预警</h2><p>当前库存不超过 {{ effectiveThreshold }} 件的商品规格。</p></div
+      ><strong>{{ total }} 个 SKU</strong></header
+    >
+    <el-form class="merchant-filters" label-position="top" :model="query">
       <el-form-item label="商品分类">
         <el-cascader
           v-model="query.categoryId"
@@ -11,7 +19,7 @@
         />
       </el-form-item>
       <el-form-item label="销售状态">
-        <el-select v-model="query.spuStatus" class="!w-110px">
+        <el-select v-model="query.spuStatus">
           <el-option label="上架" :value="1" />
           <el-option label="下架" :value="0" />
         </el-select>
@@ -28,11 +36,13 @@
       <el-form-item label="低库存阈值">
         <el-input-number v-model="query.threshold" :min="0" :max="2147483647" :precision="0" />
       </el-form-item>
-      <el-button type="primary" @click="search">搜索</el-button>
-      <el-button @click="reset">重置</el-button>
-    </el-form>
-    <p class="mb-12px">库存不超过 {{ effectiveThreshold }} 件的 SKU 共 {{ total }} 个</p>
-    <el-table v-loading="loading" :data="rows" row-key="skuId">
+      <div class="merchant-actions"
+        ><el-button type="primary" @click="search">搜索</el-button>
+        <el-button @click="reset">重置</el-button>
+      </div></el-form
+    >
+
+    <el-table class="merchant-table" v-loading="loading" :data="rows" row-key="skuId">
       <el-table-column label="SKU 编号" prop="skuId" width="120" />
       <el-table-column label="商品名称" prop="spuName" min-width="165" />
       <el-table-column label="分类" prop="categoryName" min-width="125" />
@@ -44,7 +54,11 @@
         </template>
       </el-table-column>
       <el-table-column label="条码" prop="barCode" min-width="130" />
-      <el-table-column label="库存" prop="stock" width="90" />
+      <el-table-column label="库存" prop="stock" width="90" align="right">
+        <template #default="{ row }"
+          ><el-tag :type="row.stock === 0 ? 'danger' : 'warning'">{{ row.stock }}</el-tag></template
+        >
+      </el-table-column>
       <el-table-column label="操作" width="170" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="openProduct(row.spuId)">商品详情</el-button>
@@ -144,3 +158,5 @@ onActivated(() => {
   if (!loading.value) void load()
 })
 </script>
+
+<style scoped src="../../components/merchant-workspace.css"></style>

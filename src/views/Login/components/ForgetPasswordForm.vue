@@ -41,7 +41,7 @@
         ref="verify"
         v-if="resetPasswordData.captchaEnable === 'true'"
         :captchaType="captchaType"
-        :imgSize="{ width: '400px', height: '200px' }"
+        :imgSize="captchaSize"
         mode="pop"
         @success="getSmsCode"
       />
@@ -119,7 +119,7 @@ import { useIcon } from '@/hooks/web/useIcon'
 
 import { sendSmsCode, smsResetPassword } from '@/api/login'
 import LoginFormTitle from './LoginFormTitle.vue'
-import { LoginStateEnum, useFormValid, useLoginState } from './useLogin'
+import { getCaptchaSize, LoginStateEnum, useFormValid, useLoginState } from './useLogin'
 import { ElLoading } from 'element-plus'
 import * as authUtil from '@/utils/auth'
 import * as LoginApi from '@/api/login'
@@ -137,6 +137,7 @@ const iconCircleCheck = useIcon({ icon: 'ep:circle-check' })
 const { validForm } = useFormValid(formSmsResetPassword)
 const { handleBackLogin, getLoginState, setLoginState } = useLoginState()
 const getShow = computed(() => unref(getLoginState) === LoginStateEnum.RESET_PASSWORD)
+const captchaSize = getCaptchaSize()
 const captchaType = ref('blockPuzzle') // blockPuzzle 滑块 clickWord 点击文字 pictureWord 文字验证码
 
 const validatePass2 = (_rule, value) => {

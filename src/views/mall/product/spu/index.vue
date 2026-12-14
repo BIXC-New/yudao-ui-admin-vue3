@@ -3,18 +3,17 @@
   <doc-alert title="【商品】商品 SPU 与 SKU" url="https://doc.iocoder.cn/mall/product-spu-sku/" />
 
   <!-- 搜索工作栏 -->
-  <ContentWrap>
-    <el-form
-      ref="queryFormRef"
-      :inline="true"
-      :model="queryParams"
-      class="-mb-15px"
-      label-width="68px"
+  <ContentWrap
+    class="merchant-workspace"
+    :body-style="{ padding: 'clamp(16px, 2vw, 24px)', overflow: 'hidden' }"
+  >
+    <header class="merchant-heading"
+      ><div><h2>商品管理</h2><p>按来源和销售状态筛选商品，核对规格、价格与库存。</p></div></header
     >
+    <el-form ref="queryFormRef" class="merchant-filters" label-position="top" :model="queryParams">
       <el-form-item label="商品名称" prop="name">
         <el-input
           v-model="queryParams.name"
-          class="!w-240px"
           clearable
           placeholder="请输入商品名称"
           @keyup.enter="handleQuery"
@@ -25,19 +24,13 @@
           v-model="queryParams.categoryId"
           :options="categoryList"
           :props="defaultProps"
-          class="w-1/1"
           clearable
           filterable
           placeholder="请选择商品分类"
         />
       </el-form-item>
       <el-form-item label="商品来源" prop="sourceType">
-        <el-select
-          v-model="queryParams.sourceType"
-          class="!w-150px"
-          clearable
-          placeholder="请选择来源"
-        >
+        <el-select v-model="queryParams.sourceType" clearable placeholder="请选择来源">
           <el-option label="自有商品" :value="0" />
           <el-option label="第三方平台" :value="1" />
         </el-select>
@@ -46,15 +39,14 @@
         <el-date-picker
           v-model="queryParams.createTime"
           :default-time="[new Date('1 00:00:00'), new Date('1 23:59:59')]"
-          class="!w-240px"
           end-placeholder="结束日期"
           start-placeholder="开始日期"
           type="daterange"
           value-format="YYYY-MM-DD HH:mm:ss"
         />
       </el-form-item>
-      <el-form-item>
-        <el-button @click="handleQuery">
+      <div class="merchant-actions">
+        <el-button type="primary" @click="handleQuery">
           <Icon class="mr-5px" icon="ep:search" />
           搜索
         </el-button>
@@ -90,7 +82,10 @@
         >
           批量下架
         </el-button>
-        <el-button v-if="router.hasRoute('ProductLowStock')" @click="push({ name: 'ProductLowStock' })">
+        <el-button
+          v-if="router.hasRoute('ProductLowStock')"
+          @click="push({ name: 'ProductLowStock' })"
+        >
           低库存 SKU
         </el-button>
         <el-button
@@ -103,12 +98,9 @@
           <Icon class="mr-5px" icon="ep:download" />
           导出
         </el-button>
-      </el-form-item>
+      </div>
     </el-form>
-  </ContentWrap>
 
-  <!-- 列表 -->
-  <ContentWrap>
     <el-tabs v-model="queryParams.tabType" @tab-click="handleTabClick">
       <el-tab-pane
         v-for="item in tabsData"
@@ -117,7 +109,12 @@
         :name="item.type"
       />
     </el-tabs>
-    <el-table v-loading="loading" :data="list" @selection-change="handleSelectionChange">
+    <el-table
+      class="merchant-table"
+      v-loading="loading"
+      :data="list"
+      @selection-change="handleSelectionChange"
+    >
       <el-table-column type="selection" width="48" :selectable="(row) => row.status >= 0" />
       <el-table-column type="expand">
         <template #default="{ row }">
@@ -158,7 +155,9 @@
                   </el-col>
                   <el-col :span="8">
                     <el-form-item label="商品来源:">
-                      <span>{{ row.sourceType === 1 ? row.sourcePlatformCode || '第三方平台' : '自有商品' }}</span>
+                      <span>{{
+                        row.sourceType === 1 ? row.sourcePlatformCode || '第三方平台' : '自有商品'
+                      }}</span>
                       <el-link
                         v-if="row.sourceUrl"
                         :href="row.sourceUrl"
@@ -436,16 +435,25 @@ const handleStatusChange = async (row: any) => {
     // 二次确认
     const text = row.status ? '上架' : '下架'
     let confirmedLocalStock: number | undefined
-    if (row.status === ProductSpuStatusEnum.ENABLE.status &&
-        (row.sourceType === 1 || row.sourcePlatformId || row.sourceProductId || row.sourceUrl || row.sourcePlatformCode)) {
+    if (
+      row.status === ProductSpuStatusEnum.ENABLE.status &&
+      (row.sourceType === 1 ||
+        row.sourcePlatformId ||
+        row.sourceProductId ||
+        row.sourceUrl ||
+        row.sourcePlatformCode)
+    ) {
       const { value } = await ElMessageBox.prompt(
-        '请逐规格核实“' + row.name + '”的实收、质检及售价，输入本店合格可售总件数。不得照抄供应商库存，数量不符请取消并编辑商品。',
+        '请逐规格核实“' +
+          row.name +
+          '”的实收、质检及售价，输入本店合格可售总件数。不得照抄供应商库存，数量不符请取消并编辑商品。',
         '货源商品上架复核',
         {
           confirmButtonText: '确认并上架',
           cancelButtonText: '取消',
           inputValidator: (value: string) =>
-            (/^[1-9]\d*$/.test(value) && Number(value) === row.stock) || '请输入与本店库存一致的正整数'
+            (/^[1-9]\d*$/.test(value) && Number(value) === row.stock) ||
+            '请输入与本店库存一致的正整数'
         }
       )
       confirmedLocalStock = Number(value)
@@ -568,3 +576,5 @@ onMounted(async () => {
   }
 }
 </style>
+
+<style scoped src="../../components/merchant-workspace.css"></style>

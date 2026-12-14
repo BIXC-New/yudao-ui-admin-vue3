@@ -1,5 +1,5 @@
 <template>
-  <ContentWrap>
+  <ContentWrap :body-style="{ padding: 'clamp(16px, 2vw, 24px)', overflow: 'hidden' }">
     <section v-loading="mallLanguageLoading" class="language-settings">
       <div class="language-title">
         <div>
@@ -34,8 +34,9 @@
     </section>
   </ContentWrap>
 
-  <ContentWrap>
+  <ContentWrap :body-style="{ padding: 'clamp(16px, 2vw, 24px)', overflow: 'hidden' }">
     <el-form
+      class="trade-settings"
       ref="formRef"
       v-loading="formLoading"
       :model="formData"
@@ -45,7 +46,8 @@
       <el-form-item v-show="false" label="hideId">
         <el-input v-model="formData.id" />
       </el-form-item>
-      <el-tabs>
+      <h3>交易设置</h3
+      ><el-tabs>
         <!-- 售后 -->
         <el-tab-pane label="售后">
           <el-form-item label="退款理由" prop="afterSaleRefundReasons">
@@ -244,8 +246,10 @@
         </el-tab-pane>
       </el-tabs>
       <!-- 保存 -->
-      <el-form-item>
-        <el-button :loading="formLoading" type="primary" @click="submitForm"> 保存</el-button>
+      <el-form-item class="save-settings">
+        <el-button :loading="formLoading" type="primary" @click="submitForm"
+          >保存交易设置</el-button
+        >
       </el-form-item>
     </el-form>
   </ContentWrap>
@@ -413,19 +417,50 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.language-settings {
-  padding: 4px;
+.trade-settings :deep(.el-tabs__header) {
+  margin: 8px 0 24px;
 }
+.trade-settings :deep(.el-form-item) {
+  margin-bottom: 24px;
+}
+.trade-settings :deep(.el-input-number) {
+  max-width: 100%;
+}
+.trade-settings :deep(.el-form-item__content) {
+  min-width: 0;
+}
+.trade-settings .save-settings {
+  margin-bottom: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--el-border-color-lighter);
+}
+.save-settings :deep(.el-form-item__content) {
+  margin-left: 0 !important;
+  justify-content: flex-end;
+}
+.reason-group h4 {
+  color: var(--el-text-color-primary);
+  font-size: 14px;
+}
+.reason-group label > span {
+  color: var(--el-text-color-regular);
+  font-size: 14px;
+}
+.languages button:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
+}
+
 .language-title,
 .languages button {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
 }
 .language-title {
   justify-content: space-between;
   flex-wrap: wrap;
-  margin-bottom: 18px;
+  margin-bottom: 24px;
 }
 h3,
 h4,
@@ -440,12 +475,12 @@ small {
   display: block;
   color: var(--el-text-color-secondary);
   font-size: 13px;
-  margin-top: 5px;
+  margin-top: 8px;
 }
 .languages {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
-  gap: 12px;
+  gap: 16px;
 }
 .languages button {
   cursor: pointer;
@@ -472,7 +507,7 @@ small {
   width: 40px;
   height: 40px;
   background: var(--el-fill-color);
-  border-radius: 10px;
+  border-radius: 8px;
   letter-spacing: 1px;
 }
 .languages button:hover,
@@ -485,25 +520,25 @@ small {
 }
 .languages [aria-pressed='true'] b {
   background: var(--el-color-primary);
-  color: white;
+  color: var(--el-color-white);
 }
 .reason-group + .reason-group {
-  margin-top: 22px;
+  margin-top: 0;
   border-top: 1px solid var(--el-border-color-lighter);
-  padding-top: 18px;
+  padding-top: 24px;
 }
 .reason-group label {
   display: grid;
   align-items: center;
   grid-template-columns: minmax(120px, 1fr) 2fr;
   gap: 16px;
-  margin-top: 12px;
+  margin-top: 16px;
   overflow-wrap: anywhere;
 }
 @media (max-width: 600px) {
   .reason-group label {
     grid-template-columns: 1fr;
-    gap: 6px;
+    gap: 8px;
   }
 }
 </style>

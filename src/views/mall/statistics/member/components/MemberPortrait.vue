@@ -20,14 +20,13 @@
           <small>{{ api.segments[key][1] }}</small>
         </button>
       </div>
-    </el-card>
-    <el-card shadow="never" class="mt-4">
-      <el-form inline @submit.prevent="search">
+
+      <el-form class="portrait-search" label-position="top" @submit.prevent="search">
         <el-form-item label="会员 ID">
           <el-input v-model.trim="id" clearable maxlength="19" placeholder="精确匹配" />
         </el-form-item>
         <el-form-item label="分群">
-          <el-select v-model="segment" clearable placeholder="全部分群" style="width: 160px">
+          <el-select v-model="segment" clearable placeholder="全部分群">
             <el-option v-for="key in keys" :key="key" :value="key" :label="api.segments[key][0]" />
           </el-select>
         </el-form-item>
@@ -290,6 +289,37 @@ onBeforeUnmount(() => {
 })
 </script>
 <style scoped>
+.heading strong {
+  font-size: 18px;
+  font-weight: 600;
+}
+.portraits p {
+  margin: 8px 0 24px;
+  font-size: 13px;
+}
+.portrait-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px;
+  margin-block: 24px;
+}
+.portrait-search :deep(.el-form-item) {
+  margin: 0;
+  max-width: 100%;
+}
+.portrait-search :deep(.el-select) {
+  width: 192px;
+  max-width: 100%;
+}
+.groups button:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
+}
+.groups button[aria-pressed='true'] strong {
+  color: var(--el-color-primary);
+}
+
 .heading {
   display: flex;
   align-items: center;
@@ -308,19 +338,19 @@ small {
 }
 .groups {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 152px), 1fr));
+  gap: 16px;
 }
 .groups button {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   text-align: left;
   padding: 16px;
   background: var(--el-fill-color-lighter);
   border: 1px solid var(--el-border-color-light);
   color: var(--el-text-color-primary);
-  border-radius: 10px;
+  border-radius: 12px;
   cursor: pointer;
 }
 .groups button:hover,
@@ -329,7 +359,7 @@ small {
   background: var(--el-color-primary-light-9);
 }
 .groups strong {
-  font-size: 26px;
+  font-size: 24px;
   font-variant-numeric: tabular-nums;
 }
 </style>

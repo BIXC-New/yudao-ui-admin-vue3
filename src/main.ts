@@ -3,6 +3,7 @@ import 'virtual:element-plus-style'
 
 // 引入unocss css
 import 'virtual:uno.css'
+import { ADMIN_BRAND } from '@/utils/brand'
 
 // 导入全局的svg图标
 import '@/plugins/svgIcon'
@@ -82,4 +83,4 @@ const setupAll = async () => {
 
 setupAll()
 
-Logger.prettyPrimary(`欢迎使用`, import.meta.env.VITE_APP_TITLE)
+Logger.prettyPrimary(`欢迎使用`, ADMIN_BRAND)

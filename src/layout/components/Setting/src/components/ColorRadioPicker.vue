@@ -18,24 +18,11 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'change'])
 
-const colorVal = ref(props.modelValue)
-
-watch(
-  () => props.modelValue,
-  (val: string) => {
-    if (val === unref(colorVal)) return
-    colorVal.value = val
-  }
-)
-
-// 监听
-watch(
-  () => colorVal.value,
-  (val: string) => {
-    emit('update:modelValue', val)
-    emit('change', val)
-  }
-)
+// 父层恢复账号主题时只回显，不触发用户修改事件。
+function pick(color: string) {
+  emit('update:modelValue', color)
+  emit('change', color)
+}
 </script>
 
 <template>
@@ -45,16 +32,16 @@ watch(
       v-for="(item, i) in schema"
       :key="`radio-${i}`"
       :aria-label="item"
-      :aria-pressed="colorVal === item"
-      :class="[`${prefixCls}__option`, { 'is-active': colorVal === item }]"
+      :aria-pressed="props.modelValue === item"
+      :class="[`${prefixCls}__option`, { 'is-active': props.modelValue === item }]"
       :style="{
         background: item
       }"
       class="mb-5px h-20px w-20px cursor-pointer border-2px border-gray-300 rounded-2px border-solid text-center leading-20px"
       type="button"
-      @click="colorVal = item"
+      @click="pick(item)"
     >
-      <Icon v-if="colorVal === item" :size="16" color="#fff" icon="ep:check" />
+      <Icon v-if="props.modelValue === item" :size="16" color="#fff" icon="ep:check" />
     </button>
   </div>
 </template>

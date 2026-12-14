@@ -1,7 +1,8 @@
 <template>
   <div class="report">
     <el-card shadow="never">
-      <div class="filters">
+      <div class="filters"
+        ><h2>经营报表</h2>
         <el-date-picker
           v-model="dates"
           type="daterange"
@@ -35,11 +36,11 @@
     <el-skeleton v-else-if="loading" animated :rows="6" />
     <template v-else-if="summary">
       <div class="metrics">
-        <el-card v-for="item in metrics" :key="item.title" shadow="never">
+        <section v-for="item in metrics" :key="item.title" class="metric">
           <div class="label">{{ item.title }}</div>
           <strong :class="item.tone">{{ item.value }}</strong>
           <div class="hint">{{ item.note }}</div>
-        </el-card>
+        </section>
       </div>
       <el-card shadow="never">
         <template #header>
@@ -382,8 +383,36 @@ onBeforeUnmount(() => {
   gap: 16px;
   grid-template-columns: minmax(0, 1fr);
 }
+.filters h2 {
+  margin: 0 auto 0 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+}
 .metrics {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 188px), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 24px;
+  gap: 24px 16px;
+  background: var(--el-bg-color);
+  border-radius: var(--el-card-border-radius, 12px);
+  border: 1px solid var(--el-border-color-light);
+}
+.metric {
+  min-width: 0;
+}
+@media (max-width: 800px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 16px;
+  }
+}
+@media (max-width: 420px) {
+  .metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.report :deep(.el-card) {
+  min-width: 0;
 }
 .breakdowns {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
@@ -392,9 +421,9 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 16px;
   :deep(.el-date-editor) {
-    max-width: 360px;
+    max-width: min(100%, 360px);
     min-width: min(100%, 248px);
   }
   .el-button {
@@ -411,7 +440,7 @@ onBeforeUnmount(() => {
 }
 strong {
   display: block;
-  margin-top: 10px;
+  margin-top: 8px;
   font-size: 24px;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;

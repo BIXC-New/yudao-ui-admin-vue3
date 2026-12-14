@@ -1,12 +1,20 @@
 <template>
-  <Dialog v-model="dialogVisible" :title="dialogTitle" width="680px">
+  <Dialog
+    v-model="dialogVisible"
+    :title="dialogTitle"
+    width="min(760px, calc(100vw - 32px))"
+    scroll
+    max-height="min(68vh, 720px)"
+  >
     <el-form
       ref="formRef"
       v-loading="formLoading"
       :model="formData"
       :rules="formRules"
-      label-width="120px"
+      label-position="top"
+      class="platform-form"
     >
+      <h3>平台信息</h3>
       <el-form-item label="配置名称" prop="name">
         <el-input v-model="formData.name" placeholder="例如：1688 开放平台 / 1688 网页爬虫" />
       </el-form-item>
@@ -22,13 +30,13 @@
           <el-option label="通用网页/自定义 (generic)" value="generic" />
         </el-select>
       </el-form-item>
-      <el-form-item label="采集方式" prop="fetchMode">
+      <el-form-item class="wide" label="采集方式" prop="fetchMode">
         <el-radio-group v-model="formData.fetchMode">
           <el-radio :value="1">API 接口</el-radio>
           <el-radio :value="2">网页爬虫</el-radio>
         </el-radio-group>
       </el-form-item>
-      <el-form-item label="平台 URL" prop="baseUrl">
+      <el-form-item class="wide" label="平台 URL" prop="baseUrl">
         <el-input
           v-model="formData.baseUrl"
           :placeholder="
@@ -39,19 +47,17 @@
         />
       </el-form-item>
 
+      <h3>{{ formData.fetchMode === 1 ? '接口授权' : '网页采集' }}</h3>
       <!-- API 授权配置 -->
       <template v-if="formData.fetchMode === 1">
         <el-form-item label="AppKey" prop="appKey">
           <el-input v-model="formData.appKey" placeholder="请输入平台 AppKey" />
         </el-form-item>
         <el-form-item label="AppSecret" prop="appSecret">
-          <el-input
-            v-model="formData.appSecret"
-            placeholder="请输入 AppSecret（编辑时不修改脱敏内容将保留原值）"
-            show-password
-          />
+          <el-input v-model="formData.appSecret" placeholder="请输入 AppSecret" show-password />
+          <small v-if="formType === 'update'">保留原有脱敏内容即不修改密钥。</small>
         </el-form-item>
-        <el-form-item label="AccessToken" prop="accessToken">
+        <el-form-item class="wide" label="AccessToken" prop="accessToken">
           <el-input
             v-model="formData.accessToken"
             placeholder="请输入授权 AccessToken（可选）"
@@ -62,7 +68,7 @@
 
       <!-- 爬虫配置 -->
       <template v-else>
-        <el-form-item label="登录 Cookie" prop="cookie">
+        <el-form-item class="wide" label="登录 Cookie" prop="cookie">
           <el-input
             v-model="formData.cookie"
             :rows="3"
@@ -72,7 +78,7 @@
         </el-form-item>
       </template>
 
-      <el-form-item label="扩展配置 JSON" prop="extraConfig">
+      <el-form-item class="wide" label="扩展配置 JSON" prop="extraConfig">
         <el-input
           v-model="formData.extraConfig"
           :rows="4"
@@ -84,6 +90,7 @@
           type="textarea"
         />
       </el-form-item>
+      <h3>使用设置</h3>
       <el-form-item label="状态" prop="status">
         <el-radio-group v-model="formData.status">
           <el-radio
@@ -98,13 +105,13 @@
       <el-form-item label="排序" prop="sort">
         <el-input-number v-model="formData.sort" :min="0" />
       </el-form-item>
-      <el-form-item label="备注" prop="remark">
+      <el-form-item class="wide" label="备注" prop="remark">
         <el-input v-model="formData.remark" placeholder="请输入备注" />
       </el-form-item>
     </el-form>
     <template #footer>
-      <el-button :disabled="formLoading" type="primary" @click="submitForm">确 定</el-button>
-      <el-button @click="dialogVisible = false">取 消</el-button>
+      <el-button :disabled="formLoading" type="primary" @click="submitForm">保存</el-button>
+      <el-button @click="dialogVisible = false">取消</el-button>
     </template>
   </Dialog>
 </template>
@@ -186,3 +193,47 @@ const submitForm = async () => {
   }
 }
 </script>
+
+<style scoped>
+.platform-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 16px;
+  padding: 8px 16px 24px;
+}
+.platform-form h3,
+.platform-form .wide {
+  grid-column: 1 / -1;
+}
+.platform-form h3 {
+  padding-top: 24px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--el-text-color-primary);
+  border-top: 1px solid var(--el-border-color-lighter);
+}
+.platform-form h3:first-child {
+  padding: 0;
+  border: 0;
+}
+.platform-form .el-form-item {
+  min-width: 0;
+  margin: 0;
+}
+.platform-form :deep(.el-input-number) {
+  width: 100%;
+}
+.platform-form small {
+  margin-top: 8px;
+  color: var(--el-text-color-regular);
+  line-height: 20px;
+}
+@media (max-width: 640px) {
+  .platform-form {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0;
+  }
+}
+</style>

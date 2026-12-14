@@ -49,7 +49,7 @@
           />
         </el-form-item>
       </el-col>
-      <el-col :span="24" class="px-10px mt-[-20px] mb-[-20px]">
+      <el-col :span="24" class="px-10px remember-row">
         <el-form-item>
           <el-row justify="space-between" style="width: 100%">
             <el-col :span="6">
@@ -71,7 +71,12 @@
       </el-col>
       <el-col :span="24" class="px-10px">
         <el-form-item>
-          <el-button :loading="loginLoading" class="w-full" type="primary" @click="getCode()">
+          <el-button
+            :loading="loginLoading"
+            class="w-full sign-in"
+            type="primary"
+            @click="getCode()"
+          >
             {{ t('login.login') }}
           </el-button>
         </el-form-item>
@@ -80,7 +85,7 @@
         v-if="loginData.captchaEnable === 'true'"
         ref="verify"
         :captchaType="captchaType"
-        :imgSize="{ width: '400px', height: '200px' }"
+        :imgSize="captchaSize"
         mode="pop"
         @success="handleLogin"
       />
@@ -108,31 +113,15 @@
       <el-divider content-position="center">{{ t('login.otherLogin') }}</el-divider>
       <el-col :span="24" class="px-10px">
         <el-form-item>
-          <div class="w-full flex justify-between">
-            <Icon
-              v-for="(item, key) in socialList"
-              :key="key"
-              :icon="item.icon"
-              :size="30"
-              class="anticon cursor-pointer"
-              color="#999"
+          <div class="social-actions">
+            <button
+              v-for="item in socialList"
+              :key="item.type"
+              type="button"
               @click="doSocialLogin(item.type)"
-            />
-          </div>
-        </el-form-item>
-      </el-col>
-      <el-divider content-position="center">萌新必读</el-divider>
-      <el-col :span="24" class="px-10px">
-        <el-form-item>
-          <div class="w-full flex justify-between">
-            <el-link href="https://doc.iocoder.cn/" target="_blank">📚开发指南</el-link>
-            <el-link href="https://doc.iocoder.cn/video/" target="_blank">🔥视频教程</el-link>
-            <el-link href="https://www.iocoder.cn/Interview/good-collection/" target="_blank">
-              ⚡面试手册
-            </el-link>
-            <el-link href="http://static.yudao.iocoder.cn/mp/Aix9975.jpeg" target="_blank">
-              🤝外包咨询
-            </el-link>
+            >
+              {{ t(item.label) }}
+            </button>
           </div>
         </el-form-item>
       </el-col>
@@ -140,6 +129,7 @@
   </el-form>
 </template>
 <script lang="ts" setup>
+import { DEFAULT_LOGIN_TENANT } from '@/utils/brand'
 import { ElLoading } from 'element-plus'
 import LoginFormTitle from './LoginFormTitle.vue'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
@@ -149,7 +139,13 @@ import { useIcon } from '@/hooks/web/useIcon'
 import * as authUtil from '@/utils/auth'
 import { buildSocialRedirectUri } from '@/utils/social'
 import * as LoginApi from '@/api/login'
-import { LoginStateEnum, resolveLoginRedirect, useFormValid, useLoginState } from './useLogin'
+import {
+  getCaptchaSize,
+  LoginStateEnum,
+  resolveLoginRedirect,
+  useFormValid,
+  useLoginState
+} from './useLogin'
 
 defineOptions({ name: 'LoginForm' })
 
@@ -165,6 +161,7 @@ const { currentRoute, push, resolve } = useRouter()
 const redirect = ref<string>('')
 const loginLoading = ref(false)
 const verify = ref()
+const captchaSize = getCaptchaSize()
 const captchaType = ref('blockPuzzle') // blockPuzzle 滑块 clickWord 点击文字 pictureWord 文字验证码
 
 const getShow = computed(() => unref(getLoginState) === LoginStateEnum.LOGIN)
@@ -192,24 +189,30 @@ const loginData = reactive({
   captchaEnable: import.meta.env.VITE_APP_CAPTCHA_ENABLE,
   tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE,
   loginForm: {
-    tenantName: import.meta.env.VITE_APP_DEFAULT_LOGIN_TENANT || '',
+    tenantName: DEFAULT_LOGIN_TENANT,
     username: '',
     rememberMe: true // 默认记录我。如果不需要，可手动修改
   }
 })
 
+// 仅展示已配置的登录渠道，避免将 type=0 的占位项呈现为可用入口。
 const socialList = [
-  { icon: 'ant-design:wechat-filled', type: 30 },
-  { icon: 'ant-design:dingtalk-circle-filled', type: 20 },
-  { icon: 'ant-design:github-filled', type: 0 },
-  { icon: 'ant-design:alipay-circle-filled', type: 0 }
+  { label: 'login.wechat', type: 30 },
+  { label: 'login.dingTalk', type: 20 }
 ]
 
 // 登录进行中的同步锁：Enter 与点击、验证码 success 重复回调只触发一次登录；
 // 不复用 loginLoading，避免社交登录失败未复位 loginLoading 时阻塞账号登录
 let loginPending = false
+const missingTenant = () => {
+  if (loginData.tenantEnable !== 'true' || loginData.loginForm.tenantName?.trim()) return false
+  message.warning(t('login.tenantNamePlaceholder'))
+  return true
+}
+
 // 获取验证码
 const getCode = async () => {
+  if (missingTenant()) return
   if (loginPending) {
     return
   }
@@ -231,6 +234,7 @@ const getTenantId = async () => {
 }
 // 扫码登录与账号登录一样，先确定租户。
 const handleQrcodeLogin = async () => {
+  if (missingTenant()) return
   await getTenantId()
   setLoginState(LoginStateEnum.QR_CODE)
 }
@@ -315,6 +319,7 @@ const handleLogin = async (params: any) => {
 
 // 社交登录
 const doSocialLogin = async (type: number) => {
+  if (missingTenant()) return
   if (type === 0) {
     message.error('此方式未配置')
   } else {
@@ -373,9 +378,27 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-:deep(.anticon) {
-  &:hover {
-    color: var(--el-color-primary) !important;
+.social-actions {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+
+  button {
+    min-height: 42px;
+    font: inherit;
+    color: var(--login-tool-color);
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid var(--el-border-color);
+    border-radius: 10px;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--el-color-primary);
+      background: #65a7e414;
+      border-color: currentColor;
+    }
   }
 }
 

@@ -1,11 +1,11 @@
 <template>
   <el-drawer v-model="visible" :title="'库存流水 · SKU ' + skuId" size="min(900px, 100%)">
-    <p class="mb-12px text-gray-500">
+    <p class="merchant-note">
       {{ coverageStartAt ? '采集起点 ' + formatDate(coverageStartAt) : '流水从功能启用后开始记录' }}
     </p>
-    <el-form :inline="true">
+    <el-form class="merchant-filters" label-position="top" style="margin-top: 16px">
       <el-form-item label="变动类型">
-        <el-select v-model="eventType" clearable class="!w-160px" @change="search">
+        <el-select v-model="eventType" clearable @change="search">
           <el-option v-for="(label, key) in labels" :key="key" :label="label" :value="key" />
         </el-select>
       </el-form-item>
@@ -18,12 +18,18 @@
         />
       </el-form-item>
     </el-form>
-    <el-table :data="rows" v-loading="loading" row-key="id">
+    <el-table class="merchant-table" :data="rows" v-loading="loading" row-key="id">
       <el-table-column label="时间" prop="createTime" :formatter="dateFormatter" width="170" />
       <el-table-column label="类型" min-width="115">
         <template #default="{ row }">{{ labels[row.eventType as StockEvent] }}</template>
       </el-table-column>
-      <el-table-column label="变动" prop="delta" width="75" />
+      <el-table-column label="变动" prop="delta" width="88" align="right">
+        <template #default="{ row }"
+          ><el-text :type="row.delta > 0 ? 'success' : 'warning'"
+            >{{ row.delta > 0 ? '+' : '' }}{{ row.delta }}</el-text
+          ></template
+        >
+      </el-table-column>
       <el-table-column label="变动前" prop="stockBefore" width="85" />
       <el-table-column label="变动后" prop="stockAfter" width="85" />
       <el-table-column label="关联记录" min-width="155">
@@ -114,3 +120,5 @@ const open = (id: number) => {
 }
 defineExpose({ open })
 </script>
+
+<style scoped src="../../components/merchant-workspace.css"></style>

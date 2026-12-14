@@ -1,30 +1,25 @@
 <template>
   <doc-alert title="支付功能开启" url="https://doc.iocoder.cn/pay/build/" />
   <!-- 搜索 -->
-  <ContentWrap>
-    <el-form
-      ref="queryFormRef"
-      :inline="true"
-      :model="queryParams"
-      class="-mb-15px"
-      label-width="68px"
+  <ContentWrap
+    class="merchant-workspace"
+    :body-style="{ padding: 'clamp(16px, 2vw, 24px)', overflow: 'hidden' }"
+  >
+    <header class="merchant-heading"
+      ><div><h2>支付应用</h2><p>选择渠道名称可查看或编辑配置。带对勾的渠道已配置。</p></div
+      ><strong>共 {{ total }} 个应用</strong></header
     >
+    <el-form ref="queryFormRef" class="merchant-filters" label-position="top" :model="queryParams">
       <el-form-item label="应用名" prop="name">
         <el-input
           v-model="queryParams.name"
-          class="!w-240px"
           clearable
           placeholder="请输入应用名"
           @keyup.enter="handleQuery"
         />
       </el-form-item>
       <el-form-item label="开启状态" prop="status">
-        <el-select
-          v-model="queryParams.status"
-          class="!w-240px"
-          clearable
-          placeholder="请选择开启状态"
-        >
+        <el-select v-model="queryParams.status" clearable placeholder="请选择开启状态">
           <el-option
             v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
             :key="dict.value"
@@ -37,15 +32,14 @@
         <el-date-picker
           v-model="queryParams.createTime"
           :default-time="[new Date('1 00:00:00'), new Date('1 23:59:59')]"
-          class="!w-240px"
           end-placeholder="结束日期"
           start-placeholder="开始日期"
           type="daterange"
           value-format="YYYY-MM-DD HH:mm:ss"
         />
       </el-form-item>
-      <el-form-item>
-        <el-button @click="handleQuery">
+      <div class="merchant-actions">
+        <el-button type="primary" @click="handleQuery">
           <Icon class="mr-5px" icon="ep:search" />
           搜索
         </el-button>
@@ -57,130 +51,50 @@
           <Icon class="mr-5px" icon="ep:plus" />
           新增
         </el-button>
-      </el-form-item>
+      </div>
     </el-form>
-  </ContentWrap>
 
-  <!-- 列表 -->
-  <ContentWrap>
-    <el-table v-loading="loading" :data="list">
-      <el-table-column align="center" label="应用标识" prop="appKey" />
-      <el-table-column align="center" label="应用名" min-width="90" prop="name" />
+    <el-table class="merchant-table" v-loading="loading" :data="list">
+      <el-table-column label="应用名称 / 标识" min-width="144">
+        <template #default="{ row }"
+          ><strong>{{ row.name }}</strong
+          ><div class="merchant-note">{{ row.appKey }}</div></template
+        >
+      </el-table-column>
       <el-table-column align="center" label="开启状态" prop="status">
         <template #default="scope">
           <el-switch
             v-model="scope.row.status"
+            :aria-label="scope.row.name + '开启状态'"
             :active-value="0"
             :inactive-value="1"
             @change="handleStatusChange(scope.row)"
           />
         </template>
       </el-table-column>
-      <el-table-column align="center" label="支付宝配置">
-        <el-table-column
-          v-for="channel in alipayChannels"
-          :key="channel.code"
-          :label="channel.name.replace('支付宝', '')"
-          align="center"
-        >
-          <template #default="scope">
-            <el-button
-              v-if="isChannelExists(scope.row.channelCodes, channel.code)"
-              circle
-              size="small"
-              type="success"
-              @click="openChannelForm(scope.row, channel.code)"
-            >
-              <Icon icon="ep:check" />
-            </el-button>
-            <el-button
-              v-else
-              circle
-              size="small"
-              type="danger"
-              @click="openChannelForm(scope.row, channel.code)"
-            >
-              <Icon icon="ep:close" />
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table-column>
-      <el-table-column align="center" label="微信配置">
-        <el-table-column
-          v-for="channel in wxChannels"
-          :key="channel.code"
-          :label="channel.name.replace('微信', '')"
-          align="center"
-        >
-          <template #default="scope">
-            <el-button
-              v-if="isChannelExists(scope.row.channelCodes, channel.code)"
-              circle
-              size="small"
-              type="success"
-              @click="openChannelForm(scope.row, channel.code)"
-            >
-              <Icon icon="ep:check" />
-            </el-button>
-            <el-button
-              v-else
-              circle
-              size="small"
-              type="danger"
-              @click="openChannelForm(scope.row, channel.code)"
-            >
-              <Icon icon="ep:close" />
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table-column>
-      <el-table-column align="center" label="钱包支付配置">
-        <el-table-column :label="PayChannelEnum.WALLET.name" align="center">
-          <template #default="scope">
-            <el-button
-              v-if="isChannelExists(scope.row.channelCodes, PayChannelEnum.WALLET.code)"
-              circle
-              size="small"
-              type="success"
-              @click="openChannelForm(scope.row, PayChannelEnum.WALLET.code)"
-            >
-              <Icon icon="ep:check" />
-            </el-button>
-            <el-button
-              v-else
-              circle
-              size="small"
-              type="danger"
-              @click="openChannelForm(scope.row, PayChannelEnum.WALLET.code)"
-            >
-              <Icon icon="ep:close" />
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table-column>
-      <el-table-column align="center" label="模拟支付配置">
-        <el-table-column :label="PayChannelEnum.MOCK.name" align="center">
-          <template #default="scope">
-            <el-button
-              v-if="isChannelExists(scope.row.channelCodes, PayChannelEnum.MOCK.code)"
-              circle
-              size="small"
-              type="success"
-              @click="openChannelForm(scope.row, PayChannelEnum.MOCK.code)"
-            >
-              <Icon icon="ep:check" />
-            </el-button>
-            <el-button
-              v-else
-              circle
-              size="small"
-              type="danger"
-              @click="openChannelForm(scope.row, PayChannelEnum.MOCK.code)"
-            >
-              <Icon icon="ep:close" />
-            </el-button>
-          </template>
-        </el-table-column>
+      <el-table-column label="支付渠道" min-width="328">
+        <template #default="{ row }">
+          <div v-for="group in channelGroups" :key="group.label" class="channel-group">
+            <span>{{ group.label }}</span>
+            <div>
+              <el-button
+                v-for="channel in group.channels"
+                :key="channel.code"
+                size="small"
+                plain
+                :type="isChannelExists(row.channelCodes, channel.code) ? 'success' : 'default'"
+                :aria-label="
+                  channel.name +
+                  (isChannelExists(row.channelCodes, channel.code) ? '，已配置' : '，未配置')
+                "
+                @click="openChannelForm(row, channel.code)"
+              >
+                <Icon v-if="isChannelExists(row.channelCodes, channel.code)" icon="ep:check" />
+                {{ channel.name.replace(group.label, '') || channel.name }}
+              </el-button>
+            </div>
+          </div>
+        </template>
       </el-table-column>
       <el-table-column align="center" fixed="right" label="操作" min-width="110">
         <template #default="scope">
@@ -264,6 +178,12 @@ const wxChannels = [
   PayChannelEnum.WX_NATIVE,
   PayChannelEnum.WX_WAP,
   PayChannelEnum.WX_BAR
+]
+
+const channelGroups = [
+  { label: '支付宝', channels: alipayChannels },
+  { label: '微信', channels: wxChannels },
+  { label: '其他', channels: [PayChannelEnum.WALLET, PayChannelEnum.MOCK] }
 ]
 
 /** 查询列表 */
@@ -370,3 +290,24 @@ onMounted(async () => {
   await getList()
 })
 </script>
+
+<style scoped>
+.channel-group {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 13px;
+}
+.channel-group + .channel-group {
+  margin-top: 8px;
+}
+.channel-group > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.merchant-table .channel-group :deep(.el-button + .el-button) {
+  margin: 0;
+}
+</style>
+<style scoped src="../../mall/components/merchant-workspace.css"></style>

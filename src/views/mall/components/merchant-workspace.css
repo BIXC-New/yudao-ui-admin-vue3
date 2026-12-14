@@ -1,0 +1,88 @@
+/* 店铺工作区：仅导入本样式的页面启用，沿用主题变量。 */
+.merchant-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 24px;
+}
+.merchant-heading h2 {
+  margin: 0;
+  color: var(--el-text-color-primary);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.merchant-heading p,
+.merchant-note {
+  margin: 8px 0 0;
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.merchant-heading > strong {
+  color: var(--el-color-primary);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.merchant-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 208px), 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.merchant-filters :deep(.el-form-item) {
+  display: block;
+  min-width: 0;
+  margin: 0;
+}
+.merchant-filters :deep(.el-form-item__label) {
+  height: auto;
+  margin-bottom: 8px;
+  line-height: 20px;
+}
+.merchant-filters :deep(.el-form-item__content),
+.merchant-filters :deep(.el-range-editor) {
+  min-width: 0;
+}
+.merchant-filters
+  :deep(
+    .el-form-item__content
+      > :is(.el-input, .el-select, .el-cascader, .el-input-number, .el-range-editor)
+  ) {
+  width: 100%;
+  max-width: 100%;
+}
+.merchant-filters .merchant-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.merchant-actions :deep(.el-button) {
+  margin: 0;
+}
+.merchant-table {
+  --el-table-header-bg-color: var(--el-fill-color-light);
+  --el-table-header-text-color: var(--el-text-color-regular);
+  --el-table-border-color: var(--el-border-color-lighter);
+  font-variant-numeric: tabular-nums;
+}
+.merchant-table :deep(.el-table__cell) {
+  padding-block: 12px;
+}
+.merchant-table :deep(.cell) {
+  line-height: 24px;
+}
+.merchant-table :deep(.el-button + .el-button) {
+  margin-inline-start: 8px;
+}
+.merchant-workspace :deep(.el-pagination) {
+  flex-wrap: wrap;
+  gap: 8px;
+  height: auto;
+  max-width: 100%;
+}
