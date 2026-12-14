@@ -28,7 +28,8 @@
         <template #default="{ row }">
           {{ labels[row.type as ExceptionType] }}
           <div class="text-12px text-gray-500">
-            阈值 {{ result?.thresholds[row.type as ExceptionType] }} 分钟
+            <span v-if="row.reasonCode === 'CHANNEL_REFUND_FAILED'">失败即列入</span>
+            <span v-else>阈值 {{ result?.thresholds[row.type as ExceptionType] }} 分钟</span>
           </div>
         </template>
       </el-table-column>
@@ -40,6 +41,10 @@
       <el-table-column label="状态与原因" min-width="190">
         <template #default="{ row }">
           {{ reasons[row.reasonCode] || row.reasonCode }}
+          <div v-if="row.paymentAction">
+            {{ actionLabels[row.paymentAction] }}
+            <span>{{ row.mine ? ' · 我已认领' : row.ownerId ? ' · 处理人 #' + row.ownerId : ' · 未认领' }}</span>
+          </div>
           <div class="text-12px text-gray-500">
             <dict-tag :type="DICT_TYPE.TRADE_ORDER_STATUS" :value="row.orderStatus" />
             <dict-tag
@@ -57,8 +62,17 @@
       <el-table-column label="已超时" min-width="110">
         <template #default="{ row }">{{ formatOverdue(row.overdueSeconds) }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="115" fixed="right">
+      <el-table-column label="操作" width="215" fixed="right">
         <template #default="{ row }">
+          <template v-if="canHandle && row.payOrderId && row.paymentAction && row.paymentAction !== 'RESOLVED'">
+            <el-button v-if="!row.mine" link type="primary" :disabled="busy" @click="handle(row, 'claim')">
+              {{ row.ownerId ? '接手' : '认领' }}
+            </el-button>
+            <el-button v-else-if="row.paymentAction === 'RETRY_CLOSE'" link type="warning"
+              :disabled="busy" @click="handle(row, 'retry-close')">重试关单</el-button>
+            <el-button v-else-if="canRefund && row.paymentAction === 'REFUND'" link type="danger"
+              :disabled="busy" @click="handle(row, 'refund-closed')">原路全额退款</el-button>
+          </template>
           <el-button link type="primary" @click="openRecord(row)">查看原记录</el-button>
         </template>
       </el-table-column>
@@ -74,6 +88,8 @@
 
 <script setup lang="ts">
 import {
+  handleClosedPayment,
+  type PaymentOperation,
   getOrderExceptionPage,
   type ExceptionQuery,
   type ExceptionRow,
@@ -89,9 +105,12 @@ defineOptions({ name: 'TradeOrderException' })
 const labels: Record<ExceptionType, string> = {
   PAID_UNSYNCED: '已收款未同步',
   SHIP_OVERDUE: '超时未发货',
-  REFUND_OVERDUE: '退款超时'
+  CLOSE_PENDING: '支付关单超时',
+  REFUND_OVERDUE: '退款异常'
 }
 const reasons: Record<string, string> = {
+  CLOSE_STILL_WAITING: '交易已取消，支付单仍未关闭',
+  CHANNEL_REFUND_FAILED: '渠道退款失败',
   TRADE_CLOSED: '交易已关闭，请核对',
   PAYMENT_ALREADY_REFUNDED: '支付单已退款，请核对',
   PAYMENT_AMOUNT_MISMATCH: '金额不一致，请核对',
@@ -101,6 +120,36 @@ const reasons: Record<string, string> = {
   SHIPMENT_COMBINATION_PENDING: '拼团尚未成功',
   CHANNEL_REFUND_PENDING: '渠道处理中',
   AFTER_SALE_SYNC_PENDING: '退款成功待售后同步'
+}
+const actionLabels: Record<string, string> = {
+  RETRY_CLOSE: '支付待关闭',
+  REFUND: '实收待退，请先核对',
+  PENDING: '退款处理中，请勿重复操作',
+  REVIEW: '金额或状态异常，需人工对账',
+  RESOLVED: '已对平'
+}
+const message = useMessage()
+const canHandle = checkPermi(['trade:order:update']) && checkPermi(['pay:order:query'])
+const canRefund = checkPermi(['trade:after-sale:refund']) && checkPermi(['pay:refund:query'])
+const busy = ref(false)
+const handle = async (row: ExceptionRow, operation: PaymentOperation) => {
+  if (busy.value) return
+  busy.value = true
+  try {
+    const action = {
+      claim: row.ownerId ? '接手处理人 #' + row.ownerId + ' 的资金核对' : '认领资金核对',
+      'retry-close': '再次请求关闭支付单（不会恢复交易）',
+      'refund-closed': '将实际收款 ¥' + fenToYuan(row.amountFen) + ' 全额原路退回。请确认未在渠道线下退款'
+    }[operation]
+    await message.confirm('已取消订单 ' + row.orderNo + '，确认' + action + '？')
+    await handleClosedPayment(operation, row)
+    message.success(operation === 'claim' ? '已认领' : '请求已提交，结果以支付记录为准')
+  } catch {
+    // 确认取消或接口已提示错误。重新查询，不把提交请求等同于渠道成功。
+  } finally {
+    busy.value = false
+    await load()
+  }
 }
 const canAfterSale = checkPermi(['trade:after-sale:query'])
 const canPay = checkPermi(['pay:order:query', 'pay:refund:query'])

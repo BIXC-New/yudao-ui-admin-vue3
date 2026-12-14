@@ -160,7 +160,10 @@
       </el-table-column>
       <el-table-column align="center" label="售后状态" width="100">
         <template #default="scope">
-          <dict-tag :type="DICT_TYPE.TRADE_AFTER_SALE_STATUS" :value="scope.row.status" />
+          <span v-if="scope.row.status === 40 && scope.row.refundState">
+            {{ AfterSaleApi.refundProgress[scope.row.refundState] || '退款待核对' }}
+          </span>
+          <dict-tag v-else :type="DICT_TYPE.TRADE_AFTER_SALE_STATUS" :value="scope.row.status" />
         </template>
       </el-table-column>
       <el-table-column align="center" label="售后方式">

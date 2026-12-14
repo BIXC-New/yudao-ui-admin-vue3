@@ -31,11 +31,14 @@ export interface TradeAfterSaleVO {
   auditUserId?: number | null // 审批人
   auditReason?: string // 审批备注
   refundPrice?: number | null // 退款金额，单位：分。
+  refundState?: string
+  refundErrorCode?: string
   payRefundId?: number | null // 支付退款编号
   refundTime?: Date // 退款时间
   logisticsId?: number | null // 退货物流公司编号
   logisticsNo?: string // 退货物流单号
   deliveryTime?: Date // 退货时间
+  qualifiedCount?: number | null // 本店仓库实收合格件数
   receiveTime?: Date // 收货时间
   receiveReason?: string // 收货备注
 }
@@ -102,8 +105,8 @@ export const disagree = async (data: any) => {
 }
 
 // 确认收货
-export const receive = async (id: any) => {
-  return await request.put({ url: `/trade/after-sale/receive?id=${id}` })
+export const receive = async (id: any, qualifiedCount = 0) => {
+  return await request.put({ url: `/trade/after-sale/receive?id=${id}&qualifiedCount=${qualifiedCount}` })
 }
 
 // 拒绝收货
@@ -114,4 +117,12 @@ export const refuse = async (id: any) => {
 // 确认退款
 export const refund = async (id: any) => {
   return await request.put({ url: `/trade/after-sale/refund?id=${id}` })
+}
+
+export const refundProgress: Record<string, string> = {
+  NOT_SENT: '待商家发起',
+  WAITING: '渠道处理中，请勿重复退款',
+  FAILURE: '渠道退款失败，请核实后重试',
+  SUCCESS: '渠道已退款，待同步售后',
+  REVIEW: '状态待核对，请勿重复退款'
 }

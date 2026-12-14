@@ -66,6 +66,9 @@
       <el-descriptions-item label="退款金额: ">
         {{ fenToYuan(formData.refundPrice!) }}
       </el-descriptions-item>
+      <el-descriptions-item v-if="formData.qualifiedCount != null" label="本仓实收合格: ">
+        {{ formData.qualifiedCount }} / {{ formData.count }} 件
+      </el-descriptions-item>
       <el-descriptions-item label="退款原因: ">{{ formData.applyReason }}</el-descriptions-item>
       <el-descriptions-item label="补充描述: ">
         {{ formData.applyDescription }}
@@ -86,6 +89,11 @@
     <el-descriptions :column="1" title="退款状态">
       <el-descriptions-item label="退款状态: ">
         <dict-tag :type="DICT_TYPE.TRADE_AFTER_SALE_STATUS" :value="formData.status!" />
+      </el-descriptions-item>
+      <el-descriptions-item v-if="formData.status === 40" label="退款进度: ">
+        {{ AfterSaleApi.refundProgress[formData.refundState || 'REVIEW'] || '退款待核对' }}
+        <span v-if="formData.refundErrorCode">（错误码：{{ formData.refundErrorCode }}）</span>
+        <el-button link type="primary" @click="getDetail">刷新</el-button>
       </el-descriptions-item>
       <el-descriptions-item label-class-name="no-colon">
         <el-button
@@ -119,11 +127,12 @@
           >拒绝收货</el-button
         >
         <el-button
-          v-if="formData.status === 40"
+          v-if="formData.status === 40 && ['NOT_SENT', 'FAILURE'].includes(formData.refundState || '')"
           v-hasPermi="['trade:after-sale:refund']"
+          :loading="submittingRefund"
           type="primary"
           @click="refund"
-          >确认退款</el-button
+          >{{ formData.refundState === 'FAILURE' ? '重试退款' : '确认退款' }}</el-button
         >
       </el-descriptions-item>
       <el-descriptions-item>
@@ -204,6 +213,7 @@
   <UpdateAuditReasonForm ref="updateAuditReasonFormRef" @success="getDetail" />
 </template>
 <script lang="ts" setup>
+import { ElMessageBox } from 'element-plus'
 import { parseId } from '@/utils/id'
 import PayOrderDetail from '@/views/pay/order/OrderDetail.vue'
 import { syncAfterSaleRefunded } from '@/api/mall/trade/order/exception'
@@ -281,9 +291,20 @@ const disagree = async () => {
 /** 确认收货 */
 const receive = async () => {
   try {
-    // 二次确认
-    await message.confirm('是否确认收货？')
-    await AfterSaleApi.receive(formData.value.id)
+    const { id, count } = formData.value
+    const maximum = count ?? 0
+    const { value } = await ElMessageBox.prompt(
+      '仅填写本店仓库实收合格件数，退款成功后计入可售库存。待验、残次或供应商收货不计入，未分级填 0。',
+      '验收退货',
+      {
+        inputValue: '0',
+        inputValidator: (input: string) =>
+          (/^(0|[1-9][0-9]*)$/.test(input) && Number(input) <= maximum) ||
+          `请输入 0 至 ${maximum} 之间的整数`,
+        confirmButtonText: '确认验收'
+      }
+    )
+    await AfterSaleApi.receive(id, Number(value))
     // 提示成功
     message.success(t('common.success'))
     await getDetail()
@@ -303,15 +324,22 @@ const refuse = async () => {
 }
 
 /** 确认退款 */
+const submittingRefund = ref(false)
 const refund = async () => {
+  const { id, refundPrice, refundState } = formData.value
+  if (!id || submittingRefund.value) return
+  submittingRefund.value = true
   try {
-    // 二次确认
-    await message.confirm('是否确认退款？')
-    await AfterSaleApi.refund(formData.value.id)
-    // 提示成功
-    message.success(t('common.success'))
+    const action = refundState === 'FAILURE' ? '按原退款单重试' : '发起退款'
+    await message.confirm('确认' + action + ' ¥' + fenToYuan(refundPrice ?? 0) + '？请勿重复操作。')
+    await AfterSaleApi.refund(id)
+    message.success('请求已提交，请核对退款进度')
+  } catch {
+    // 取消确认或接口已提示错误，刷新支付侧实际状态，不能将异常视为退款失败。
+  } finally {
+    submittingRefund.value = false
     await getDetail()
-  } catch {}
+  }
 }
 
 const { delView } = useTagsViewStore() // 视图操作

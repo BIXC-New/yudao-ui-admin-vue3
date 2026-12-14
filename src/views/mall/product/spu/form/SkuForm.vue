@@ -88,7 +88,7 @@ const ruleConfig: RuleConfig[] = [
   {
     name: 'stock',
     rule: (arg) => arg >= 0,
-    message: '商品库存必须大于等于 1 ！！！'
+    message: '商品库存不能为负数'
   },
   {
     name: 'price',

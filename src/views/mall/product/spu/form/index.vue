@@ -1,6 +1,6 @@
 <template>
   <ContentWrap v-loading="formLoading">
-    <el-card v-if="!isDetail" class="mb-16px" shadow="never">
+    <el-card v-if="!isDetail && !params.id" class="mb-16px" shadow="never">
       <template #header>
         <div class="flex items-center justify-between">
           <span class="font-bold">第三方商品引入（1688 / 网页爬虫）</span>
@@ -40,6 +40,20 @@
         </el-button>
       </div>
     </el-card>
+    <el-alert
+      v-if="!isDetail && (formData.sourceType === 1 || sourceSnapshot.length)"
+      class="mb-12px"
+      type="warning"
+      :closable="false"
+      :title="params.id ? '仅填写本店已验收的可售库存，核实各规格售价后再单独上架。' : '货源快照不计入本店库存。首次保存将以零库存下架，请随后编辑实收库存并单独上架。'"
+    >
+      <div v-if="sourceSnapshot.length">
+        采集时的上游库存（按原始规格顺序）：
+        <span v-for="(count, i) in sourceSnapshot" :key="i" class="mr-12px">
+          #{{ i + 1 }}：{{ count == null ? '未知，待核' : count }}
+        </span>
+      </div>
+    </el-alert>
     <div v-if="isDetail" v-hasPermi="['product:sku:stock-log:query']" class="mb-12px">
       <template v-for="sku in formData.skus" :key="sku.id">
         <el-button v-if="sku.id != null" link type="primary" @click="stockLogDrawer?.open(sku.id)">
@@ -154,6 +168,7 @@ import { isEmpty } from '@/utils/is'
 defineOptions({ name: 'ProductSpuAdd' })
 
 const stockLogDrawer = ref<InstanceType<typeof StockLogDrawer>>()
+const sourceSnapshot = ref<Array<number | null>>([])
 const originalStock = new Map<number, number>()
 
 const { t } = useI18n() // 国际化
@@ -234,8 +249,10 @@ const handleImportPreview = async () => {
       sourceUrl: importForm.sourceUrl.trim(),
       downloadImages: importForm.downloadImages
     })
+    sourceSnapshot.value = res.sourceStockSnapshot ?? [null]
     const convertedSkus = (res.skus || []).map((item) => ({
       ...item,
+      stock: 0,
       price: formatToFraction(item.price || 0),
       marketPrice: formatToFraction(item.marketPrice || 0),
       costPrice: formatToFraction(item.costPrice || 0),
@@ -350,7 +367,7 @@ const submitForm = async () => {
     const id = params.id as unknown as number
     if (!id) {
       await ProductSpuApi.createSpu(data)
-      message.success(t('common.createSuccess'))
+      message.success(data.sourceType === 1 ? '已下架保存，请编辑实收库存后单独上架' : t('common.createSuccess'))
     } else {
       await ProductSpuApi.updateSpu(data)
       message.success(t('common.updateSuccess'))

@@ -296,7 +296,7 @@
 <script lang="ts" setup>
 import { parseId } from '@/utils/id'
 
-import { TabsPaneContext } from 'element-plus'
+import { ElMessageBox, TabsPaneContext } from 'element-plus'
 import { createImageViewer } from '@/components/ImageViewer'
 import { dateFormatter } from '@/utils/formatTime'
 import { defaultProps, handleTree, treeToString } from '@/utils/tree'
@@ -435,9 +435,24 @@ const handleStatusChange = async (row: any) => {
   try {
     // 二次确认
     const text = row.status ? '上架' : '下架'
-    await message.confirm(`确认要${text}"${row.name}"吗？`)
-    // 发起修改
-    await ProductSpuApi.updateStatus({ id: row.id, status: row.status })
+    let confirmedLocalStock: number | undefined
+    if (row.status === ProductSpuStatusEnum.ENABLE.status &&
+        (row.sourceType === 1 || row.sourcePlatformId || row.sourceProductId || row.sourceUrl || row.sourcePlatformCode)) {
+      const { value } = await ElMessageBox.prompt(
+        '请逐规格核实“' + row.name + '”的实收、质检及售价，输入本店合格可售总件数。不得照抄供应商库存，数量不符请取消并编辑商品。',
+        '货源商品上架复核',
+        {
+          confirmButtonText: '确认并上架',
+          cancelButtonText: '取消',
+          inputValidator: (value: string) =>
+            (/^[1-9]\d*$/.test(value) && Number(value) === row.stock) || '请输入与本店库存一致的正整数'
+        }
+      )
+      confirmedLocalStock = Number(value)
+    } else {
+      await message.confirm(`确认要${text}"${row.name}"吗？`)
+    }
+    await ProductSpuApi.updateStatus({ id: row.id, status: row.status, confirmedLocalStock })
     message.success(text + '成功')
     // 刷新 tabs 数据
     await getTabsCount()

@@ -90,6 +90,7 @@ export interface SpuImportRespVO {
   sliderPicUrls?: string[]
   specType?: boolean
   skus?: Sku[]
+  sourceStockSnapshot?: Array<number | null>
   duplicateSpuId?: number
   duplicateSpuName?: string
   translations?: MallTranslations
@@ -116,7 +117,7 @@ export const updateSpu = (data: Spu) => {
 }
 
 // 更新商品 Spu status
-export const updateStatus = (data: { id: number; status: number }) => {
+export const updateStatus = (data: { id: number; status: number; confirmedLocalStock?: number }) => {
   return request.put({ url: '/product/spu/update-status', data })
 }
 
