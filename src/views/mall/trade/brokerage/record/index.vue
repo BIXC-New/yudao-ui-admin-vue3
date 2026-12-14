@@ -1,14 +1,13 @@
 <template>
   <doc-alert title="【交易】分销返佣" url="https://doc.iocoder.cn/mall/trade-brokerage/" />
 
-  <ContentWrap>
+  <ContentWrap class="mall-surface mall-search">
+    <h2 class="mall-page-title">分佣记录</h2>
     <!-- 搜索工作栏 -->
     <el-form
-      class="-mb-15px"
       :model="queryParams"
       ref="queryFormRef"
-      :inline="true"
-      label-width="68px"
+      label-position="top"
     >
       <el-form-item label="用户编号" prop="userId">
         <el-input
@@ -63,7 +62,7 @@
   </ContentWrap>
 
   <!-- 列表 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface">
     <el-table v-loading="loading" :data="list" :stripe="true" :show-overflow-tooltip="true">
       <el-table-column label="编号" align="center" prop="id" min-width="60" />
       <el-table-column label="用户编号" align="center" prop="userId" min-width="80" />
@@ -119,6 +118,7 @@
 </template>
 
 <script setup lang="ts">
+import '@/views/mall/components/mall-surface.css'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
 import * as BrokerageRecordApi from '@/api/mall/trade/brokerage/record'

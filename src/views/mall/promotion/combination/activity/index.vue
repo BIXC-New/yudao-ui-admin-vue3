@@ -1,14 +1,13 @@
 <template>
   <doc-alert title="【营销】拼团活动" url="https://doc.iocoder.cn/mall/promotion-combination/" />
 
-  <ContentWrap>
+  <ContentWrap class="mall-surface mall-search">
+    <h2 class="mall-page-title">拼团活动</h2>
     <!-- 搜索工作栏 -->
     <el-form
       ref="queryFormRef"
-      :inline="true"
+      label-position="top"
       :model="queryParams"
-      class="-mb-15px"
-      label-width="68px"
     >
       <el-form-item label="活动名称" prop="name">
         <el-input
@@ -57,7 +56,7 @@
   </ContentWrap>
 
   <!-- 列表 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface">
     <el-table v-loading="loading" :data="list" :show-overflow-tooltip="true" :stripe="true">
       <el-table-column label="活动编号" min-width="80" prop="id" />
       <el-table-column label="活动名称" min-width="140" prop="name" />
@@ -149,6 +148,7 @@
 </template>
 
 <script lang="ts" setup>
+import '@/views/mall/components/mall-surface.css'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter, formatDate } from '@/utils/formatTime'
 import * as CombinationActivityApi from '@/api/mall/promotion/combination/combinationActivity'

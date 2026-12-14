@@ -1,12 +1,11 @@
 <template>
   <!-- 搜索工作栏 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface mall-search">
+    <h2 class="mall-page-title">属性值</h2>
     <el-form
-      class="-mb-15px"
       :model="queryParams"
       ref="queryFormRef"
-      :inline="true"
-      label-width="68px"
+      label-position="top"
     >
       <el-form-item label="属性项" prop="propertyId">
         <el-select v-model="queryParams.propertyId" class="!w-240px" disabled>
@@ -43,7 +42,7 @@
   </ContentWrap>
 
   <!-- 列表 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface">
     <el-table v-loading="loading" :data="list">
       <el-table-column label="编号" align="center" min-width="60" prop="id" />
       <el-table-column label="属性值名称" align="center" min-width="150" prop="name" />
@@ -89,6 +88,7 @@
   <ValueForm ref="formRef" @success="getList" />
 </template>
 <script lang="ts" setup>
+import '@/views/mall/components/mall-surface.css'
 import { parseId } from '@/utils/id'
 
 import { dateFormatter } from '@/utils/formatTime'

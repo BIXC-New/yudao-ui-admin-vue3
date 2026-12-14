@@ -1,7 +1,7 @@
 <!-- 商品中心 - 第三方货源平台配置 -->
 <template>
   <ContentWrap
-    class="merchant-workspace"
+    class="merchant-workspace mall-surface"
     :body-style="{ padding: 'clamp(16px, 2vw, 24px)', overflow: 'hidden' }"
   >
     <header class="merchant-heading"
@@ -133,6 +133,7 @@
   <SourcePlatformForm ref="formRef" @success="getList" />
 </template>
 <script lang="ts" setup>
+import '@/views/mall/components/mall-surface.css'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
 import * as SourcePlatformApi from '@/api/mall/product/sourcePlatform'

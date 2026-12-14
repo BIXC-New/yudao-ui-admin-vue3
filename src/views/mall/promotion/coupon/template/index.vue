@@ -2,13 +2,12 @@
   <doc-alert title="【营销】优惠劵" url="https://doc.iocoder.cn/mall/promotion-coupon/" />
 
   <!-- 搜索工作栏 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface mall-search">
+    <h2 class="mall-page-title">优惠券模板</h2>
     <el-form
       ref="queryFormRef"
-      :inline="true"
+      label-position="top"
       :model="queryParams"
-      class="-mb-15px"
-      label-width="82px"
     >
       <el-form-item label="优惠券名称" prop="name">
         <el-input
@@ -83,7 +82,7 @@
   </ContentWrap>
 
   <!-- 列表 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface">
     <el-table v-loading="loading" :data="list">
       <el-table-column label="优惠券名称" min-width="140" prop="name" />
       <el-table-column label="类型" min-width="130" prop="productScope">
@@ -185,6 +184,7 @@
 </template>
 
 <script lang="ts" setup>
+import '@/views/mall/components/mall-surface.css'
 import * as CouponTemplateApi from '@/api/mall/promotion/coupon/couponTemplate'
 import { CommonStatusEnum } from '@/utils/constants'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'

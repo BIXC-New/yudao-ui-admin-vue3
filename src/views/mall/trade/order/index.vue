@@ -3,13 +3,12 @@
   <doc-alert title="【交易】购物车" url="https://doc.iocoder.cn/mall/trade-cart/" />
 
   <!-- 搜索 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface mall-search">
+    <h2 class="mall-page-title">交易订单</h2>
     <el-form
       ref="queryFormRef"
-      :inline="true"
+      label-position="top"
       :model="queryParams"
-      class="-mb-15px"
-      label-width="68px"
     >
       <el-form-item label="订单状态" prop="status">
         <el-select v-model="queryParams.status" class="!w-280px" clearable placeholder="全部">
@@ -165,10 +164,11 @@
   </ContentWrap>
 
   <!-- 列表 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface">
     <!-- 添加 row-key="id" 解决列数据中的 table#header 数据不刷新的问题  -->
     <el-table v-loading="loading" :data="list" row-key="id">
-      <OrderTableColumn :list="list" :pick-up-store-list="pickUpStoreList">
+      <!-- 子表八列共 1250px，窄屏使用外层表格同步滚动表头和订单行。 -->
+      <OrderTableColumn min-width="1274" :list="list" :pick-up-store-list="pickUpStoreList">
         <template #default="{ row }">
           <div class="flex items-center justify-center">
             <el-button
@@ -227,6 +227,7 @@
 </template>
 
 <script lang="ts" setup>
+import '@/views/mall/components/mall-surface.css'
 import type { FormInstance } from 'element-plus'
 import OrderDeliveryForm from '@/views/mall/trade/order/form/OrderDeliveryForm.vue'
 import OrderUpdateRemarkForm from '@/views/mall/trade/order/form/OrderUpdateRemarkForm.vue'

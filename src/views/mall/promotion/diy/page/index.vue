@@ -1,14 +1,13 @@
 <template>
   <doc-alert title="【营销】商城装修" url="https://doc.iocoder.cn/mall/diy/" />
 
-  <ContentWrap>
+  <ContentWrap class="mall-surface mall-search">
+    <h2 class="mall-page-title">装修页面</h2>
     <!-- 搜索工作栏 -->
     <el-form
-      class="-mb-15px"
       :model="queryParams"
       ref="queryFormRef"
-      :inline="true"
-      label-width="68px"
+      label-position="top"
     >
       <el-form-item label="页面名称" prop="name">
         <el-input
@@ -53,7 +52,7 @@
   </ContentWrap>
 
   <!-- 列表 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface">
     <el-table v-loading="loading" :data="list" :stripe="true" :show-overflow-tooltip="true">
       <el-table-column label="编号" align="center" prop="id" />
       <el-table-column label="预览图" align="center" prop="previewPicUrls">
@@ -122,6 +121,7 @@
 </template>
 
 <script setup lang="ts">
+import '@/views/mall/components/mall-surface.css'
 import DiyImportForm from '../components/DiyImportForm.vue'
 import { dateFormatter } from '@/utils/formatTime'
 import * as DiyPageApi from '@/api/mall/promotion/diy/page'

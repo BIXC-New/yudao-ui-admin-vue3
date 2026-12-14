@@ -2,13 +2,12 @@
   <doc-alert title="【营销】满减送" url="https://doc.iocoder.cn/mall/promotion-record/" />
 
   <!-- 搜索工作栏 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface mall-search">
+    <h2 class="mall-page-title">满减送活动</h2>
     <el-form
       ref="queryFormRef"
-      :inline="true"
+      label-position="top"
       :model="queryParams"
-      class="-mb-15px"
-      label-width="68px"
     >
       <el-form-item label="活动名称" prop="name">
         <el-input
@@ -57,7 +56,7 @@
   </ContentWrap>
 
   <!-- 列表 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface">
     <el-table v-loading="loading" :data="list" default-expand-all row-key="id">
       <el-table-column label="活动名称" prop="name" />
       <el-table-column label="活动范围" prop="productScope">
@@ -132,6 +131,7 @@
   <RewardForm ref="formRef" @success="getList" />
 </template>
 <script lang="ts" setup>
+import '@/views/mall/components/mall-surface.css'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
 import * as RewardActivityApi from '@/api/mall/promotion/reward/rewardActivity'

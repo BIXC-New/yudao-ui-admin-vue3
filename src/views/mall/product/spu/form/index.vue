@@ -1,5 +1,5 @@
 <template>
-  <ContentWrap v-loading="formLoading">
+  <ContentWrap class="mall-surface" v-loading="formLoading">
     <section v-if="!isDetail && !params.id" class="source-import">
       <h3>从第三方平台引入商品</h3>
       <p>选择货源平台，输入商品链接或 ID，采集结果将填入下方表单。</p>
@@ -147,6 +147,7 @@
   </ContentWrap>
 </template>
 <script lang="ts" setup>
+import '@/views/mall/components/mall-surface.css'
 import StockLogDrawer from '@/views/mall/product/lowStock/StockLogDrawer.vue'
 import { cloneDeep } from 'lodash-es'
 import { useTagsViewStore } from '@/store/modules/tagsView'

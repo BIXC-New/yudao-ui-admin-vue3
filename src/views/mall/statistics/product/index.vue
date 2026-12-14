@@ -2,11 +2,12 @@
   <doc-alert title="【统计】会员、商品、交易统计" url="https://doc.iocoder.cn/mall/statistics/" />
 
   <!-- 商品概览 -->
-  <ProductSummary />
+  <ProductSummary class="mall-surface mall-analysis" />
   <!-- 商品排行 -->
-  <ProductRank class="mt-16px" />
+  <ProductRank class="mt-16px mall-surface mall-analysis" />
 </template>
 <script lang="ts" setup>
+import '@/views/mall/components/mall-surface.css'
 import ProductSummary from './components/ProductSummary.vue'
 import ProductRank from './components/ProductRank.vue'
 

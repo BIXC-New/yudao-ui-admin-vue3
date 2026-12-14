@@ -1,0 +1,129 @@
+/* 商城页面主动选择此样式，避免影响其他业务的 ContentWrap 和弹窗。 */
+.mall-surface.el-card {
+  min-width: 0;
+  border-radius: 12px;
+  border-color: var(--el-border-color-lighter);
+}
+.mall-surface.el-card > .el-card__body {
+  padding: clamp(16px, 1.65vw, 24px) !important;
+}
+.mall-page-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 20px;
+  color: var(--el-text-color-primary);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.mall-page-title::before {
+  content: '';
+  width: 4px;
+  height: 16px;
+  background: var(--el-color-primary);
+  border-radius: 4px;
+}
+.mall-search > .el-card__body > .el-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 248px), 1fr));
+  gap: 16px 24px;
+  margin: 0;
+}
+.mall-search .el-form > .el-form-item {
+  display: block;
+  margin: 0;
+  min-width: 0;
+}
+.mall-search .el-form-item > .el-form-item__label {
+  width: auto !important;
+  display: block;
+  height: auto;
+  margin: 0 0 8px;
+  color: var(--el-text-color-regular);
+  line-height: 20px;
+  font-weight: 500;
+}
+.mall-search .el-form-item > .el-form-item__content {
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mall-search .el-form-item__content > :is(.el-input,.el-select,.el-cascader,.el-date-editor,.el-input-number) {
+  width: 100% !important;
+  max-width: 100%;
+  min-width: 0;
+  flex: 1 1 144px;
+}
+.mall-search .el-form-item__content > :is(.el-input,.el-select,.el-cascader) :is(.el-input__wrapper,.el-select__wrapper),
+.mall-search .el-form-item__content > .el-range-editor {
+  min-height: 36px;
+}
+.mall-search .el-form > .el-form-item:has(.el-button):not(:has(.el-form-item__label)) {
+  grid-column: 1 / -1;
+}
+.mall-search .el-form-item__content > .el-button {
+  margin: 0;
+  min-width: 80px;
+  min-height: 36px;
+}
+.mall-search .el-form-item__content > .el-button--default:first-child {
+  color: var(--el-color-primary);
+  border-color: var(--el-color-primary-light-5);
+  background: var(--el-color-primary-light-9);
+}
+.mall-surface .el-table {
+  --el-table-header-bg-color: var(--el-fill-color-light);
+  --el-table-header-text-color: var(--el-text-color-regular);
+  --el-table-border-color: var(--el-border-color-lighter);
+  --el-table-row-hover-bg-color: var(--el-color-primary-light-9);
+  font-variant-numeric: tabular-nums;
+}
+.mall-surface .el-table .el-table__cell {
+  padding-block: 12px;
+}
+.mall-surface .el-table .cell {
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.mall-surface .el-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: 8px;
+  height: auto;
+}
+.mall-surface .el-descriptions__content {
+  overflow-wrap: anywhere;
+}
+.mall-analysis .el-card__header .flex {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  min-width: 0;
+}
+.mall-analysis .el-card__header .el-date-editor {
+  max-width: 100%;
+  min-width: 0;
+}
+.mall-analysis .el-card__header {
+  border-color: var(--el-border-color-lighter);
+}
+@media (max-width: 640px) {
+  .mall-surface .el-descriptions__body .el-descriptions__cell {
+    display: block;
+    width: 100%;
+    padding-bottom: 12px;
+  }
+  .mall-analysis .el-card__header .el-radio-button__inner {
+    padding-inline: 10px;
+  }
+  .mall-surface .el-pagination {
+    float: none;
+    justify-content: center;
+    font-size: 13px;
+  }
+  .mall-surface .el-pagination :is(.btn-next,.btn-prev,.el-pager li) {
+    min-width: 26px;
+    margin-inline: 1px;
+  }
+}

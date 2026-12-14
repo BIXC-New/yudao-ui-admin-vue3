@@ -1,14 +1,13 @@
 <template>
   <doc-alert title="【营销】内容管理" url="https://doc.iocoder.cn/mall/promotion-content/" />
 
-  <ContentWrap>
+  <ContentWrap class="mall-surface mall-search">
+    <h2 class="mall-page-title">营销文章</h2>
     <!-- 搜索工作栏 -->
     <el-form
       ref="queryFormRef"
-      :inline="true"
+      label-position="top"
       :model="queryParams"
-      class="-mb-15px"
-      label-width="80px"
     >
       <el-form-item label="文章分类" prop="categoryId">
         <el-select
@@ -78,7 +77,7 @@
   </ContentWrap>
 
   <!-- 列表 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface">
     <el-table v-loading="loading" :data="list" :show-overflow-tooltip="true" :stripe="true">
       <el-table-column align="center" label="ID" min-width="180" prop="id" />
       <el-table-column align="center" label="封面" min-width="80" prop="picUrl">
@@ -143,6 +142,7 @@
 </template>
 
 <script lang="ts" setup>
+import '@/views/mall/components/mall-surface.css'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
 import * as ArticleApi from '@/api/mall/promotion/article'

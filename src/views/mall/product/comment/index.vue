@@ -1,14 +1,13 @@
 <template>
   <doc-alert title="【商品】商品评价" url="https://doc.iocoder.cn/mall/product-comment/" />
 
-  <ContentWrap>
+  <ContentWrap class="mall-surface mall-search">
+    <h2 class="mall-page-title">商品评价</h2>
     <!-- 搜索工作栏 -->
     <el-form
-      class="-mb-15px"
       :model="queryParams"
       ref="queryFormRef"
-      :inline="true"
-      label-width="68px"
+      label-position="top"
     >
       <el-form-item label="回复状态" prop="replyStatus">
         <el-select v-model="queryParams.replyStatus" class="!w-240px">
@@ -74,7 +73,7 @@
   </ContentWrap>
 
   <!-- 列表 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface">
     <el-table v-loading="loading" :data="list" :stripe="true" :show-overflow-tooltip="false">
       <el-table-column label="评论编号" align="center" prop="id" min-width="80" />
       <el-table-column label="商品信息" align="center" min-width="400">
@@ -171,6 +170,7 @@
 </template>
 
 <script setup lang="ts">
+import '@/views/mall/components/mall-surface.css'
 import { dateFormatter } from '@/utils/formatTime'
 import * as CommentApi from '@/api/mall/product/comment'
 import CommentForm from './CommentForm.vue'

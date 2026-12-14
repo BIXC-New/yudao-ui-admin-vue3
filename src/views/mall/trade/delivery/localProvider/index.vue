@@ -1,5 +1,6 @@
 <template>
-  <ContentWrap>
+  <ContentWrap class="mall-surface mall-search">
+    <h2 class="mall-page-title">同城配送服务商</h2>
     <el-button
       v-hasPermi="['trade:delivery:local-provider:update']"
       type="primary"
@@ -11,7 +12,7 @@
     <el-button @click="getList"><Icon icon="ep:refresh" class="mr-5px" /> 刷新</el-button>
   </ContentWrap>
 
-  <ContentWrap>
+  <ContentWrap class="mall-surface">
     <el-table v-loading="loading" :data="rows" row-key="id" empty-text="暂无跑腿服务商配置">
       <el-table-column label="服务商名称" prop="name" min-width="180" />
       <el-table-column label="服务商编码" prop="provider" min-width="170" />
@@ -45,6 +46,7 @@
 </template>
 
 <script setup lang="ts">
+import '@/views/mall/components/mall-surface.css'
 import * as LocalProviderApi from '@/api/mall/trade/delivery/localProvider'
 import LocalDeliveryProviderForm from './LocalDeliveryProviderForm.vue'
 

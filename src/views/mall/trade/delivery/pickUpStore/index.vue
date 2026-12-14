@@ -2,8 +2,9 @@
   <doc-alert title="【交易】快递发货" url="https://doc.iocoder.cn/mall/trade-delivery-express/" />
 
   <!-- 搜索工作栏 -->
-  <ContentWrap>
-    <el-form ref="queryFormRef" :inline="true" :model="queryParams" class="-mb-15px">
+  <ContentWrap class="mall-surface mall-search">
+    <h2 class="mall-page-title">自提门店</h2>
+    <el-form ref="queryFormRef" label-position="top" :model="queryParams" >
       <el-form-item label="门店手机" prop="phone">
         <el-input
           v-model="queryParams.phone"
@@ -65,7 +66,7 @@
   </ContentWrap>
 
   <!-- 列表 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface">
     <el-table v-loading="loading" :data="list">
       <el-table-column label="编号" min-width="80" prop="id" />
       <el-table-column label="门店 logo" min-width="100" prop="logo">
@@ -130,6 +131,7 @@
   <DeliveryPickUpStoreBindForm ref="formBindRef" />
 </template>
 <script lang="ts" name="DeliveryPickUpStore" setup>
+import '@/views/mall/components/mall-surface.css'
 import * as DeliveryPickUpStoreApi from '@/api/mall/trade/delivery/pickUpStore'
 import DeliveryPickUpStoreForm from './PickUpStoreForm.vue'
 import DeliveryPickUpStoreBindForm from './DeliveryPickUpStoreBindForm.vue'

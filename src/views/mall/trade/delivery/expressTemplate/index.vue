@@ -2,13 +2,12 @@
   <doc-alert title="【交易】快递发货" url="https://doc.iocoder.cn/mall/trade-delivery-express/" />
 
   <!-- 搜索工作栏 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface mall-search">
+    <h2 class="mall-page-title">运费模板</h2>
     <el-form
-      class="-mb-15px"
       :model="queryParams"
       ref="queryFormRef"
-      :inline="true"
-      label-width="100px"
+      label-position="top"
     >
       <el-form-item label="模板名称" prop="name">
         <el-input
@@ -51,7 +50,7 @@
   </ContentWrap>
 
   <!-- 列表 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface">
     <el-table v-loading="loading" :data="list">
       <el-table-column label="编号" min-width="60" prop="id" />
       <el-table-column label="模板名称" min-width="100" prop="name" />
@@ -95,6 +94,7 @@
   <ExpressTemplateForm ref="formRef" @success="getList" />
 </template>
 <script lang="ts" setup>
+import '@/views/mall/components/mall-surface.css'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
 import * as DeliveryExpressTemplateApi from '@/api/mall/trade/delivery/expressTemplate'

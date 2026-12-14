@@ -2,13 +2,12 @@
   <doc-alert title="【商品】商品属性" url="https://doc.iocoder.cn/mall/product-property/" />
 
   <!-- 搜索工作栏 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface mall-search">
+    <h2 class="mall-page-title">商品属性</h2>
     <el-form
       ref="queryFormRef"
-      :inline="true"
+      label-position="top"
       :model="queryParams"
-      class="-mb-15px"
-      label-width="68px"
     >
       <el-form-item label="名称" prop="name">
         <el-input
@@ -53,7 +52,7 @@
   </ContentWrap>
 
   <!-- 列表 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface">
     <el-table v-loading="loading" :data="list">
       <el-table-column align="center" label="编号" min-width="60" prop="id" />
       <el-table-column align="center" label="属性名称" prop="name" min-width="150" />
@@ -100,6 +99,7 @@
   <PropertyForm ref="formRef" @success="getList" />
 </template>
 <script lang="ts" setup>
+import '@/views/mall/components/mall-surface.css'
 import { dateFormatter } from '@/utils/formatTime'
 import * as PropertyApi from '@/api/mall/product/property'
 import PropertyForm from './PropertyForm.vue'

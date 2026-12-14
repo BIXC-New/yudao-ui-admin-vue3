@@ -61,7 +61,7 @@
     </el-row>
     <el-row :gutter="16">
       <el-col :md="18" :sm="24">
-        <el-card shadow="never">
+        <el-card class="mall-surface mall-analysis" shadow="never">
           <template #header>
             <CardTitle title="会员地域分布" />
           </template>
@@ -115,7 +115,7 @@
         </el-card>
       </el-col>
       <el-col :md="6" :sm="24">
-        <el-card v-loading="loading" shadow="never">
+        <el-card class="mall-surface mall-analysis" v-loading="loading" shadow="never">
           <template #header>
             <CardTitle title="会员性别比例" />
           </template>
@@ -126,6 +126,7 @@
   </div>
 </template>
 <script lang="ts" setup>
+import '@/views/mall/components/mall-surface.css'
 import * as MemberStatisticsApi from '@/api/mall/statistics/member'
 import {
   MemberAreaStatisticsRespVO,

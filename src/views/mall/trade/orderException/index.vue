@@ -1,6 +1,6 @@
 <template>
   <ContentWrap
-    class="merchant-workspace"
+    class="merchant-workspace mall-surface"
     :body-style="{ padding: 'clamp(16px, 2vw, 24px)', overflow: 'hidden' }"
   >
     <header class="merchant-heading"
@@ -124,6 +124,7 @@
 </template>
 
 <script setup lang="ts">
+import '@/views/mall/components/mall-surface.css'
 import {
   handleClosedPayment,
   type PaymentOperation,

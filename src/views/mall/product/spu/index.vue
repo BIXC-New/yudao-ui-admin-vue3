@@ -4,7 +4,7 @@
 
   <!-- 搜索工作栏 -->
   <ContentWrap
-    class="merchant-workspace"
+    class="merchant-workspace mall-surface"
     :body-style="{ padding: 'clamp(16px, 2vw, 24px)', overflow: 'hidden' }"
   >
     <header class="merchant-heading"
@@ -293,6 +293,7 @@
   </ContentWrap>
 </template>
 <script lang="ts" setup>
+import '@/views/mall/components/mall-surface.css'
 import { parseId } from '@/utils/id'
 
 import { ElMessageBox, TabsPaneContext } from 'element-plus'

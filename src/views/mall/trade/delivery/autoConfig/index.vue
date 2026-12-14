@@ -1,5 +1,6 @@
 <template>
-  <ContentWrap>
+  <ContentWrap class="mall-surface mall-search">
+    <h2 class="mall-page-title">自动寄件配置</h2>
     <el-button
       v-hasPermi="['trade:delivery:auto-config:update']"
       type="primary"
@@ -11,7 +12,7 @@
     <el-button @click="getList"><Icon icon="ep:refresh" class="mr-5px" /> 刷新</el-button>
   </ContentWrap>
 
-  <ContentWrap>
+  <ContentWrap class="mall-surface">
     <el-table v-loading="loading" :data="rows" row-key="id" empty-text="暂无寄件配置">
       <el-table-column label="寄件平台" min-width="140">
         <template #default="{ row }">
@@ -61,6 +62,7 @@
 </template>
 
 <script lang="ts" setup>
+import '@/views/mall/components/mall-surface.css'
 import * as AutoDeliveryApi from '@/api/mall/trade/delivery/auto'
 import AutoDeliveryConfigForm from './AutoDeliveryConfigForm.vue'
 

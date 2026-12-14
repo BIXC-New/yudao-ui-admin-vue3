@@ -1,7 +1,7 @@
 <template>
   <doc-alert title="商城手册（功能开启）" url="https://doc.iocoder.cn/mall/build/" />
 
-  <div class="flex flex-col">
+  <div class="flex flex-col mall-analysis mall-surface">
     <!-- 数据对照 -->
     <el-row :gutter="16" class="row">
       <el-col :md="6" :sm="12" :xs="24" :loading="loading">
@@ -66,6 +66,7 @@
   </div>
 </template>
 <script lang="ts" setup>
+import '@/views/mall/components/mall-surface.css'
 import * as TradeStatisticsApi from '@/api/mall/statistics/trade'
 import * as MemberStatisticsApi from '@/api/mall/statistics/member'
 import { DataComparisonRespVO } from '@/api/mall/statistics/common'

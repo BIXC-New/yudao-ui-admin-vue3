@@ -1,5 +1,5 @@
 <template>
-  <ContentWrap>
+  <ContentWrap class="mall-surface">
     <!-- 订单信息 -->
     <el-descriptions title="订单信息">
       <el-descriptions-item label="订单号: ">{{ formData.no }}</el-descriptions-item>
@@ -308,6 +308,7 @@
   <OrderUpdatePriceForm ref="updatePriceFormRef" @success="getDetail" />
 </template>
 <script lang="ts" setup>
+import '@/views/mall/components/mall-surface.css'
 import { parseId } from '@/utils/id'
 import PayOrderDetail from '@/views/pay/order/OrderDetail.vue'
 import PayRefundDetail from '@/views/pay/refund/RefundDetail.vue'

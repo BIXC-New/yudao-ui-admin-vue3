@@ -62,7 +62,7 @@
         />
       </el-col>
     </el-row>
-    <el-card shadow="never">
+    <el-card class="mall-surface mall-analysis" shadow="never">
       <template #header>
         <!-- 标题 -->
         <div class="flex flex-row items-center justify-between">
@@ -217,6 +217,7 @@
   </div>
 </template>
 <script lang="ts" setup>
+import '@/views/mall/components/mall-surface.css'
 import OperationReport from './components/OperationReport.vue'
 import { useUserStore } from '@/store/modules/user'
 import { checkPermi } from '@/utils/permission'

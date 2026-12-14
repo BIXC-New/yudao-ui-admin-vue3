@@ -3,13 +3,12 @@
   <doc-alert title="【交易】购物车" url="https://doc.iocoder.cn/mall/trade-cart/" />
 
   <!-- 搜索 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface mall-search">
+    <h2 class="mall-page-title">自提订单</h2>
     <el-form
       ref="queryFormRef"
-      :inline="true"
+      label-position="top"
       :model="queryParams"
-      class="-mb-15px"
-      label-width="68px"
     >
       <el-form-item label="创建时间" prop="createTime">
         <el-date-picker
@@ -137,7 +136,7 @@
   </el-row>
 
   <!-- 列表 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface">
     <el-table v-loading="loading" :data="list">
       <el-table-column label="订单号" align="center" prop="no" min-width="180" />
       <el-table-column label="用户信息" align="center" prop="user.nickname" min-width="80" />
@@ -215,6 +214,7 @@
 </template>
 
 <script lang="ts" setup>
+import '@/views/mall/components/mall-surface.css'
 import type { FormInstance } from 'element-plus'
 import * as TradeOrderApi from '@/api/mall/trade/order'
 import * as PickUpStoreApi from '@/api/mall/trade/delivery/pickUpStore'

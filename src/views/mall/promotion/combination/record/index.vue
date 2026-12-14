@@ -69,13 +69,12 @@
   </el-row>
 
   <!-- 搜索工作栏 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface mall-search">
+    <h2 class="mall-page-title">拼团记录</h2>
     <el-form
       ref="queryFormRef"
-      :inline="true"
+      label-position="top"
       :model="queryParams"
-      class="-mb-15px"
-      label-width="68px"
     >
       <el-form-item label="创建时间" prop="createTime">
         <el-date-picker
@@ -114,7 +113,7 @@
   </ContentWrap>
 
   <!-- 分页列表数据展示 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface">
     <el-table v-loading="loading" :data="pageList">
       <el-table-column align="center" label="编号" prop="id" min-width="50" />
       <el-table-column align="center" label="头像" prop="avatar" min-width="80">
@@ -201,6 +200,7 @@
   <CombinationRecordListDialog ref="combinationRecordListRef" />
 </template>
 <script lang="ts" setup>
+import '@/views/mall/components/mall-surface.css'
 import CombinationRecordListDialog from './CombinationRecordListDialog.vue'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter, defaultShortcuts } from '@/utils/formatTime'

@@ -2,13 +2,12 @@
   <doc-alert title="【营销】优惠劵" url="https://doc.iocoder.cn/mall/promotion-coupon/" />
 
   <!-- 搜索工作栏 -->
-  <ContentWrap>
+  <ContentWrap class="mall-surface mall-search">
+    <h2 class="mall-page-title">优惠券管理</h2>
     <el-form
       ref="queryFormRef"
-      :inline="true"
+      label-position="top"
       :model="queryParams"
-      class="-mb-15px"
-      label-width="68px"
     >
       <el-form-item label="会员昵称" prop="nickname">
         <el-input
@@ -37,7 +36,7 @@
     </el-form>
   </ContentWrap>
 
-  <ContentWrap>
+  <ContentWrap class="mall-surface">
     <!-- Tab 选项：真正的内容在 Lab -->
     <el-tabs v-model="activeTab" type="card" @tab-change="onTabChange">
       <el-tab-pane
@@ -111,6 +110,7 @@
 </template>
 
 <script setup lang="ts" name="PromotionCoupon">
+import '@/views/mall/components/mall-surface.css'
 import { deleteCoupon, getCouponPage } from '@/api/mall/promotion/coupon/coupon'
 import type { CouponVO } from '@/api/mall/promotion/coupon/coupon'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'

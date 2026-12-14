@@ -2,8 +2,9 @@
   <doc-alert title="【交易】售后退款" url="https://doc.iocoder.cn/mall/trade-aftersale/" />
 
   <!-- 搜索 -->
-  <ContentWrap>
-    <el-form ref="queryFormRef" :inline="true" :model="queryParams" label-width="68px">
+  <ContentWrap class="mall-surface mall-search">
+    <h2 class="mall-page-title">售后管理</h2>
+    <el-form ref="queryFormRef" label-position="top" :model="queryParams">
       <el-form-item label="商品名称" prop="spuName">
         <el-input
           v-model="queryParams.spuName"
@@ -113,7 +114,7 @@
     </el-form>
   </ContentWrap>
 
-  <ContentWrap>
+  <ContentWrap class="mall-surface">
     <el-tabs v-model="queryParams.status" @tab-click="tabClick">
       <el-tab-pane
         v-for="item in statusTabs"
@@ -187,6 +188,7 @@
   </ContentWrap>
 </template>
 <script lang="ts" setup>
+import '@/views/mall/components/mall-surface.css'
 import * as AfterSaleApi from '@/api/mall/trade/afterSale/index'
 import { DICT_TYPE, getDictOptions } from '@/utils/dict'
 import { formatDate } from '@/utils/formatTime'
