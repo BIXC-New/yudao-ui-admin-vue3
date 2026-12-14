@@ -18,6 +18,7 @@
           :label="item.name"
         />
       </el-select>
+      <DiyTextEditor v-if="locale !== 'zh-CN'" :record="formData" :locale="locale" @apply="property = $event" />
       <AppTranslationInput
         :locale="locale"
         v-if="locale !== 'zh-CN'"
@@ -42,6 +43,7 @@ import {
 import { useTagsViewStore } from '@/store/modules/tagsView'
 import { PAGE_LIBS } from '@/components/DiyEditor/util'
 import { mallLanguages, languageName } from '@/api/mall/translations'
+import DiyTextEditor from '../DiyTextEditor.vue'
 import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import { getTenantId } from '@/utils/auth'
 

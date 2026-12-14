@@ -1,3 +1,4 @@
+import { diyTexts, renderDiyTexts } from './text'
 import type { MallTranslations } from '@/api/mall/translations'
 
 export type { MallLanguage as DiyLocale } from '@/api/mall/translations'
@@ -16,7 +17,10 @@ export interface DiyPropertyUpdate {
 }
 
 export const getDiyProperty = (record: DiyProperty, locale: DiyLocale) => {
-  return (locale !== 'zh-CN' ? record.translations?.[locale]?.property : record.property) ?? ''
+  if (locale === 'zh-CN') return record.property ?? ''
+  const saved = record.translations?.[locale]?.property
+  if (!record.property || !saved) return record.property || saved || ''
+  return renderDiyTexts(diyTexts(record.property, saved), true)
 }
 
 export const setDiyProperty = (record: DiyProperty, locale: DiyLocale, property: string) => {

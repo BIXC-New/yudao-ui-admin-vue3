@@ -11,7 +11,7 @@
       <!-- 中心操作区 -->
       <div class="header-center flex flex-1 items-center justify-center">
         <span>{{ title }}</span>
-        <el-tooltip v-if="contentLocale !== 'zh-CN'" content="请为当前语言配置文字和图片。">
+        <el-tooltip v-if="contentLocale !== 'zh-CN'" content="点击编辑译文修改文字，布局和图片请在中文装修中修改。">
           <Icon class="ml-6px" icon="ep:info-filled" />
         </el-tooltip>
       </div>
@@ -36,7 +36,7 @@
     </el-header>
 
     <!-- 中心区域 -->
-    <el-container class="editor-container">
+    <el-container class="editor-container" :inert="contentLocale !== 'zh-CN'">
       <!-- 左侧：组件库（ComponentLibrary） -->
       <ComponentLibrary v-if="libs && libs.length > 0" ref="componentLibrary" :list="libs" />
       <!-- 中心：设计区域（ComponentContainer） -->
@@ -343,6 +343,7 @@ const handleSave = () => {
 }
 // 监听配置修改
 const pageConfigChange = () => {
+  if (props.contentLocale !== 'zh-CN') return
   const pageConfig = {
     page: pageConfigComponent.value.property,
     navigationBar: navigationBarComponent.value.property,

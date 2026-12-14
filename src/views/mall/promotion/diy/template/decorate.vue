@@ -30,6 +30,7 @@
           :label="item.name"
         />
       </el-select>
+      <DiyTextEditor v-if="locale !== 'zh-CN'" :record="currentFormData" :locale="locale" @apply="property = $event" />
       <AppTranslationInput
         :locale="locale"
         v-if="locale !== 'zh-CN' && selectedTemplateItem !== 0"
@@ -57,6 +58,7 @@ import { useTagsViewStore } from '@/store/modules/tagsView'
 import { PAGE_LIBS } from '@/components/DiyEditor/util'
 import { getTenantId } from '@/utils/auth'
 import { mallLanguages, languageName } from '@/api/mall/translations'
+import DiyTextEditor from '../DiyTextEditor.vue'
 import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import type { MallTranslations } from '@/api/mall/translations'
 
@@ -104,7 +106,7 @@ const pageTranslations = computed({
 const property = computed({
   get: () => (currentFormData.value ? getDiyProperty(currentFormData.value, locale.value) : ''),
   set: (value: string) => {
-    if (!currentFormData.value || value === property.value) return
+    if (!currentFormData.value || (locale.value === 'zh-CN' && value === property.value)) return
     setDiyProperty(currentFormData.value, locale.value, value)
     modifiedItems[locale.value].add(selectedTemplateItem.value)
   }
