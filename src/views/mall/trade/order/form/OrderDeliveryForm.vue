@@ -1,99 +1,118 @@
 <template>
-  <Dialog v-model="dialogVisible" title="订单发货" width="25%">
-    <el-form ref="formRef" v-loading="formLoading" :model="formData" label-width="80px">
-      <el-form-item label="发货方式">
-        <el-radio-group v-model="expressType">
-          <el-radio border value="express">快递物流</el-radio>
-          <el-radio border value="none">无需发货</el-radio>
-        </el-radio-group>
+  <Dialog v-model="dialogVisible" :title="correction ? '修改物流' : '人工发货'" width="520px">
+    <el-alert
+      v-if="!correction && hasPendingAfterSale"
+      title="有发货前售后正在处理，处理后才能发货。"
+      type="warning"
+      :closable="false"
+      show-icon
+      class="mb-12px"
+    />
+    <div v-if="!correction && shippableItems.length" class="mb-12px">
+      <p class="mb-4px">本次发货：</p>
+      <ul class="m-0 pl-20px">
+        <li v-for="item in shippableItems" :key="item.id">{{ item.spuName }} × {{ item.count }}</li>
+      </ul>
+      <p v-if="excludedCount > 0" class="text-warning">
+        {{ excludedCount }} 项已退款，不随包裹发货。
+      </p>
+    </div>
+    <el-form ref="formRef" v-loading="formLoading" :model="formData" :rules="formRules" label-width="82px">
+      <el-form-item label="物流公司" prop="logisticsId">
+        <el-select v-model="formData.logisticsId" placeholder="请选择" class="w-full">
+          <el-option v-for="item in deliveryExpressList" :key="item.id" :label="item.name" :value="item.id!" />
+        </el-select>
       </el-form-item>
-      <template v-if="expressType === 'express'">
-        <el-form-item label="物流公司">
-          <el-select v-model="formData.logisticsId" placeholder="请选择" style="width: 100%">
-            <el-option
-              v-for="item in deliveryExpressList"
-              :key="item.id"
-              :label="item.name"
-              :value="item.id!"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="物流单号">
-          <el-input v-model="formData.logisticsNo" />
-        </el-form-item>
-      </template>
+      <el-form-item label="物流单号" prop="logisticsNo">
+        <el-input v-model.trim="formData.logisticsNo" maxlength="64" />
+      </el-form-item>
+      <el-form-item v-if="correction" label="修改原因" prop="reason">
+        <el-input v-model.trim="formData.reason" type="textarea" maxlength="100" show-word-limit />
+      </el-form-item>
     </el-form>
     <template #footer>
-      <el-button :disabled="formLoading" type="primary" @click="submitForm">确 定</el-button>
-      <el-button @click="dialogVisible = false">取 消</el-button>
+      <el-button type="primary" :loading="formLoading" :disabled="!canSubmit" @click="submitForm">
+        {{ correction ? '保存修改' : '确认发货' }}
+      </el-button>
+      <el-button @click="dialogVisible = false">取消</el-button>
     </template>
   </Dialog>
 </template>
+
 <script lang="ts" setup>
+import type { FormInstance, FormRules } from 'element-plus'
 import * as DeliveryExpressApi from '@/api/mall/trade/delivery/express'
 import * as TradeOrderApi from '@/api/mall/trade/order'
-import { copyValueToTarget } from '@/utils'
 
 defineOptions({ name: 'OrderDeliveryForm' })
-
-const { t } = useI18n() // 国际化
-const message = useMessage() // 消息弹窗
-
-const dialogVisible = ref(false) // 弹窗的是否展示
-const formLoading = ref(false) // 表单的加载中：1）修改时的数据加载；2）提交的按钮禁用
-const expressType = ref('express') // 如果值是 express，则是快递；none 则是无；未来做同城配送；
-const formData = ref<TradeOrderApi.DeliveryVO>({
-  id: undefined, // 订单编号
-  logisticsId: null, // 物流公司编号
-  logisticsNo: '' // 物流编号
+const message = useMessage()
+const dialogVisible = ref(false)
+const formLoading = ref(false)
+const formRef = ref<FormInstance>()
+const correction = ref(false)
+const items = ref<TradeOrderApi.OrderItemRespVO[]>([])
+const deliveryExpressList = ref<DeliveryExpressApi.DeliveryExpressVO[]>([])
+const formData = ref<TradeOrderApi.UpdateLogisticsVO>({
+  id: undefined,
+  logisticsId: null,
+  logisticsNo: '',
+  reason: ''
 })
-const formRef = ref() // 表单 Ref
 
-/** 打开弹窗 */
-const open = async (row: TradeOrderApi.OrderVO) => {
-  resetForm()
-  // 设置数据
-  copyValueToTarget(formData.value, row)
-  if (row.logisticsId === 0) {
-    expressType.value = 'none'
+const hasPendingAfterSale = computed(() => items.value.some((item) => item.afterSaleStatus === 10))
+const shippableItems = computed(() => items.value.filter((item) => item.afterSaleStatus === 0))
+const excludedCount = computed(() => items.value.filter((item) => item.afterSaleStatus === 20).length)
+const canSubmit = computed(() =>
+  correction.value || (!hasPendingAfterSale.value && shippableItems.value.length > 0)
+)
+
+const formRules: FormRules = {
+  logisticsId: [{ required: true, message: '请选择物流公司', trigger: 'change' }],
+  logisticsNo: [
+    { required: true, message: '请输入物流单号', trigger: 'blur' },
+    { pattern: /^\S{1,64}$/, message: '物流单号不得含空格，且不能超过 64 位', trigger: 'blur' }
+  ],
+  reason: [{ required: true, message: '请输入修改原因', trigger: 'blur' }]
+}
+
+const open = async (row: TradeOrderApi.OrderVO, edit = false) => {
+  correction.value = edit
+  items.value = row.items ?? []
+  formData.value = {
+    id: row.id ?? undefined,
+    logisticsId: edit && row.logisticsId ? row.logisticsId : null,
+    logisticsNo: edit ? (row.logisticsNo ?? '') : '',
+    reason: ''
   }
   dialogVisible.value = true
-}
-defineExpose({ open }) // 提供 open 方法，用于打开弹窗
-
-/** 提交表单 */
-const emit = defineEmits(['success']) // 定义 success 事件，用于操作成功后的回调
-const submitForm = async () => {
-  // 提交请求
+  await nextTick()
+  formRef.value?.clearValidate()
   formLoading.value = true
   try {
-    const data = unref(formData)
-    if (expressType.value === 'none') {
-      // 无需发货的情况
-      data.logisticsId = 0
-      data.logisticsNo = ''
-    }
-    await TradeOrderApi.deliveryOrder(data)
-    message.success(t('common.updateSuccess'))
-    dialogVisible.value = false
-    // 发送操作成功的事件
-    emit('success', true)
+    deliveryExpressList.value = await DeliveryExpressApi.getSimpleDeliveryExpressList()
   } finally {
     formLoading.value = false
   }
 }
+defineExpose({ open })
 
-/** 重置表单 */
-const resetForm = () => {
-  formData.value = {
-    id: undefined, // 订单编号
-    logisticsId: null, // 物流公司编号
-    logisticsNo: '' // 物流编号
+const emit = defineEmits<{ (event: 'success'): void }>()
+const submitForm = async () => {
+  if (!formRef.value || !canSubmit.value || formLoading.value) return
+  formLoading.value = true
+  try {
+    if (!(await formRef.value.validate().catch(() => false))) return
+    const { id, logisticsId, logisticsNo, reason } = formData.value
+    if (correction.value) {
+      await TradeOrderApi.updateOrderLogistics({ id, logisticsId, logisticsNo, reason })
+    } else {
+      await TradeOrderApi.deliveryOrder({ id, logisticsId, logisticsNo })
+    }
+    message.success(correction.value ? '物流已更新' : '订单已发货')
+    dialogVisible.value = false
+    emit('success')
+  } finally {
+    formLoading.value = false
   }
-  formRef.value?.resetFields()
 }
-const deliveryExpressList = ref<DeliveryExpressApi.DeliveryExpressVO[]>([])
-onMounted(async () => {
-  deliveryExpressList.value = await DeliveryExpressApi.getSimpleDeliveryExpressList()
-})
 </script>

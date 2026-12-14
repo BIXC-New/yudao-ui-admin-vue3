@@ -79,6 +79,7 @@ export interface OrderLogRespVO {
 }
 
 export interface OrderItemRespVO {
+  deliveryExcluded?: boolean // 没有随包裹发货
   // ========== 订单项基本信息 ==========
   id?: number | null // 编号
   userId?: number | null // 用户编号
@@ -154,6 +155,13 @@ export interface DeliveryVO {
 export const deliveryOrder = async (data: DeliveryVO) => {
   return await request.put({ url: `/trade/order/delivery`, data })
 }
+
+export interface UpdateLogisticsVO extends DeliveryVO {
+  reason: string
+}
+
+export const updateOrderLogistics = (data: UpdateLogisticsVO) =>
+  request.put({ url: '/trade/order/update-logistics', data })
 
 // 订单备注
 export const updateOrderRemark = async (data: any) => {

@@ -83,6 +83,13 @@
             核销
           </el-button>
         </template>
+        <el-button
+          v-if="formData.status === TradeOrderStatusEnum.DELIVERED.status && formData.deliveryType === DeliveryTypeEnum.EXPRESS.type && !shipmentInProgress && latestShipment?.status !== 'SHIPPED'"
+          v-hasPermi="['trade:order:update']"
+          @click="deliveryFormRef?.open(formData, true)"
+        >
+          修改物流
+        </el-button>
       </el-descriptions-item>
       <el-descriptions-item>
         <template #label><span style="color: red">提醒: </span></template>
@@ -119,6 +126,12 @@
                     :type="DICT_TYPE.TRADE_ORDER_ITEM_AFTER_SALE_STATUS"
                     :value="row.afterSaleStatus"
                   />
+                  <div
+                    v-if="row.deliveryExcluded || (formData.status === TradeOrderStatusEnum.UNDELIVERED.status && row.afterSaleStatus === 20)"
+                    class="text-warning"
+                  >
+                    不随包裹发货
+                  </div>
                 </template>
               </el-table-column>
             </el-table>

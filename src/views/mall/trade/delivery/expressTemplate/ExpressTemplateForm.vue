@@ -44,12 +44,12 @@
             prop="startCount"
           >
             <template #default="{ row }">
-              <el-input-number v-model="row.startCount" :min="1" />
+              <el-input-number v-model="row.startCount" :min="0" />
             </template>
           </el-table-column>
           <el-table-column width="180" align="center" label="运费(元)" prop="startPrice">
             <template #default="{ row }">
-              <el-input-number v-model="row.startPrice" :min="1" />
+              <el-input-number v-model="row.startPrice" :min="0" :precision="2" />
             </template>
           </el-table-column>
           <el-table-column
@@ -59,12 +59,12 @@
             prop="extraCount"
           >
             <template #default="{ row }">
-              <el-input-number v-model="row.extraCount" :min="1" />
+              <el-input-number v-model="row.extraCount" :min="0" />
             </template>
           </el-table-column>
           <el-table-column width="180" align="center" label="续费(元)" prop="extraPrice">
             <template #default="{ row }">
-              <el-input-number v-model="row.extraPrice" :min="1" />
+              <el-input-number v-model="row.extraPrice" :min="0" :precision="2" />
             </template>
           </el-table-column>
           <el-table-column label="操作" align="center">
@@ -99,12 +99,12 @@
           </el-table-column>
           <el-table-column align="center" :label="columnTitle.freeCountTitle" prop="freeCount">
             <template #default="{ row }">
-              <el-input-number v-model="row.freeCount" :min="1" />
+              <el-input-number v-model="row.freeCount" :min="0" :precision="0" />
             </template>
           </el-table-column>
           <el-table-column align="center" label="包邮金额（元）" prop="freePrice">
             <template #default="{ row }">
-              <el-input-number v-model="row.freePrice" :min="1" />
+              <el-input-number v-model="row.freePrice" :min="0" :precision="2" />
             </template>
           </el-table-column>
           <el-table-column label="操作" align="center">
@@ -204,6 +204,27 @@ const submitForm = async () => {
   if (!formRef) return
   const valid = await formRef.value.validate()
   if (!valid) return
+  const { charges, frees } = formData.value
+  if (!charges.length && !frees.length) {
+    message.error('请至少配置一条运费或包邮规则')
+    return
+  }
+  if ([...charges, ...frees].some((item) => !item.areaIds?.length)) {
+    message.error('请为每条运费和包邮规则选择配送地区')
+    return
+  }
+  const invalid = (value: number) => !Number.isFinite(value) || value < 0
+  if (charges.some((item) => invalid(item.extraCount) || item.extraCount === 0)) {
+    message.error('续件数量、重量或体积必须大于零')
+    return
+  }
+  if (
+    charges.some((item) => [item.startCount, item.startPrice, item.extraPrice].some(invalid)) ||
+    frees.some((item) => [item.freeCount, item.freePrice].some(invalid))
+  ) {
+    message.error('请填写完整的计费和包邮规则，数量及金额不能为负数')
+    return
+  }
   // 提交请求
   formLoading.value = true
   try {
@@ -239,7 +260,7 @@ const resetForm = () => {
     chargeMode: 1,
     charges: [
       {
-        areaIds: [1],
+        areaIds: [],
         startCount: 2,
         startPrice: 5,
         extraCount: 5,
