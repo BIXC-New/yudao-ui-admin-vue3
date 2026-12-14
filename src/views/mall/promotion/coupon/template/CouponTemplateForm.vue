@@ -1,5 +1,9 @@
 <template>
-  <Dialog v-model="dialogVisible" :title="dialogTitle">
+  <Dialog
+    v-model="dialogVisible" :title="dialogTitle"
+    class="mall-translation-dialog"
+    width="min(800px, calc(100vw - 32px))"
+  >
     <el-form
       ref="formRef"
       v-loading="formLoading"
@@ -187,12 +191,18 @@
       </el-form-item>
       <TranslationPanel v-slot="{ locale }"
         ><el-form-item label-position="top" label="名称">
-          <AppTranslationInput :locale="locale" v-model="formData.translations" field="name" />
+          <AppTranslationInput
+            :locale="locale"
+            v-model="formData.translations"
+            :source="formData.name ?? ''"
+            field="name"
+          />
         </el-form-item>
         <el-form-item label-position="top" label="描述">
           <AppTranslationInput
             :locale="locale"
             v-model="formData.translations"
+            :source="formData.description ?? ''"
             field="description"
             variant="textarea"
             :maxlength="512"

@@ -1,5 +1,9 @@
 <template>
-  <Dialog v-model="dialogVisible" :title="dialogTitle">
+  <Dialog
+    v-model="dialogVisible" :title="dialogTitle"
+    class="mall-translation-dialog"
+    width="min(800px, calc(100vw - 32px))"
+  >
     <el-form
       ref="formRef"
       v-loading="formLoading"
@@ -19,6 +23,7 @@
           <AppTranslationInput
             :locale="locale"
             v-model="formData.translations"
+            :source="formData.name ?? ''"
             field="name"
           /> </el-form-item
       ></TranslationPanel>

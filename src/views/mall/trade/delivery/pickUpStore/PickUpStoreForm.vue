@@ -1,5 +1,9 @@
 <template>
-  <Dialog :title="dialogTitle" v-model="dialogVisible" width="60%">
+  <Dialog
+    :title="dialogTitle" v-model="dialogVisible"
+    class="mall-translation-dialog"
+    width="min(max(800px, 60vw), calc(100vw - 32px))"
+  >
     <el-form
       ref="formRef"
       :model="formData"
@@ -8,13 +12,13 @@
       v-loading="formLoading"
     >
       <el-row>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="门店 logo" prop="logo">
             <UploadImg v-model="formData.logo" :limit="1" :is-show-tip="false" />
             <div style="font-size: 10px" class="pl-10px">推荐 180x180 图片分辨率</div>
           </el-form-item>
         </el-col>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="门店状态" prop="status">
             <el-radio-group v-model="formData.status">
               <el-radio
@@ -29,12 +33,12 @@
         </el-col>
       </el-row>
       <el-row>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="门店名称" prop="name">
             <el-input v-model="formData.name" placeholder="请输入门店名称" />
           </el-form-item>
         </el-col>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="门店手机" prop="phone">
             <el-input v-model="formData.phone" placeholder="请输入门店手机" />
           </el-form-item>
@@ -49,12 +53,12 @@
         />
       </el-form-item>
       <el-row>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="门店所在地区" prop="areaId">
             <el-cascader v-model="formData.areaId" :options="areaList" :props="defaultProps" />
           </el-form-item>
         </el-col>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="门店详细地址" prop="detailAddress">
             <el-input v-model="formData.detailAddress" placeholder="请输入门店详细地址" />
           </el-form-item>
@@ -62,7 +66,7 @@
       </el-row>
 
       <el-row>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="营业开始时间" prop="openingTime">
             <el-time-select
               v-model="formData.openingTime"
@@ -74,7 +78,7 @@
             />
           </el-form-item>
         </el-col>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="营业结束时间" prop="closingTime">
             <el-time-select
               v-model="formData.closingTime"
@@ -88,12 +92,12 @@
         </el-col>
       </el-row>
       <el-row>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="经度" prop="longitude">
             <el-input v-model="formData.longitude" placeholder="请输入门店经度" />
           </el-form-item>
         </el-col>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="纬度" prop="latitude">
             <el-input v-model="formData.latitude" placeholder="请输入门店纬度" />
           </el-form-item>
@@ -157,15 +161,26 @@
       </template>
       <TranslationPanel v-slot="{ locale }"
         ><el-form-item label-position="top" label="名称">
-          <AppTranslationInput :locale="locale" v-model="formData.translations" field="name" />
+          <AppTranslationInput
+            :locale="locale"
+            v-model="formData.translations"
+            :source="formData.name ?? ''"
+            field="name"
+          />
         </el-form-item>
         <el-form-item label-position="top" label="地区">
-          <AppTranslationInput :locale="locale" v-model="formData.translations" field="areaName" />
+          <AppTranslationInput
+            :locale="locale"
+            v-model="formData.translations"
+            :source="selectedAreaName"
+            field="areaName"
+          />
         </el-form-item>
         <el-form-item label-position="top" label="详细地址">
           <AppTranslationInput
             :locale="locale"
             v-model="formData.translations"
+            :source="formData.detailAddress ?? ''"
             field="detailAddress"
           />
         </el-form-item>
@@ -173,6 +188,7 @@
           <AppTranslationInput
             :locale="locale"
             v-model="formData.translations"
+            :source="formData.introduction ?? ''"
             field="introduction"
             variant="textarea"
           /> </el-form-item
@@ -191,7 +207,7 @@
 import * as DeliveryPickUpStoreApi from '@/api/mall/trade/delivery/pickUpStore'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { CommonStatusEnum } from '@/utils/constants'
-import { defaultProps } from '@/utils/tree'
+import { defaultProps, findPath } from '@/utils/tree'
 import { getAreaTree } from '@/api/system/area'
 import { getLocalProviders, type AutoDeliveryProvider } from '@/api/mall/trade/delivery/auto'
 import { bd09ToGcj02, gcj02ToBd09, MapDialog, toMapCoordinate } from '@/components/Map'
@@ -249,6 +265,12 @@ const formRules = reactive({
 })
 const formRef = ref() // 表单 Ref
 const areaList = ref() // 区域树
+const selectedAreaName = computed(() => {
+  const id = formData.value.areaId
+  if (id == null || !areaList.value) return ''
+  const path = findPath(areaList.value, (area: { id: number }) => area.id === id)
+  return Array.isArray(path) ? path.map((area) => area.name).join(' / ') : ''
+})
 const mapDialogRef = ref<InstanceType<typeof MapDialog>>() // 地图选择弹窗 Ref
 
 /** 打开弹窗 */

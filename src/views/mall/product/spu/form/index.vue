@@ -96,20 +96,20 @@
       <el-tab-pane label="多语言" name="translations" lazy>
         <el-form label-width="120px">
           <TranslationPanel v-slot="{ locale }"
-            ><el-form-item label-position="top" label="名称"
-              ><div class="original-copy">原文 · {{ formData.name || '暂无' }}</div>
+            ><el-form-item label-position="top" label="名称">
               <AppTranslationInput
                 :locale="locale"
                 v-model="formData.translations"
+                :source="formData.name ?? ''"
                 field="name"
                 :readonly="isDetail"
               />
             </el-form-item>
-            <el-form-item label-position="top" label="简介"
-              ><div class="original-copy">原文 · {{ formData.introduction || '暂无' }}</div>
+            <el-form-item label-position="top" label="简介">
               <AppTranslationInput
                 :locale="locale"
                 v-model="formData.translations"
+                :source="formData.introduction ?? ''"
                 field="introduction"
                 variant="textarea"
                 :readonly="isDetail"
@@ -119,6 +119,7 @@
               <AppTranslationInput
                 :locale="locale"
                 v-model="formData.translations"
+                :source="formData.description ?? ''"
                 field="description"
                 variant="editor"
                 :readonly="isDetail"
@@ -404,17 +405,11 @@ onMounted(async () => {
   line-height: 24px;
   color: var(--el-text-color-primary);
 }
-.source-import p,
-.original-copy {
+.source-import p {
   margin: 8px 0 16px;
   color: var(--el-text-color-regular);
   font-size: 13px;
   line-height: 20px;
-}
-.original-copy {
-  width: 100%;
-  margin: 0 0 8px;
-  overflow-wrap: anywhere;
 }
 .source-tools {
   display: flex;

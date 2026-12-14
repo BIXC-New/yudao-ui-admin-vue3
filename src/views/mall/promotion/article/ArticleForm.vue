@@ -1,5 +1,9 @@
 <template>
-  <Dialog v-model="dialogVisible" :title="dialogTitle" width="70%">
+  <Dialog
+    v-model="dialogVisible" :title="dialogTitle"
+    class="mall-translation-dialog"
+    width="min(max(800px, 70vw), calc(100vw - 32px))"
+  >
     <el-form
       ref="formRef"
       v-loading="formLoading"
@@ -8,12 +12,12 @@
       label-width="110px"
     >
       <el-row>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="文章标题" prop="title">
             <el-input v-model="formData.title" placeholder="请输入文章标题" />
           </el-form-item>
         </el-col>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="文章分类" prop="categoryId">
             <el-select v-model="formData.categoryId" placeholder="请选择">
               <el-option
@@ -25,12 +29,12 @@
             </el-select>
           </el-form-item>
         </el-col>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="文章作者" prop="author">
             <el-input v-model="formData.author" placeholder="请输入文章作者" />
           </el-form-item>
         </el-col>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="文章简介" prop="introduction">
             <el-input v-model="formData.introduction" placeholder="请输入文章简介" />
           </el-form-item>
@@ -40,12 +44,12 @@
             <UploadImg v-model="formData.picUrl" height="80px" />
           </el-form-item>
         </el-col>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="排序" prop="sort">
             <el-input-number v-model="formData.sort" :min="0" clearable controls-position="right" />
           </el-form-item>
         </el-col>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="状态" prop="status">
             <el-radio-group v-model="formData.status">
               <el-radio
@@ -58,7 +62,7 @@
             </el-radio-group>
           </el-form-item>
         </el-col>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="是否热门" prop="recommendHot">
             <el-radio-group v-model="formData.recommendHot">
               <el-radio
@@ -71,7 +75,7 @@
             </el-radio-group>
           </el-form-item>
         </el-col>
-        <el-col :span="12">
+        <el-col :span="12" :xs="24">
           <el-form-item label="是否轮播图" prop="recommendBanner">
             <el-radio-group v-model="formData.recommendBanner">
               <el-radio
@@ -100,15 +104,26 @@
       </el-row>
       <TranslationPanel v-slot="{ locale }"
         ><el-form-item label-position="top" label="标题">
-          <AppTranslationInput :locale="locale" v-model="formData.translations" field="title" />
+          <AppTranslationInput
+            :locale="locale"
+            v-model="formData.translations"
+            :source="formData.title ?? ''"
+            field="title"
+          />
         </el-form-item>
         <el-form-item label-position="top" label="作者">
-          <AppTranslationInput :locale="locale" v-model="formData.translations" field="author" />
+          <AppTranslationInput
+            :locale="locale"
+            v-model="formData.translations"
+            :source="formData.author ?? ''"
+            field="author"
+          />
         </el-form-item>
         <el-form-item label-position="top" label="简介">
           <AppTranslationInput
             :locale="locale"
             v-model="formData.translations"
+            :source="formData.introduction ?? ''"
             field="introduction"
             variant="textarea"
           />
@@ -117,6 +132,7 @@
           <AppTranslationInput
             :locale="locale"
             v-model="formData.translations"
+            :source="formData.content ?? ''"
             field="content"
             variant="editor"
             height="150px"
