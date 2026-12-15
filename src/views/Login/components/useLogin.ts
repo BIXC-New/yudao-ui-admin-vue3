@@ -2,7 +2,6 @@ import { Ref } from 'vue'
 
 export enum LoginStateEnum {
   LOGIN,
-  REGISTER,
   RESET_PASSWORD,
   MOBILE,
   QR_CODE,
@@ -29,7 +28,7 @@ export function useLoginState() {
 }
 
 /**
- * 登录、注册、第三方登录成功后的跳转目标：只接受站内绝对路径（以 / 开头且不是 // 协议相对地址），
+ * 登录、第三方登录成功后的跳转目标：只接受站内绝对路径（以 / 开头且不是 // 协议相对地址），
  * 其它值（空、非字符串如路由 query 的数组、相对路径、外部地址）回到首页。返回字符串，由 router.push 按原样解析 query、hash
  */
 export function resolveLoginRedirect(redirect: unknown): string {

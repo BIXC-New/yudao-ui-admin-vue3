@@ -1,7 +1,7 @@
 import request from '@/config/axios'
 import { credentialPaths } from './passwordProtocol'
 import { passwordRequest } from './passwordRequest'
-import type { RegisterVO, TokenType, UserLoginVO } from './types'
+import type { TokenType, UserLoginVO } from './types'
 
 export enum AuthQrcodeStatusEnum {
   WAITING = 0,
@@ -49,11 +49,6 @@ export const pollQrcode = (data: { qrcodeId: string; secret: string }) => {
     data,
     headers: { isToken: false }
   })
-}
-
-// 注册
-export const register = (data: RegisterVO) => {
-  return passwordRequest(credentialPaths.register, data.username, data)
 }
 
 // 使用租户名，获得租户编号

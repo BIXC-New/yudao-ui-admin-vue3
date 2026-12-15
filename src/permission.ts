@@ -111,7 +111,6 @@ const whiteList = [
   '/social-login',
   '/auth-redirect',
   '/bind',
-  '/register',
   '/oauthLogin/gitee',
   '/pms/kb/document/share'
 ]

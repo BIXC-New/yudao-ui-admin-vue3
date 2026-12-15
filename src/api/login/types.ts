@@ -29,10 +29,3 @@ export type UserVO = {
   loginIp: string
   loginDate: string
 }
-
-export type RegisterVO = {
-  nickname: string
-  username: string
-  password: string
-  captchaVerification: string
-}

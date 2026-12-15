@@ -92,19 +92,14 @@
       <el-col :span="24" class="px-10px">
         <el-form-item>
           <el-row :gutter="5" justify="space-between" style="width: 100%">
-            <el-col :span="8">
+            <el-col :span="12">
               <el-button class="w-full" @click="setLoginState(LoginStateEnum.MOBILE)">
                 {{ t('login.btnMobile') }}
               </el-button>
             </el-col>
-            <el-col :span="8">
+            <el-col :span="12">
               <el-button class="w-full" @click="handleQrcodeLogin">
                 {{ t('login.btnQRCode') }}
-              </el-button>
-            </el-col>
-            <el-col :span="8">
-              <el-button class="w-full" @click="setLoginState(LoginStateEnum.REGISTER)">
-                {{ t('login.btnRegister') }}
               </el-button>
             </el-col>
           </el-row>

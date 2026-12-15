@@ -1,7 +1,6 @@
-// 仅以下四类请求执行密码挑战；扫码、短信登录、社交快捷登录不经过此协议。
+// 仅以下三类请求执行密码挑战；扫码、短信登录、社交快捷登录不经过此协议。
 export const credentialPaths = {
   login: '/system/auth/login',
-  register: '/system/auth/register',
   reset: '/system/auth/reset-password',
   profile: '/system/user/profile/update-password'
 } as const
