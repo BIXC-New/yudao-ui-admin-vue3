@@ -14,7 +14,7 @@
         <!-- 验证码容器 -->
         <component
           :is="componentType"
-          v-if="componentType"
+          v-if="componentType && (!loginTicket || showBox)"
           ref="instance"
           :arith="arith"
           :barSize="barSize"
@@ -24,6 +24,7 @@
           :figure="figure"
           :imgSize="imgSize"
           :mode="mode"
+          v-bind="loginTicket ? { loginTicket: true } : {}"
           :type="verifyType"
           :vSpace="vSpace"
         />
@@ -47,6 +48,7 @@ export default {
     VerifyPictureWord
   },
   props: {
+    loginTicket: Boolean,
     captchaType: {
       type: String,
       required: true
@@ -110,7 +112,7 @@ export default {
     }
     const closeBox = () => {
       clickShow.value = false
-      refresh()
+      if (!props.loginTicket) refresh()
     }
     const show = () => {
       if (mode.value == 'pop') {

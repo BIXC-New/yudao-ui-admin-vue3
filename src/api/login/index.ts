@@ -1,5 +1,5 @@
 import request from '@/config/axios'
-import { credentialPaths } from './passwordProtocol'
+import { credentialPaths, loginCaptchaPaths } from './passwordProtocol'
 import { passwordRequest } from './passwordRequest'
 import type { TokenType, UserLoginVO } from './types'
 
@@ -32,6 +32,9 @@ export interface SmsLoginVO {
 
 // 登录
 export const login = (data: UserLoginVO) => {
+  if (!data.captchaVerification?.trim()) {
+    return Promise.reject(new Error('Login verification required'))
+  }
   return passwordRequest(credentialPaths.login, data.username, data)
 }
 
@@ -113,6 +116,13 @@ export const getCode = (data: any) => {
 export const reqCheck = (data: any) => {
   return request.postOriginal({ url: 'system/captcha/check', data })
 }
+
+// 密码登录专用验证码：校验成功返回一次性登录票据，由服务端消费。
+export const getLoginCaptcha = (data: { captchaType: string }) =>
+  request.postOriginal({ url: loginCaptchaPaths.get, data })
+
+export const checkLoginCaptcha = (data: { captchaType: string; pointJson: string; token: string }) =>
+  request.postOriginal({ url: loginCaptchaPaths.check, data })
 
 // 通过短信重置密码
 export const smsResetPassword = (data: { mobile: string; password: string; code: string }) => {

@@ -131,7 +131,7 @@
                   </el-form-item>
                 </el-col>
                 <Verify
-                  v-if="loginData.captchaEnable"
+                  login-ticket
                   ref="verify"
                   :captchaType="captchaType"
                   :imgSize="captchaSize"
@@ -215,7 +215,6 @@ const LoginRules = {
 }
 const loginData = reactive({
   isShowPassword: false,
-  captchaEnable: import.meta.env.VITE_APP_CAPTCHA_ENABLE !== 'false',
   tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE !== 'false',
   loginForm: {
     tenantName: DEFAULT_LOGIN_TENANT,
@@ -227,21 +226,25 @@ const loginData = reactive({
 // 登录进行中的同步锁：Enter 与点击、验证码 success 重复回调只触发一次登录；
 // 不复用 loginLoading，避免其它流程未复位 loginLoading 时阻塞账号登录
 let loginPending = false
-// 获取验证码
+// 先验证表单并确定租户，再申请该租户的一次性密码登录凭证。
+let captchaOpening = false
+let captchaAccount: { tenantName: string; username: string; tenantId: unknown } | undefined
 const getCode = async () => {
-  if (loginPending) {
-    return
-  }
-  // 情况一，未开启：则直接登录
-  if (!loginData.captchaEnable) {
-    await handleLogin({})
-  } else {
-    // 情况二，已开启：则展示验证码；只有完成验证码的情况，才进行登录
-    // 弹出验证码
-    verify.value.show()
+  if (loginPending || captchaOpening) return
+  captchaOpening = true
+  try {
+    const valid = await validForm().catch(() => false)
+    if (!valid || !getShow.value) return
+    const { tenantName, username } = loginData.loginForm
+    await getTenantId()
+    if (!getShow.value || tenantName !== loginData.loginForm.tenantName ||
+      username !== loginData.loginForm.username) return
+    captchaAccount = { tenantName, username, tenantId: authUtil.getTenantId() }
+    verify.value?.show()
+  } finally {
+    captchaOpening = false
   }
 }
-//获取租户ID
 const getTenantId = async () => {
   if (loginData.tenantEnable) {
     const res = await LoginApi.getTenantIdByName(loginData.loginForm.tenantName)
@@ -295,16 +298,20 @@ const tryLogin = async () => {
 }
 
 // 登录
-const handleLogin = async (params) => {
-  if (loginPending) {
-    return
-  }
+const handleLogin = async ({ captchaVerification }: { captchaVerification?: string }) => {
+  if (loginPending || !captchaVerification || !captchaAccount) return
+  const verifiedAccount = captchaAccount
+  captchaAccount = undefined
+  if (verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
+    verifiedAccount.tenantId !== authUtil.getTenantId() ||
+    verifiedAccount.username !== loginData.loginForm.username) return
   loginPending = true
   loginLoading.value = true
   try {
-    await getTenantId()
     const data = await validForm().catch(() => false)
-    if (!data || !loginPassword.value || !getShow.value) {
+    if (!data || !loginPassword.value || !getShow.value ||
+      verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
+      verifiedAccount.username !== loginData.loginForm.username) {
       return
     }
 
@@ -315,7 +322,7 @@ const handleLogin = async (params) => {
       // 账号密码登录
       username: loginDataLoginForm.username,
       password: loginPassword.value,
-      captchaVerification: params.captchaVerification,
+      captchaVerification,
       // 社交登录
       socialCode,
       socialState,

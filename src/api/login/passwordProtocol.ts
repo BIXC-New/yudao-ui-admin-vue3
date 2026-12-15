@@ -5,11 +5,16 @@ export const credentialPaths = {
   profile: '/system/user/profile/update-password'
 } as const
 export const challengePath = '/system/auth/password-challenge'
+export const loginCaptchaPaths = {
+  get: '/system/auth/login-captcha/get',
+  check: '/system/auth/login-captcha/check'
+} as const
 export type CredentialPath = (typeof credentialPaths)[keyof typeof credentialPaths]
 
 const oneShot = new Set<string>([
   ...Object.values(credentialPaths),
   challengePath,
+  ...Object.values(loginCaptchaPaths),
   '/system/user/update-password',
   '/system/user/create',
   '/system/tenant/create'

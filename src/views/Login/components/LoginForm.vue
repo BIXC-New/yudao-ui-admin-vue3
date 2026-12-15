@@ -82,7 +82,7 @@
         </el-form-item>
       </el-col>
       <Verify
-        v-if="loginData.captchaEnable === 'true'"
+        login-ticket
         ref="verify"
         :captchaType="captchaType"
         :imgSize="captchaSize"
@@ -181,7 +181,6 @@ const LoginRules = {
 }
 const loginData = reactive({
   isShowPassword: false,
-  captchaEnable: import.meta.env.VITE_APP_CAPTCHA_ENABLE,
   tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE,
   loginForm: {
     tenantName: DEFAULT_LOGIN_TENANT,
@@ -205,22 +204,26 @@ const missingTenant = () => {
   return true
 }
 
-// 获取验证码
+// 先验证表单并确定租户，再申请该租户的一次性密码登录凭证。
+let captchaOpening = false
+let captchaAccount: { tenantName: string; username: string; tenantId: unknown } | undefined
 const getCode = async () => {
   if (missingTenant()) return
-  if (loginPending) {
-    return
-  }
-  // 情况一，未开启：则直接登录
-  if (loginData.captchaEnable === 'false') {
-    await handleLogin({})
-  } else {
-    // 情况二，已开启：则展示验证码；只有完成验证码的情况，才进行登录
-    // 弹出验证码
-    verify.value.show()
+  if (loginPending || captchaOpening) return
+  captchaOpening = true
+  try {
+    const valid = await validForm().catch(() => false)
+    if (!valid || !getShow.value) return
+    const { tenantName, username } = loginData.loginForm
+    await getTenantId()
+    if (!getShow.value || tenantName !== loginData.loginForm.tenantName ||
+      username !== loginData.loginForm.username) return
+    captchaAccount = { tenantName, username, tenantId: authUtil.getTenantId() }
+    verify.value?.show()
+  } finally {
+    captchaOpening = false
   }
 }
-// 获取租户 ID
 const getTenantId = async () => {
   if (loginData.tenantEnable === 'true') {
     const res = await LoginApi.getTenantIdByName(loginData.loginForm.tenantName)
@@ -258,23 +261,27 @@ const getTenantByWebsite = async () => {
 }
 const loading = ref() // ElLoading.service 返回的实例
 // 登录
-const handleLogin = async (params: any) => {
-  if (loginPending) {
-    return
-  }
+const handleLogin = async ({ captchaVerification }: { captchaVerification?: string }) => {
+  if (loginPending || !captchaVerification || !captchaAccount) return
+  const verifiedAccount = captchaAccount
+  captchaAccount = undefined
+  if (verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
+    verifiedAccount.tenantId !== authUtil.getTenantId() ||
+    verifiedAccount.username !== loginData.loginForm.username) return
   loginPending = true
   loginLoading.value = true
   try {
-    await getTenantId()
     const data = await validForm().catch(() => false)
-    if (!data || !loginPassword.value || !getShow.value) {
+    if (!data || !loginPassword.value || !getShow.value ||
+      verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
+      verifiedAccount.username !== loginData.loginForm.username) {
       return
     }
     const loginDataLoginForm = { ...loginData.loginForm }
     const pending = LoginApi.login({
       username: loginDataLoginForm.username,
       password: loginPassword.value,
-      captchaVerification: params.captchaVerification
+      captchaVerification
     })
     loginPassword.value = ''
     const res = await pending

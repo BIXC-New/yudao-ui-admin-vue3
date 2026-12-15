@@ -78,9 +78,10 @@
  * */
 import { aesEncrypt } from './../utils/ase'
 import { resetSize } from './../utils/util'
-import { getCode, reqCheck } from '@/api/login'
+import { getCode, reqCheck, getLoginCaptcha, checkLoginCaptcha } from '@/api/login'
 
 const props = defineProps({
+  loginTicket: Boolean,
   captchaType: {
     type: String
   },
@@ -166,6 +167,9 @@ let secretKey = ref(''), //后端返回的ase加密秘钥
 const barArea = computed(() => {
   return proxy.$el.querySelector('.verify-bar-area')
 })
+let alive = true
+let challengeEpoch = 0
+let checking = false
 const handleMove = (e) => {
   move(e)
 }
@@ -214,10 +218,13 @@ onMounted(() => {
   }
 })
 onBeforeUnmount(() => {
+  alive = false
+  challengeEpoch++
   removeDragListeners()
 })
 //鼠标按下
 const start = (e) => {
+  if (props.loginTicket && (checking || !backToken.value)) return
   e = e || window.event
   if (!e.touches) {
     //兼容PC端
@@ -280,7 +287,22 @@ const end = () => {
         : JSON.stringify({ x: moveLeftDistance, y: 5.0 }),
       token: backToken.value
     }
-    reqCheck(data).then((res) => {
+    if (props.loginTicket) checking = true
+    const checkEpoch = challengeEpoch
+    const verifyRequest = props.loginTicket ? checkLoginCaptcha : reqCheck
+    verifyRequest(data).then((res) => {
+      if (props.loginTicket) {
+        if (!alive || checkEpoch !== challengeEpoch) return
+        const ticket = res?.repCode === '0000' && res?.repData?.captchaVerification
+        if (typeof ticket === 'string' && ticket.trim()) {
+          proxy.$parent.closeBox()
+          proxy.$parent.$emit('success', { captchaVerification: ticket })
+        } else {
+          void refresh()
+          tipWords.value = t('captcha.fail')
+        }
+        return
+      }
       if (res.repCode == '0000') {
         moveBlockBackgroundColor.value = '#5cb85c'
         leftBarBorderColor.value = '#5cb85c'
@@ -323,6 +345,13 @@ const end = () => {
           tipWords.value = ''
         }, 1000)
       }
+    }).catch(() => {
+      if (props.loginTicket && alive && checkEpoch === challengeEpoch) {
+        void refresh()
+        tipWords.value = t('captcha.fail')
+      }
+    }).finally(() => {
+      checking = false
     })
     status.value = false
   }
@@ -357,14 +386,24 @@ const getPictrue = async () => {
   let data = {
     captchaType: captchaType.value
   }
-  const res = await getCode(data)
-  if (res.repCode == '0000') {
+  const epoch = ++challengeEpoch
+  if (props.loginTicket) {
+    backToken.value = ''
+    secretKey.value = ''
+    backImgBase.value = ''
+    blockBackImgBase.value = ''
+    tipWords.value = ''
+  }
+  const load = props.loginTicket ? getLoginCaptcha : getCode
+  const res = await load(data).catch(() => null)
+  if (!alive || epoch !== challengeEpoch) return
+  if (res?.repCode == '0000') {
     backImgBase.value = res.repData.originalImageBase64
     blockBackImgBase.value = res.repData.jigsawImageBase64
     backToken.value = res.repData.token
     secretKey.value = res.repData.secretKey
   } else {
-    tipWords.value = res.repMsg
+    tipWords.value = props.loginTicket ? t('captcha.fail') : res?.repMsg
   }
 }
 </script>
