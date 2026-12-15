@@ -7,15 +7,19 @@ export interface NotifyTemplateVO {
   code: string
   content: string
   type?: number
-  params: string
+  params: string[]
   status: number
   remark: string
 }
 
-export interface NotifySendReqVO {
-  userId: number | null
+export interface NotifySendToRolesReqVO {
   templateCode: string
-  templateParams: Map<String, Object>
+  templateParams: Record<string, string>
+}
+
+export interface NotifySendReqVO extends NotifySendToRolesReqVO {
+  userId: number
+  userType: number
 }
 
 export interface NotifyTemplateSimpleVO {
@@ -36,12 +40,12 @@ export const getNotifyTemplatePage = async (params: PageParam) => {
 
 // 查询站内信模板详情
 export const getNotifyTemplate = async (id: number) => {
-  return await request.get({ url: '/system/notify-template/get?id=' + id })
+  return await request.get<NotifyTemplateVO>({ url: '/system/notify-template/get?id=' + id })
 }
 
 // 新增站内信模板
 export const createNotifyTemplate = async (data: NotifyTemplateVO) => {
-  return await request.post({ url: '/system/notify-template/create', data })
+  return await request.post<number>({ url: '/system/notify-template/create', data })
 }
 
 // 修改站内信模板
@@ -65,4 +69,20 @@ export const deleteNotifyTemplateList = async (ids: number[]) => {
 // 发送站内信
 export const sendNotify = (data: NotifySendReqVO) => {
   return request.post({ url: '/system/notify-template/send-notify', data })
+}
+
+// 接收人只能由服务端根据模板当前的角色配置确定。
+export const getNotifyRecipientRoles = (id: number) =>
+  request.get<number[]>({ url: '/system/notify-template/recipient-roles', params: { id } })
+
+export const getNotifyRecipientRoleOptions = () =>
+  request.get<{ id: number; name: string }[]>({
+    url: '/system/notify-template/recipient-role-options'
+  })
+
+export const updateNotifyRecipientRoles = (id: number, roleIds: number[]) =>
+  request.put<boolean>({ url: '/system/notify-template/recipient-roles', data: { id, roleIds } })
+
+export const sendNotifyToRoles = (data: { id: number; templateParams: Record<string, string> }) => {
+  return request.post<number>({ url: '/system/notify-template/send-to-roles', data })
 }

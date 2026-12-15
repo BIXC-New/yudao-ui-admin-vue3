@@ -4,6 +4,7 @@
       ref="formRef"
       :model="formData"
       :rules="formRules"
+      label-position="left"
       label-width="140px"
       v-loading="formLoading"
     >
@@ -29,6 +30,23 @@
           />
         </el-select>
       </el-form-item>
+      <el-form-item v-if="canConfigureRoles" label="接收角色">
+        <el-select
+          v-model="recipientRoleIds"
+          multiple
+          filterable
+          clearable
+          class="w-full"
+          placeholder="请选择接收角色"
+        >
+          <el-option
+            v-for="role in roleOptions"
+            :key="role.id"
+            :value="role.id"
+            :label="role.name"
+          />
+        </el-select>
+      </el-form-item>
       <el-form-item label="开启状态" prop="status">
         <el-radio-group v-model="formData.status">
           <el-radio
@@ -45,17 +63,29 @@
       </el-form-item>
     </el-form>
     <template #footer>
-      <el-button @click="submitForm" type="primary" :disabled="formLoading">确 定</el-button>
+      <el-button @click="submitForm" type="primary" :disabled="formLoading || !ready"
+        >确 定</el-button
+      >
       <el-button @click="dialogVisible = false">取 消</el-button>
     </template>
   </Dialog>
 </template>
 <script lang="ts" setup>
+import { getSessionEpoch } from '@/store/modules/user'
+import { getTenantId, getVisitTenantId } from '@/utils/auth'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import * as NotifyTemplateApi from '@/api/system/notify/template'
+import { checkPermi } from '@/utils/permission'
 import { CommonStatusEnum } from '@/utils/constants'
 const message = useMessage() // 消息弹窗
 
+const canConfigureRoles = computed(() => checkPermi(['system:notify-template:update']))
+const recipientRoleIds = ref<number[]>([])
+const roleOptions = ref<{ id: number; name: string }[]>([])
+const ready = ref(false)
+let openVersion = 0
+let openedScope = ''
+const currentScope = () => JSON.stringify([getSessionEpoch(), getTenantId(), getVisitTenantId()])
 const dialogVisible = ref(false) // 弹窗的是否展示
 const dialogTitle = ref('') // 弹窗的标题
 const formLoading = ref(false) // 表单的加载中：1）修改时的数据加载；2）提交的按钮禁用
@@ -67,7 +97,7 @@ const formData = ref<NotifyTemplateApi.NotifyTemplateVO>({
   code: '',
   content: '',
   type: undefined,
-  params: '',
+  params: [],
   status: CommonStatusEnum.ENABLE,
   remark: ''
 })
@@ -87,35 +117,74 @@ const open = async (type: string, id?: number) => {
   dialogTitle.value = type
   formType.value = type
   resetForm()
-  // 修改时，设置数据
-  if (id) {
-    formLoading.value = true
-    try {
-      formData.value = await NotifyTemplateApi.getNotifyTemplate(id)
-    } finally {
-      formLoading.value = false
-    }
+  recipientRoleIds.value = []
+  roleOptions.value = []
+  const version = ++openVersion
+  openedScope = currentScope()
+  ready.value = false
+  formLoading.value = true
+  try {
+    const [detail, roles, configuredRoleIds] = await Promise.all([
+      id ? NotifyTemplateApi.getNotifyTemplate(id) : undefined,
+      canConfigureRoles.value ? NotifyTemplateApi.getNotifyRecipientRoleOptions() : [],
+      id && canConfigureRoles.value ? NotifyTemplateApi.getNotifyRecipientRoles(id) : []
+    ])
+    if (version !== openVersion || openedScope !== currentScope() || !dialogVisible.value) return
+    recipientRoleIds.value = configuredRoleIds
+    roleOptions.value = [
+      ...roles,
+      ...configuredRoleIds
+        .filter((roleId) => !roles.some((role) => String(role.id) === String(roleId)))
+        .map((roleId) => ({ id: roleId, name: '已停用或不可用的角色 #' + roleId }))
+    ]
+    if (detail) formData.value = detail
+    ready.value = true
+  } finally {
+    if (version === openVersion) formLoading.value = false
   }
 }
+
 defineExpose({ open }) // 提供 open 方法，用于打开弹窗
 
 /** 提交表单 */
 const emit = defineEmits(['success']) // 定义 success 事件，用于操作成功后的回调
 const submitForm = async () => {
   // 校验表单
-  if (!formRef) return
-  const valid = await formRef.value.validate()
-  if (!valid) return
+  if (!formRef.value || !ready.value || formLoading.value) return
+  const version = openVersion
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid || version !== openVersion || !dialogVisible.value || openedScope !== currentScope())
+    return
   formLoading.value = true
   try {
-    const data = formData.value as unknown as NotifyTemplateApi.NotifyTemplateVO
-    if (formType.value === 'create') {
-      await NotifyTemplateApi.createNotifyTemplate(data)
-      message.success('新增成功')
+    const created = formType.value === 'create'
+    if (created) {
+      const createdId = await NotifyTemplateApi.createNotifyTemplate(formData.value)
+      if (version !== openVersion || !dialogVisible.value || openedScope !== currentScope()) return
+      formData.value.id = createdId
+      // 模板创建成功后保存租户角色；如果后一步失败，再点保存不会重复创建模板。
+      formType.value = 'update'
     } else {
-      await NotifyTemplateApi.updateNotifyTemplate(data)
-      message.success('修改成功')
+      await NotifyTemplateApi.updateNotifyTemplate(formData.value)
     }
+    if (version !== openVersion || !dialogVisible.value || openedScope !== currentScope()) return
+    if (
+      canConfigureRoles.value &&
+      formData.value.id &&
+      (!created || recipientRoleIds.value.length)
+    ) {
+      try {
+        await NotifyTemplateApi.updateNotifyRecipientRoles(
+          formData.value.id,
+          recipientRoleIds.value
+        )
+      } catch {
+        message.warning('模板已保存，但接收角色未保存，请重试。')
+        emit('success')
+        return
+      }
+    }
+    message.success(created ? '新增成功' : '修改成功')
     dialogVisible.value = false
     // 发送操作成功的事件
     emit('success')
@@ -132,7 +201,7 @@ const resetForm = () => {
     code: '',
     content: '',
     type: undefined,
-    params: '',
+    params: [],
     status: CommonStatusEnum.ENABLE,
     remark: ''
   }

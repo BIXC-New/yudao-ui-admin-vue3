@@ -106,10 +106,18 @@
         <div v-if="row.platformStatus" class="text-info">平台状态码 {{ row.platformStatus }}</div>
       </template>
     </el-table-column>
-    <el-table-column label="站内信" min-width="85">
-      <template #default="{ row }">{{
-        noticeText[row.notificationStatus as NoticeStatus] || '—'
-      }}</template>
+    <el-table-column label="告警通知" min-width="110">
+      <template #default="{ row }">
+        <el-tag
+          v-if="shipmentNoticeDisplay[row.notificationStatus]"
+          :type="shipmentNoticeDisplay[row.notificationStatus].type"
+          effect="plain"
+          size="small"
+        >
+          {{ shipmentNoticeDisplay[row.notificationStatus].text }}
+        </el-tag>
+        <span v-else>—</span>
+      </template>
     </el-table-column>
     <el-table-column
       label="下单时间"
@@ -147,7 +155,7 @@
           >已核实取消</el-button
         >
         <el-button
-          v-if="row.notificationStatus === 'FAILED'"
+          v-if="canResendShipmentNotice(row.notificationStatus)"
           v-hasPermi="['trade:order:update']"
           link
           type="primary"
@@ -169,13 +177,13 @@
 <script lang="ts" setup>
 import * as AutoDeliveryApi from '@/api/mall/trade/delivery/auto'
 import {
+  canResendShipmentNotice,
+  shipmentNoticeDisplay,
   shipmentStatusText,
   type ShipmentLog,
   type ShipmentStatus
 } from '@/api/mall/trade/delivery/auto'
 import { dateFormatter, formatDate } from '@/utils/formatTime'
-
-type NoticeStatus = NonNullable<ShipmentLog['notificationStatus']>
 
 const props = defineProps<{ orderId?: number }>()
 const message = useMessage()
@@ -205,12 +213,6 @@ const operationText: Record<string, string> = {
   CALLBACK: '平台回调',
   CANCEL_CHECK: '核对取消',
   CANCEL: '取消配送'
-}
-
-const noticeText: Record<NoticeStatus, string> = {
-  PENDING: '待发送',
-  SENT: '已发送',
-  FAILED: '发送失败'
 }
 
 const tagType = (status: ShipmentStatus) => {
@@ -276,7 +278,13 @@ const retry = async (row: ShipmentLog) => {
 }
 
 const refresh = (row: ShipmentLog) => runAction(() => AutoDeliveryApi.refreshShipment(row.id))
-const resend = (row: ShipmentLog) => runAction(() => AutoDeliveryApi.resendNotice(row.id))
+const resend = (row: ShipmentLog) => {
+  if (busy.value || !canResendShipmentNotice(row.notificationStatus)) return
+  return runAction(async () => {
+    await AutoDeliveryApi.resendNotice(row.id)
+    message.success('已提交重试，请查看告警通知状态')
+  })
+}
 const release = async (row: ShipmentLog) => {
   if (!(await confirm('请先在快递平台确认原寄件单不存在或已经取消。确认后，本订单允许重新下单。')))
     return

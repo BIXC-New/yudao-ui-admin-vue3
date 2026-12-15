@@ -36,6 +36,32 @@ export interface LocalDeliveryEvent {
   message: string
 }
 
+export type ShipmentNoticeStatus =
+  | 'PENDING'
+  | 'SENT'
+  | 'FAILED'
+  | 'QUEUED'
+  | 'BLOCKED'
+  | 'UNKNOWN'
+  | 'SUBMITTED'
+
+export const shipmentNoticeDisplay: Record<
+  ShipmentNoticeStatus,
+  { text: string; type: 'info' | 'success' | 'warning' | 'danger' }
+> = {
+  PENDING: { text: '待发送', type: 'info' },
+  SENT: { text: '站内信已发', type: 'success' },
+  FAILED: { text: '发送失败', type: 'danger' },
+  QUEUED: { text: '已排队', type: 'info' },
+  BLOCKED: { text: '配置阻塞', type: 'warning' },
+  UNKNOWN: { text: '回执待核实', type: 'warning' },
+  SUBMITTED: { text: '邮件已受理', type: 'success' }
+}
+
+// 明确失败与尚未提交的配置阻塞可以重试；不重发未知或已受理的邮件。
+export const canResendShipmentNotice = (status?: ShipmentNoticeStatus) =>
+  status === 'FAILED' || status === 'BLOCKED'
+
 export interface ShipmentLog {
   id: number
   orderId: number
@@ -53,7 +79,7 @@ export interface ShipmentLog {
   responseCode?: string
   responseMessage?: string
   platformStatus?: string
-  notificationStatus?: 'PENDING' | 'SENT' | 'FAILED'
+  notificationStatus?: ShipmentNoticeStatus
   createTime: string
   updateTime: string
 }
