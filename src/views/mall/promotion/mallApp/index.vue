@@ -1,7 +1,7 @@
 <template>
   <ContentWrap class="mall-surface">
     <div class="flex flex-wrap items-center justify-between gap-12px mb-16px">
-      <h2 class="mall-page-title">应用管理</h2>
+      <h2 class="mall-page-title">商城应用</h2>
       <el-button v-hasPermi="['promotion:mall-app:create']" type="primary" @click="open()">
         新建应用
       </el-button>
@@ -24,7 +24,7 @@
           }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="100">
+      <el-table-column label="操作" width="155">
         <template #default="{ row }">
           <el-button
             v-hasPermi="['promotion:mall-app:update']"
@@ -32,6 +32,9 @@
             type="primary"
             @click="open(row)"
             >编辑</el-button
+          >
+          <el-button v-if="canReadPayBinding" link type="primary" @click="payBindingRef?.open(row)"
+            >支付绑定</el-button
           >
         </template>
       </el-table-column>
@@ -68,9 +71,12 @@
       <el-button type="primary" :loading="saving" @click="save">保存</el-button>
     </template>
   </Dialog>
+  <PayBindingDialog ref="payBindingRef" />
 </template>
 <script setup lang="ts">
 import '@/views/mall/components/mall-surface.css'
+import PayBindingDialog from './PayBindingDialog.vue'
+import { checkPermi } from '@/utils/permission'
 import type { FormInstance } from 'element-plus'
 import {
   createMallApp,
@@ -80,6 +86,10 @@ import {
 } from '@/api/mall/promotion/mallApp'
 
 defineOptions({ name: 'MallApplication' })
+const canReadPayBinding = computed(
+  () => checkPermi(['promotion:mall-app:query']) && checkPermi(['pay:app:query'])
+)
+const payBindingRef = ref<InstanceType<typeof PayBindingDialog>>()
 const apps = ref<MallApp[]>([])
 const loading = ref(false)
 const saving = ref(false)

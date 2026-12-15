@@ -37,3 +37,23 @@ export const updateMallAppPage = (data: Omit<MallAppPage, 'published'>) =>
   request.put({ url: pages + '/update', data })
 export const publishMallAppPage = (id: number) =>
   request.put({ url: pages + '/publish', data: { id } })
+
+export type MallAppPayBinding = {
+  appId: number
+  payAppId: number | null
+  channelCodes: string[]
+}
+
+export type MallPayAppOption = {
+  id: number
+  name: string
+  channelCodes: string[]
+}
+
+const payBinding = '/trade/mall-app/pay-binding'
+export const getMallAppPayBinding = (appId: number) =>
+  request.get<MallAppPayBinding>({ url: payBinding + '/get', params: { appId } })
+export const getMallPayAppOptions = () =>
+  request.get<MallPayAppOption[]>({ url: payBinding + '/options' })
+export const updateMallAppPayBinding = ({ appId, payAppId, channelCodes }: MallAppPayBinding) =>
+  request.put<boolean>({ url: payBinding + '/update', data: { appId, payAppId, channelCodes } })
