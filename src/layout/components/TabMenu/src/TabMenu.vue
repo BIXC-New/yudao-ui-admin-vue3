@@ -10,6 +10,7 @@ import { cloneDeep } from 'lodash-es'
 import { filterMenusPath, initTabMap, tabPathMap } from './helper'
 import { useDesign } from '@/hooks/web/useDesign'
 import { isUrl } from '@/utils/is'
+import { openSafeUrl } from '@/utils/url'
 import { createRouteLocation } from '@/utils/routeParams'
 import { getRouteTitle } from '@/utils/routeTitle'
 import { getRootPath, isHeaderMixedNavLayout, isTwoColumnLayout } from '@/utils/layout'
@@ -252,11 +253,11 @@ export default defineComponent({
     const tabClick = (item: AppRouteRecordRaw) => {
       const link = item.meta?.link
       if (typeof link === 'string') {
-        window.open(link)
+        if (isUrl(link)) openSafeUrl(link)
         return
       }
       if (isUrl(item.path)) {
-        window.open(item.path)
+        openSafeUrl(item.path)
         return
       }
       const newPath = normalizeMenuTargetPath(item.path)

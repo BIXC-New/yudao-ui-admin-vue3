@@ -36,7 +36,7 @@ const ignoreMsgs = [
 export const isRelogin = { show: false }
 // Axios 无感知刷新令牌，参考 https://www.dashingdog.cn/article/11 与 https://segmentfault.com/a/1190000020210980 实现
 // 请求队列
-let requestList: any[] = []
+let requestList: ((refreshed: boolean) => void)[] = []
 // 是否正在刷新中
 let isRefreshToken = false
 // 请求白名单，无须 token 的接口
@@ -203,6 +203,15 @@ service.interceptors.response.use(
       // 如果是忽略的错误码，直接返回 msg 异常
       return Promise.reject(msg)
     } else if (code === 401) {
+      const retryConfig = config as InternalAxiosRequestConfig & { authRefreshAttempted?: boolean }
+      if (retryConfig.authRefreshAttempted) return handleAuthorized()
+      const retryWithFreshToken = () => {
+        retryConfig.authRefreshAttempted = true
+        retryConfig.headers.Authorization = 'Bearer ' + getAccessToken()
+        // 请求体已是首次发送的密文，不再次加密。
+        if (retryConfig.headers.isEncrypt) retryConfig.headers.isEncrypted = true
+        return service(retryConfig)
+      }
       // 如果未认证，并且未进行刷新令牌，说明可能是访问令牌过期了
       if (!isRefreshToken) {
         // 1. 如果获取不到刷新令牌，则只能执行登出操作。不进入刷新状态，否则之后的 401 请求会一直排队等待
@@ -214,22 +223,20 @@ service.interceptors.response.use(
         try {
           const refreshTokenRes = await refreshToken()
           // 2.1 刷新成功，则回放队列的请求 + 当前请求
-          setToken((await refreshTokenRes).data.data)
-          config.headers!.Authorization = 'Bearer ' + getAccessToken()
-          requestList.forEach((cb: any) => {
-            cb()
-          })
-          requestList = []
-          if ((config!.headers || {}).isEncrypt) {
-            ;(config!.headers || {}).isEncrypted = true
+          const { code, data: renewedTokens } = refreshTokenRes.data
+          if (
+            (code !== 0 && code !== 200) ||
+            !renewedTokens?.accessToken ||
+            !renewedTokens?.refreshToken
+          ) {
+            throw new Error('Token refresh failed')
           }
-          return service(config)
+          setToken(renewedTokens)
+          requestList.forEach((cb) => cb(true))
+          return retryWithFreshToken()
         } catch (e) {
-          // 为什么需要 catch 异常呢？刷新失败时，请求因为 Promise.reject 触发异常。
-          // 2.2 刷新失败，只回放队列的请求
-          requestList.forEach((cb: any) => {
-            cb()
-          })
+          // 刷新失败不回放任何排队请求，避免重复提交或继续使用旧令牌。
+          requestList.forEach((cb) => cb(false))
           // 提示是否要登出。即不回放当前请求！不然会形成递归
           return handleAuthorized()
         } finally {
@@ -238,14 +245,13 @@ service.interceptors.response.use(
         }
       } else {
         // 添加到队列，等待刷新获取到新的令牌
-        return new Promise((resolve) => {
-          requestList.push(() => {
-            config.headers!.Authorization = 'Bearer ' + getAccessToken() // 让每个请求携带自定义token 请根据实际情况自行修改
-            // 回放时请求体已是首次发送的密文，标记已加密，避免请求拦截器二次加密
-            if ((config!.headers || {}).isEncrypt) {
-              ;(config!.headers || {}).isEncrypted = true
+        return new Promise((resolve, reject) => {
+          requestList.push((refreshed) => {
+            if (refreshed) {
+              resolve(retryWithFreshToken())
+            } else {
+              reject(new Error(t('login.credentialFailure')))
             }
-            resolve(service(config))
           })
         })
       }
@@ -321,8 +327,8 @@ const refreshToken = async () => {
   // tenant-id 只随本次刷新请求发送，不写入 axios.defaults：避免遗留到之后的裸 axios 请求和新建的 axios 实例
   // （如 createRequest 创建的通用实例会按 Axios 标准继承全局 defaults）
   return await axios.post(
-    base_url + '/system/auth/refresh-token?refreshToken=' + getRefreshToken(),
-    undefined,
+    base_url + '/system/auth/refresh-token',
+    { refreshToken: getRefreshToken() },
     { headers: { 'tenant-id': getTenantId() } }
   )
 }

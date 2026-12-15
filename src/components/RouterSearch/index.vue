@@ -54,6 +54,7 @@ import type { RouteRecordNormalized } from 'vue-router'
 import { getRouteTitle } from '@/utils/routeTitle'
 import { createRouteLocation, resolveDynamicPath } from '@/utils/routeParams'
 import { isUrl } from '@/utils/is'
+import { openSafeUrl } from '@/utils/url'
 
 const props = defineProps({
   isModal: {
@@ -125,11 +126,11 @@ function handleChange(path: string) {
   if (!route) return
   const link = route.meta?.link
   if (typeof link === 'string') {
-    window.open(link)
+    if (isUrl(link)) openSafeUrl(link)
     return
   }
   if (isUrl(route.path)) {
-    window.open(route.path)
+    openSafeUrl(route.path)
     return
   }
   const name = typeof route.name === 'string' ? route.name : undefined

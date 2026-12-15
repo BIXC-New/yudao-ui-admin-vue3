@@ -7,6 +7,7 @@ import { usePermissionStore } from '@/store/modules/permission'
 import { useRenderMenuItem } from './components/useRenderMenuItem'
 import { hasOneShowingChild } from './helper'
 import { isUrl } from '@/utils/is'
+import { openSafeUrl } from '@/utils/url'
 import { useDesign } from '@/hooks/web/useDesign'
 import { createRouteLocation, resolveDynamicPath } from '@/utils/routeParams'
 import { isHeaderNavLayout, isHorizontalMenuLayout, isTwoColumnLayout } from '@/utils/layout'
@@ -414,14 +415,14 @@ export default defineComponent({
       }
       // 自定义事件
       if (isUrl(index)) {
-        window.open(index)
+        openSafeUrl(index)
       } else {
         const routeInfo = props.rootOnly
           ? getRootMenuRoute(permissionStore.getRouters, index)
           : findRouteByPath(permissionStore.getRouters, index)
         const link = routeInfo?.route.meta?.link
         if (typeof link === 'string') {
-          window.open(link)
+          if (isUrl(link)) openSafeUrl(link)
           return
         }
         const targetPath =

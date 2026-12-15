@@ -58,7 +58,7 @@
         ref="mdContainerRef"
         class="absolute inset-0 overflow-y-auto bg-[var(--el-bg-color)] px-24px py-16px"
       >
-        <div class="leading-[1.7] break-words" v-html="html"></div>
+        <div class="leading-[1.7] break-words" v-dompurify-html="html"></div>
       </div>
 
       <div v-show="!isGenerating" class="wh-full relative">
