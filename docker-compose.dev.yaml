@@ -14,6 +14,8 @@ services:
     environment:
       # 容器内无法打开浏览器，覆盖 .env 中的 VITE_OPEN
       VITE_OPEN: 'false'
+      # 保留容器原有直连：宿主的 localhost 后端不在 Vite 容器内。
+      VITE_DEV_API_PROXY: 'false'
     volumes:
       # 源码运行时挂载，修改后由 Vite 热更新
       - .:/app

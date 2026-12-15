@@ -18,7 +18,7 @@ function getRelativeScssUsePath(filename: string, targetPath: string) {
 }
 
 // https://vitejs.dev/config/
-export default ({ command, mode }: ConfigEnv): UserConfig => {
+export default ({ command, mode, isPreview }: ConfigEnv): UserConfig => {
   const isBuild = command === 'build'
   // 统一使用 Vite 解析后的 mode，兼容 --mode=x、--host 在前等任意参数顺序
   const env = loadEnv(mode, root) as any
@@ -43,6 +43,37 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
       throw new Error('Admin API must use HTTPS')
     }
   }
+  const localDev =
+    command === 'serve' && !isPreview && ['env.local', 'dev', 'development'].includes(mode)
+  const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]'])
+  const apiPrefix = String(env.VITE_API_URL ?? '')
+  const localApiTarget = (() => {
+    if (
+      !localDev ||
+      env.VITE_DEV_API_PROXY === 'false' ||
+      (process.env.VITE_BASE_URL !== undefined && env.VITE_DEV_API_PROXY !== 'true') ||
+      !/^\/[a-zA-Z0-9_/-]+$/.test(apiPrefix) ||
+      apiPrefix.startsWith('//') ||
+      apiPrefix.endsWith('/')
+    )
+      return undefined
+    try {
+      const url = new URL(env.VITE_BASE_URL)
+      if (
+        !loopbackHosts.has(url.hostname) ||
+        !['http:', 'https:'].includes(url.protocol) ||
+        url.username ||
+        url.password ||
+        url.pathname !== '/' ||
+        url.search ||
+        url.hash
+      )
+        return undefined
+      return url.origin
+    } catch {
+      return undefined
+    }
+  })()
   const variablesScssPath = pathResolve('src/styles/variables.scss')
   // CSS 产物目标：VITE_CSS_TARGET 为逗号分隔的目标（如 chrome87,safari14），设置时用于 CSS 转换与压缩，
   // 避免 autoprefixer 加的前缀按默认现代目标被剔除；未设置保持 Vite 默认。只影响 CSS，不代表 JS 及依赖兼容这些浏览器；无效目标构建报错
@@ -53,22 +84,56 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
   return {
     base: env.VITE_BASE_PATH,
     define: {
-      __AUTH_LOCAL_DEV__: !isBuild && ['env.local', 'dev', 'development'].includes(mode)
+      __AUTH_LOCAL_DEV__: localDev,
+      __DEV_ADMIN_API_PROXY__: !!localApiTarget
     },
     // 服务端渲染
     server: {
       port: env.VITE_PORT, // 端口号
-      host: '0.0.0.0',
-      open: env.VITE_OPEN === 'true'
-      // 本地跨域代理. 目前注释的原因：暂时没有用途，server 端已经支持跨域
-      // proxy: {
-      //   ['/admin-api']: {
-      //     target: env.VITE_BASE_URL,
-      //     ws: false,
-      //     changeOrigin: true,
-      //     rewrite: (path) => path.replace(new RegExp(`^/admin-api`), ''),
-      //   },
-      // },
+      // 默认只在回环监听代理；容器、远程调试可显式使用原有直连模式。
+      host: localApiTarget ? 'localhost' : '0.0.0.0',
+      open: env.VITE_OPEN === 'true',
+      proxy: localApiTarget
+        ? {
+            // 后端直接处理该前缀；不剥离 /admin-api，不转发其它路由。
+            [`^${apiPrefix}(?:/|\\?|$)`]: {
+              target: localApiTarget,
+              changeOrigin: true,
+              bypass(req) {
+                // 即使显式用 --host 开放 Vite 页面，也不能从局域网或跨站调用本机代理。
+                const address = req.socket.remoteAddress
+                if (address !== '127.0.0.1' && address !== '::1' && address !== '::ffff:127.0.0.1')
+                  return false
+                try {
+                  const scheme =
+                    'encrypted' in req.socket && req.socket.encrypted ? 'https' : 'http'
+                  const origin = new URL(`${scheme}://${req.headers.host ?? ''}`)
+                  if (
+                    !loopbackHosts.has(origin.hostname) ||
+                    (req.headers.origin && req.headers.origin !== origin.origin)
+                  )
+                    return false
+                } catch {
+                  return false
+                }
+              },
+              configure(proxy) {
+                proxy.on('proxyRes', (upstream) => {
+                  if (
+                    (upstream.statusCode ?? 0) >= 300 &&
+                    (upstream.statusCode ?? 0) < 400 &&
+                    upstream.headers.location
+                  ) {
+                    // 防止浏览器自动跟随重定向，特别是 307/308 可携带原密码请求体。
+                    upstream.statusCode = 502
+                    upstream.statusMessage = 'Blocked upstream redirect'
+                    delete upstream.headers.location
+                  }
+                })
+              }
+            }
+          }
+        : undefined
     },
     // 项目使用的vite插件。 单独提取到build/vite/plugin中管理
     plugins: [

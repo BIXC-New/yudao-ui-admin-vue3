@@ -17,6 +17,10 @@
 * 启动文档：<https://doc.iocoder.cn/quick-start/>
 * 视频教程：<https://doc.iocoder.cn/video/>
 
+### 本地接口开发
+
+后端监听本机 `48080` 后，用 `pnpm dev --port 81` 启动管理端，浏览器访问 `http://localhost:81`。共享管理 API 默认通过同源 Vite 代理访问，浏览器请求形如 `/admin-api/...`，保留后端原路径。代理只在本地开发运行，不影响生产构建。若明确要测试直接跨域、使用开发容器或单独配置服务地址，设置 `VITE_DEV_API_PROXY=false` 或通过启动环境显式传入 `VITE_BASE_URL`，并由目标后端正确配置 CORS。
+
 ## 🐯 平台简介
 
 **芋道**，以开发者为中心，打造中国第一流的快速开发平台，全部开源，个人与企业可 100% 免费使用。

@@ -7,6 +7,7 @@ declare module '*.vue' {
 }
 
 declare const __AUTH_LOCAL_DEV__: boolean
+declare const __DEV_ADMIN_API_PROXY__: boolean
 
 interface ImportMetaEnv {
   readonly VITE_APP_TITLE: string
