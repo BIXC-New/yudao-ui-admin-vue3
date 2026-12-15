@@ -10,7 +10,7 @@
     <el-tabs v-model="activeTab">
       <!-- AI 生成 -->
       <el-tab-pane label="AI 生成" name="ai">
-        <el-form label-position="top" @submit.prevent>
+        <el-form label-position="left" data-horizontal-fields @submit.prevent>
           <el-form-item label="模型" required>
             <ModelSelect
               v-model="formData.modelId"
@@ -45,7 +45,7 @@
       </el-tab-pane>
       <!-- 已有 Markdown -->
       <el-tab-pane label="已有 Markdown" name="markdown">
-        <el-form label-position="top" @submit.prevent>
+        <el-form label-position="left" data-horizontal-fields @submit.prevent>
           <el-form-item label="Markdown 内容">
             <el-input
               v-model="markdown"

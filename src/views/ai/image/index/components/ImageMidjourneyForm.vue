@@ -2,7 +2,7 @@
 <template>
   <div class="flex min-h-0 flex-1 flex-col">
     <!-- 参数区单独滚动；生成按钮在下方单独占一行（与 AI 对话左侧底栏的布局方式一致） -->
-    <el-form label-position="top" class="min-h-0 flex-1 overflow-y-auto">
+    <el-form label-position="left" data-horizontal-fields class="min-h-0 flex-1 overflow-y-auto">
       <!-- 模式 -->
       <el-form-item label="模式">
         <el-radio-group v-model="mode">

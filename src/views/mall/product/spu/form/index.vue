@@ -2,7 +2,6 @@
   <ContentWrap class="mall-surface" v-loading="formLoading">
     <section v-if="!isDetail && !params.id" class="source-import">
       <h3>从第三方平台引入商品</h3>
-      <p>选择货源平台，输入商品链接或 ID，采集结果将填入下方表单。</p>
       <div class="source-tools">
         <el-select
           v-model="importForm.platformId"
@@ -96,7 +95,7 @@
       <el-tab-pane label="多语言" name="translations" lazy>
         <el-form label-width="120px">
           <TranslationPanel v-slot="{ locale }"
-            ><el-form-item label-position="top" label="名称">
+            ><el-form-item label-position="left" data-horizontal-fields label="名称">
               <AppTranslationInput
                 :locale="locale"
                 v-model="formData.translations"
@@ -105,7 +104,7 @@
                 :readonly="isDetail"
               />
             </el-form-item>
-            <el-form-item label-position="top" label="简介">
+            <el-form-item label-position="left" data-horizontal-fields label="简介">
               <AppTranslationInput
                 :locale="locale"
                 v-model="formData.translations"
@@ -115,7 +114,7 @@
                 :readonly="isDetail"
               />
             </el-form-item>
-            <el-form-item label-position="top" label="详情">
+            <el-form-item label-position="left" data-horizontal-fields label="详情">
               <AppTranslationInput
                 :locale="locale"
                 v-model="formData.translations"

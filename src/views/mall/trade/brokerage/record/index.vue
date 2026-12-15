@@ -7,7 +7,7 @@
     <el-form
       :model="queryParams"
       ref="queryFormRef"
-      label-position="top"
+      label-position="left" data-horizontal-fields
     >
       <el-form-item label="用户编号" prop="userId">
         <el-input

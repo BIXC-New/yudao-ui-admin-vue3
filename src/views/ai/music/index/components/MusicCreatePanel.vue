@@ -6,7 +6,7 @@
       ref="formRef"
       :model="formData"
       :rules="formRules"
-      label-position="top"
+      label-position="left" data-horizontal-fields
       v-loading="uploading"
       element-loading-text="音频上传中..."
     >

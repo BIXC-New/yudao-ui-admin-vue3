@@ -71,7 +71,7 @@
           <el-form-item
             label="所属流程"
             class="font-bold"
-            label-position="top"
+            label-position="left" data-horizontal-fields
             prop="processDefinitionKey"
           >
             <el-select
@@ -89,7 +89,7 @@
               />
             </el-select>
           </el-form-item>
-          <el-form-item label="发起时间" class="font-bold" label-position="top" prop="createTime">
+          <el-form-item label="发起时间" class="font-bold" label-position="left" data-horizontal-fields prop="createTime">
             <el-date-picker
               v-model="queryParams.createTime"
               value-format="YYYY-MM-DD HH:mm:ss"
@@ -100,7 +100,7 @@
               class="w-240px!"
             />
           </el-form-item>
-          <el-form-item class="font-bold" label-position="top">
+          <el-form-item class="font-bold" label-position="left" data-horizontal-fields>
             <div class="flex justify-end w-full">
               <el-button @click="resetQuery">清空</el-button>
               <el-button @click="showPopover = false">取消</el-button>

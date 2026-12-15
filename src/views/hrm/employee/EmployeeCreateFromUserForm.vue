@@ -15,7 +15,7 @@
       </span>
     </div>
 
-    <el-form ref="formRef" :model="formData" label-position="top">
+    <el-form ref="formRef" :model="formData" label-position="left" data-horizontal-fields>
       <el-table
         v-loading="loading"
         :data="formData.employees"

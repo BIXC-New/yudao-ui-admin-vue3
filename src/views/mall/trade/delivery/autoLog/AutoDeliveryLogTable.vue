@@ -1,30 +1,35 @@
 <template>
-  <el-form :inline="true" :model="query">
+  <el-form
+    class="merchant-filters delivery-log-filters"
+    label-position="left"
+    data-horizontal-fields
+    :model="query"
+    @submit.prevent="search"
+  >
     <el-form-item v-if="query.orderId == null" label="订单号">
-      <el-input v-model.trim="query.orderNo" clearable @keyup.enter="search" />
+      <el-input v-model.trim="query.orderNo" clearable placeholder="请输入订单号" />
     </el-form-item>
     <el-form-item v-if="query.orderId == null" label="配送方式">
-      <el-select v-model="query.deliveryType" clearable class="!w-140px" @change="search">
+      <el-select v-model="query.deliveryType" clearable @change="search">
         <el-option label="快递发货" :value="1" />
         <el-option label="同城配送" :value="3" />
       </el-select>
     </el-form-item>
     <el-form-item label="平台配送单号">
-      <el-input v-model.trim="query.platformOrderId" clearable @keyup.enter="search" />
+      <el-input v-model.trim="query.platformOrderId" clearable placeholder="请输入平台单号" />
     </el-form-item>
-    <el-form-item label="下单时间">
+    <el-form-item label="下单时间" class="delivery-log-time">
       <el-date-picker
         v-model="query.createTime"
         type="datetimerange"
         value-format="YYYY-MM-DD HH:mm:ss"
         start-placeholder="开始时间"
         end-placeholder="结束时间"
-        class="!w-340px"
         @change="search"
       />
     </el-form-item>
     <el-form-item label="配送平台">
-      <el-select v-model="query.provider" clearable class="!w-180px" @change="search">
+      <el-select v-model="query.provider" clearable @change="search">
         <el-option
           v-for="platform in providers"
           :key="platform.code"
@@ -34,7 +39,7 @@
       </el-select>
     </el-form-item>
     <el-form-item label="处理状态">
-      <el-select v-model="query.status" clearable class="!w-180px" @change="search">
+      <el-select v-model="query.status" clearable @change="search">
         <el-option
           v-for="(label, status) in shipmentStatusText"
           :key="status"
@@ -43,10 +48,10 @@
         />
       </el-select>
     </el-form-item>
-    <el-form-item>
-      <el-button @click="search">查询</el-button>
+    <div class="merchant-actions">
+      <el-button type="primary" native-type="submit">查询</el-button>
       <el-button @click="refreshList">刷新列表</el-button>
-    </el-form-item>
+    </div>
   </el-form>
   <el-table v-loading="loading" :data="rows" row-key="id" empty-text="暂无配送记录">
     <el-table-column type="expand" width="48">
@@ -286,3 +291,16 @@ onMounted(async () => {
   ])
 })
 </script>
+
+<style scoped src="@/views/mall/components/merchant-workspace.css"></style>
+<style scoped>
+.delivery-log-filters {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+}
+.delivery-log-filters :deep(.el-form-item__label) {
+  width: 98px;
+}
+.delivery-log-time :deep(.el-range-input) {
+  min-width: 0;
+}
+</style>

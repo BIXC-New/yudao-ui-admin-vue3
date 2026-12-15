@@ -51,7 +51,7 @@
               :model="loginData.loginForm"
               :rules="LoginRules"
               class="login-form"
-              label-position="top"
+              label-position="left" data-horizontal-fields
               label-width="120px"
               size="large"
             >

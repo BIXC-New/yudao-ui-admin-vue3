@@ -4,12 +4,12 @@
     class="merchant-workspace mall-surface"
     :body-style="{ padding: 'clamp(16px, 2vw, 24px)', overflow: 'hidden' }"
   >
-    <header class="merchant-heading"
-      ><div><h2>第三方货源平台</h2><p>管理商品采集所用的平台、连接方式和授权。</p></div
-      ><strong>共 {{ total }} 个配置</strong></header
-    >
+    <header class="merchant-heading">
+      <h2>第三方货源平台</h2>
+      <strong>共 {{ total }} 个配置</strong>
+    </header>
     <!-- 搜索工作栏 -->
-    <el-form ref="queryFormRef" class="merchant-filters" label-position="top" :model="queryParams">
+    <el-form ref="queryFormRef" class="merchant-filters" label-position="left" data-horizontal-fields :model="queryParams">
       <el-form-item label="配置名称" prop="name">
         <el-input
           v-model="queryParams.name"

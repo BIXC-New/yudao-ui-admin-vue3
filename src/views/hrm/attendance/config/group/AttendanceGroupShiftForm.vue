@@ -1,6 +1,6 @@
 <template>
   <Dialog v-model="dialogVisible" :title="dialogTitle" width="760">
-    <el-form ref="formRef" :model="formData" :rules="formRules" label-position="top">
+    <el-form ref="formRef" :model="formData" :rules="formRules" label-position="left" data-horizontal-fields>
       <el-form-item label="工作日" prop="weeks">
         <el-checkbox-group v-model="formData.weeks">
           <el-checkbox v-for="item in HRM_WEEK_OPTIONS" :key="item.value" :value="item.value">

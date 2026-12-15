@@ -5,7 +5,7 @@
     :model="registerData.registerForm"
     :rules="registerRules"
     class="login-form"
-    label-position="top"
+    label-position="left" data-horizontal-fields
     label-width="120px"
     size="large"
   >

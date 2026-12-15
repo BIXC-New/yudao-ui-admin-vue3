@@ -1,6 +1,6 @@
 <template>
-  <ContentWrap class="mall-surface mall-search">
-    <h2 class="mall-page-title">自动配送记录</h2>
+  <ContentWrap class="mall-surface">
+    <h2 class="mall-page-title">配送下单日志</h2>
     <AutoDeliveryLogTable />
   </ContentWrap>
 </template>

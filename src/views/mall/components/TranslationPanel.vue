@@ -112,9 +112,6 @@ header {
 }
 .fields :deep(.el-form-item__label) {
   color: var(--el-text-color-primary);
-  margin-bottom: 8px;
-  line-height: 20px;
-  height: auto;
   font-weight: 600;
 }
 .fields :deep(.el-form-item__content) {
@@ -151,21 +148,5 @@ header {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-}
-@media (max-width: 600px) {
-  .mall-translation-dialog .el-form-item {
-    display: block;
-  }
-  .mall-translation-dialog .el-form-item__label {
-    justify-content: flex-start;
-    width: auto !important;
-    height: auto;
-    margin-bottom: 8px;
-    line-height: 20px;
-  }
-  .mall-translation-dialog .el-form-item__content {
-    min-width: 0;
-    margin-left: 0 !important;
-  }
 }
 </style>

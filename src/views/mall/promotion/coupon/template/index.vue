@@ -6,7 +6,7 @@
     <h2 class="mall-page-title">优惠券模板</h2>
     <el-form
       ref="queryFormRef"
-      label-position="top"
+      label-position="left" data-horizontal-fields
       :model="queryParams"
     >
       <el-form-item label="优惠券名称" prop="name">

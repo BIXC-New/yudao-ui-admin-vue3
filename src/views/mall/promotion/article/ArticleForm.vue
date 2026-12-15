@@ -103,7 +103,7 @@
         </el-col>
       </el-row>
       <TranslationPanel v-slot="{ locale }"
-        ><el-form-item label-position="top" label="标题">
+        ><el-form-item label-position="left" data-horizontal-fields label="标题">
           <AppTranslationInput
             :locale="locale"
             v-model="formData.translations"
@@ -111,7 +111,7 @@
             field="title"
           />
         </el-form-item>
-        <el-form-item label-position="top" label="作者">
+        <el-form-item label-position="left" data-horizontal-fields label="作者">
           <AppTranslationInput
             :locale="locale"
             v-model="formData.translations"
@@ -119,7 +119,7 @@
             field="author"
           />
         </el-form-item>
-        <el-form-item label-position="top" label="简介">
+        <el-form-item label-position="left" data-horizontal-fields label="简介">
           <AppTranslationInput
             :locale="locale"
             v-model="formData.translations"
@@ -128,7 +128,7 @@
             variant="textarea"
           />
         </el-form-item>
-        <el-form-item label-position="top" label="内容">
+        <el-form-item label-position="left" data-horizontal-fields label="内容">
           <AppTranslationInput
             :locale="locale"
             v-model="formData.translations"

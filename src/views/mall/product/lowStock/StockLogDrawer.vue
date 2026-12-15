@@ -3,7 +3,7 @@
     <p class="merchant-note">
       {{ coverageStartAt ? '采集起点 ' + formatDate(coverageStartAt) : '流水从功能启用后开始记录' }}
     </p>
-    <el-form class="merchant-filters" label-position="top" style="margin-top: 16px">
+    <el-form class="merchant-filters" label-position="left" data-horizontal-fields style="margin-top: 16px">
       <el-form-item label="变动类型">
         <el-select v-model="eventType" clearable @change="search">
           <el-option v-for="(label, key) in labels" :key="key" :label="label" :value="key" />

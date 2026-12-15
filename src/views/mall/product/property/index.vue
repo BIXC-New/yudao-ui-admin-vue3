@@ -6,7 +6,7 @@
     <h2 class="mall-page-title">商品属性</h2>
     <el-form
       ref="queryFormRef"
-      label-position="top"
+      label-position="left" data-horizontal-fields
       :model="queryParams"
     >
       <el-form-item label="名称" prop="name">

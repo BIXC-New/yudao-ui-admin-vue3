@@ -26,7 +26,7 @@
     <el-tabs type="border-card" v-model="activeTabName">
       <el-tab-pane label="子流程" name="child">
         <div>
-          <el-form ref="formRef" :model="configForm" label-position="top" :rules="formRules">
+          <el-form ref="formRef" :model="configForm" label-position="left" data-horizontal-fields :rules="formRules">
             <el-form-item label="是否异步" prop="async">
               <el-switch v-model="configForm.async" active-text="异步" inactive-text="不异步" />
             </el-form-item>

@@ -7,7 +7,7 @@
     <el-form
       :model="queryParams"
       ref="queryFormRef"
-      label-position="top"
+      label-position="left" data-horizontal-fields
     >
       <el-form-item label="回复状态" prop="replyStatus">
         <el-select v-model="queryParams.replyStatus" class="!w-240px">

@@ -7,7 +7,7 @@
     <h2 class="mall-page-title">交易订单</h2>
     <el-form
       ref="queryFormRef"
-      label-position="top"
+      label-position="left" data-horizontal-fields
       :model="queryParams"
     >
       <el-form-item label="订单状态" prop="status">

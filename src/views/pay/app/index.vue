@@ -5,11 +5,11 @@
     class="merchant-workspace"
     :body-style="{ padding: 'clamp(16px, 2vw, 24px)', overflow: 'hidden' }"
   >
-    <header class="merchant-heading"
-      ><div><h2>支付应用</h2><p>选择渠道名称可查看或编辑配置。带对勾的渠道已配置。</p></div
-      ><strong>共 {{ total }} 个应用</strong></header
-    >
-    <el-form ref="queryFormRef" class="merchant-filters" label-position="top" :model="queryParams">
+    <header class="merchant-heading">
+      <h2>支付应用</h2>
+      <strong>共 {{ total }} 个应用</strong>
+    </header>
+    <el-form ref="queryFormRef" class="merchant-filters" label-position="left" data-horizontal-fields :model="queryParams">
       <el-form-item label="应用名" prop="name">
         <el-input
           v-model="queryParams.name"

@@ -11,7 +11,7 @@
       <p class="pricing-hint">
         请按每件商品填写成本。运营和服务器分摊可以用同一期间的费用除以预计销量。
       </p>
-      <el-form :model="form" label-position="top" @submit.prevent>
+      <el-form :model="form" label-position="left" data-horizontal-fields @submit.prevent>
         <div class="pricing-fields">
           <el-form-item v-for="field in costFields" :key="field.key" :label="field.label">
             <el-input-number

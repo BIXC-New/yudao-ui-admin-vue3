@@ -9,7 +9,7 @@
   </el-form-item>
   <!-- 请求地址-->
   <el-form-item
-    label-position="top"
+    label-position="left" data-horizontal-fields
     label="请求地址"
     :prop="`${formItemPrefix}.url`"
     :rules="{
@@ -24,7 +24,7 @@
   <HttpRequestParamSetting :header="setting.header" :body="setting.body" :bind="formItemPrefix" />
   <!-- 返回值设置-->
   <div v-if="responseEnable">
-    <el-form-item label="返回值" label-position="top">
+    <el-form-item label="返回值" label-position="left" data-horizontal-fields>
       <el-alert
         title="通过请求返回值, 可以修改流程表单的值"
         type="warning"

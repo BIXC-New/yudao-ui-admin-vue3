@@ -26,7 +26,7 @@
             </el-button>
           </template>
           <div class="max-h-360px overflow-y-auto pr-4px">
-            <el-form-item class="font-bold" label="事项类型" label-position="top" prop="types">
+            <el-form-item class="font-bold" label="事项类型" label-position="left" data-horizontal-fields prop="types">
               <el-select
                 v-model="queryParams.types"
                 class="!w-full"
@@ -49,7 +49,7 @@
                 />
               </el-select>
             </el-form-item>
-            <el-form-item class="font-bold" label="状态" label-position="top" prop="statuses">
+            <el-form-item class="font-bold" label="状态" label-position="left" data-horizontal-fields prop="statuses">
               <el-select
                 v-model="queryParams.statuses"
                 class="!w-full"
@@ -64,7 +64,7 @@
                 <el-option label="已完成" :value="PmsWorkItemStatusType.COMPLETED" />
               </el-select>
             </el-form-item>
-            <el-form-item class="font-bold" label="优先级" label-position="top" prop="priorities">
+            <el-form-item class="font-bold" label="优先级" label-position="left" data-horizontal-fields prop="priorities">
               <el-select
                 v-model="queryParams.priorities"
                 class="!w-full"
@@ -86,7 +86,7 @@
               v-if="projectType === PmsProjectType.AGILE && !iterationId"
               class="font-bold"
               label="所属迭代"
-              label-position="top"
+              label-position="left" data-horizontal-fields
               prop="iterationIds"
             >
               <IterationSelect
@@ -101,7 +101,7 @@
               v-if="projectType === PmsProjectType.AGILE && !iterationId"
               class="font-bold"
               label="排除迭代"
-              label-position="top"
+              label-position="left" data-horizontal-fields
               prop="excludedIterationIds"
             >
               <IterationSelect
@@ -115,7 +115,7 @@
             <el-form-item
               class="font-bold"
               label="负责人"
-              label-position="top"
+              label-position="left" data-horizontal-fields
               prop="assigneeUserIds"
             >
               <ProjectMemberSelect
@@ -126,7 +126,7 @@
                 placeholder="全部负责人"
               />
             </el-form-item>
-            <el-form-item class="font-bold" label="标签" label-position="top" prop="labelIds">
+            <el-form-item class="font-bold" label="标签" label-position="left" data-horizontal-fields prop="labelIds">
               <WorkItemLabelSelect
                 v-model="queryParams.labelIds"
                 class="!w-full"

@@ -18,7 +18,7 @@
         <template #reference>
           <el-button><Icon icon="ep:filter" /> 更多条件</el-button>
         </template>
-        <el-form label-position="top">
+        <el-form label-position="left" data-horizontal-fields>
           <el-form-item label="起始科目">
             <FmsSubjectSelect
               v-model="query.startSubjectId"

@@ -1,6 +1,6 @@
 <template>
   <Dialog v-model="dialogVisible" title="凭证摘要库" width="620px">
-    <el-form ref="formRef" :model="formData" :rules="formRules" label-position="top">
+    <el-form ref="formRef" :model="formData" :rules="formRules" label-position="left" data-horizontal-fields>
       <el-form-item label="摘要内容" prop="content">
         <el-input
           v-model="formData.content"

@@ -41,7 +41,7 @@
     <el-tabs type="border-card" v-model="activeTabName" v-if="approveType === ApproveType.USER">
       <el-tab-pane :label="`${nodeTypeName}人`" name="user">
         <div>
-          <el-form ref="formRef" :model="configForm" label-position="top" :rules="formRules">
+          <el-form ref="formRef" :model="configForm" label-position="left" data-horizontal-fields :rules="formRules">
             <el-form-item :label="`${nodeTypeName}人设置`" prop="candidateStrategy">
               <el-radio-group
                 v-model="configForm.candidateStrategy"

@@ -3,10 +3,10 @@
     class="merchant-workspace mall-surface"
     :body-style="{ padding: 'clamp(16px, 2vw, 24px)', overflow: 'hidden' }"
   >
-    <header class="merchant-heading"
-      ><div><h2>订单异常</h2><p>按异常类型筛选，核对订单及关联的支付、退款记录。</p></div></header
-    >
-    <el-form class="merchant-filters" label-position="top" :model="query">
+    <header class="merchant-heading">
+      <h2>订单异常</h2>
+    </header>
+    <el-form class="merchant-filters" label-position="left" data-horizontal-fields :model="query">
       <el-form-item label="订单号">
         <el-input v-model="query.orderNo" clearable maxlength="64" @keyup.enter="search" />
       </el-form-item>

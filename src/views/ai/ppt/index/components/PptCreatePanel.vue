@@ -7,7 +7,7 @@
         粘贴你的大纲，或上传材料一键生成分镜和配图
       </div>
     </div>
-    <el-form ref="formRef" :model="formData" :rules="formRules" label-position="top">
+    <el-form ref="formRef" :model="formData" :rules="formRules" label-position="left" data-horizontal-fields>
       <!-- 格式 -->
       <el-form-item label="格式" prop="mode">
         <div class="grid grid-cols-2 w-full gap-8px">

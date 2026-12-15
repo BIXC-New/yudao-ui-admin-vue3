@@ -5,7 +5,7 @@
       ref="formRef"
       :model="formData"
       :rules="formRules"
-      label-position="top"
+      label-position="left" data-horizontal-fields
       class="[&_.el-form-item]:!mb-12px [&_.el-form-item__label]:!pb-2px"
     >
       <el-form-item label="打印类型" prop="paperType">

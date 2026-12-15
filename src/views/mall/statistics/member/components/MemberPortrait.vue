@@ -6,7 +6,7 @@
         <span>统计截至 {{ time(overview?.asOf) }}</span>
         <el-button :loading="loading" @click="load">刷新</el-button>
       </div>
-      <p>按最近一次有效实付时间与累计付单数分组，点击卡片筛选会员。分群不代表信用或消费能力。</p>
+
       <div class="groups">
         <button
           v-for="key in keys"
@@ -21,7 +21,7 @@
         </button>
       </div>
 
-      <el-form class="portrait-search" label-position="top" @submit.prevent="search">
+      <el-form class="portrait-search" label-position="left" data-horizontal-fields @submit.prevent="search">
         <el-form-item label="会员 ID">
           <el-input v-model.trim="id" clearable maxlength="19" placeholder="精确匹配" />
         </el-form-item>

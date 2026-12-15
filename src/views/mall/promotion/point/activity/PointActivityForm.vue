@@ -81,7 +81,7 @@
         </el-col>
       </el-row>
       <TranslationPanel v-slot="{ locale }"
-        ><el-form-item label-position="top" label="备注">
+        ><el-form-item label-position="left" data-horizontal-fields label="备注">
           <AppTranslationInput
             :locale="locale"
             v-model="formData.translations"

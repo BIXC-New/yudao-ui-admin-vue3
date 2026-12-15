@@ -4,7 +4,7 @@
       <div class="language-title">
         <div>
           <h3>商城默认语言</h3>
-          <p>首次访问时使用，顾客自行选择的语言优先。</p>
+
         </div>
         <el-button
           v-hasPermi="['trade:config:save']"
@@ -41,7 +41,7 @@
       v-loading="formLoading"
       :model="formData"
       :rules="formRules"
-      label-position="top"
+      label-position="left" data-horizontal-fields
       novalidate
       @submit.prevent="submitForm"
     >
@@ -196,7 +196,7 @@
           </section>
           <section class="rule-section">
             <h4>佣金结算</h4>
-            <p>交易成功后，按推广关系计算返佣。</p>
+
             <div class="form-grid">
               <el-form-item label="一级返佣比例" prop="brokerageFirstPercent">
                 <el-input-number
@@ -508,9 +508,6 @@ onMounted(() => {
   align-content: flex-start;
 }
 .trade-settings :deep(.el-form-item__label) {
-  line-height: 24px;
-  height: auto;
-  margin-bottom: 8px;
   color: var(--el-text-color-primary);
   font-weight: 500;
 }
@@ -627,8 +624,7 @@ onMounted(() => {
   background: var(--el-fill-color-light);
 }
 @container (max-width: 680px) {
-  .form-grid,
-  .reason-group label {
+  .form-grid {
     grid-template-columns: minmax(0, 1fr);
   }
   .reason-group label {

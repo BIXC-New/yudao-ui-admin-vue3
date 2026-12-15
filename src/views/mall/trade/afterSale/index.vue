@@ -4,7 +4,7 @@
   <!-- 搜索 -->
   <ContentWrap class="mall-surface mall-search">
     <h2 class="mall-page-title">售后管理</h2>
-    <el-form ref="queryFormRef" label-position="top" :model="queryParams">
+    <el-form ref="queryFormRef" label-position="left" data-horizontal-fields :model="queryParams">
       <el-form-item label="商品名称" prop="spuName">
         <el-input
           v-model="queryParams.spuName"

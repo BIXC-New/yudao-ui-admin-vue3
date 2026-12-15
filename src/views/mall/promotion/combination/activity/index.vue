@@ -6,7 +6,7 @@
     <!-- 搜索工作栏 -->
     <el-form
       ref="queryFormRef"
-      label-position="top"
+      label-position="left" data-horizontal-fields
       :model="queryParams"
     >
       <el-form-item label="活动名称" prop="name">

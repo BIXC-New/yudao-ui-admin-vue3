@@ -160,7 +160,7 @@
         </el-form-item>
       </template>
       <TranslationPanel v-slot="{ locale }"
-        ><el-form-item label-position="top" label="名称">
+        ><el-form-item label-position="left" data-horizontal-fields label="名称">
           <AppTranslationInput
             :locale="locale"
             v-model="formData.translations"
@@ -168,7 +168,7 @@
             field="name"
           />
         </el-form-item>
-        <el-form-item label-position="top" label="地区">
+        <el-form-item label-position="left" data-horizontal-fields label="地区">
           <AppTranslationInput
             :locale="locale"
             v-model="formData.translations"
@@ -176,7 +176,7 @@
             field="areaName"
           />
         </el-form-item>
-        <el-form-item label-position="top" label="详细地址">
+        <el-form-item label-position="left" data-horizontal-fields label="详细地址">
           <AppTranslationInput
             :locale="locale"
             v-model="formData.translations"
@@ -184,7 +184,7 @@
             field="detailAddress"
           />
         </el-form-item>
-        <el-form-item label-position="top" label="简介">
+        <el-form-item label-position="left" data-horizontal-fields label="简介">
           <AppTranslationInput
             :locale="locale"
             v-model="formData.translations"

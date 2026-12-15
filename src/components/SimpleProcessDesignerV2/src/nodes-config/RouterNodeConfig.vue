@@ -24,7 +24,7 @@
       </div>
     </template>
     <div>
-      <el-form label-position="top">
+      <el-form label-position="left" data-horizontal-fields>
         <el-card class="mb-15px" v-for="(item, index) in routerGroups" :key="index">
           <template #header>
             <div class="flex flex-items-center">

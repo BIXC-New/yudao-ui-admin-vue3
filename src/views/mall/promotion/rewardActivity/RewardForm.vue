@@ -67,7 +67,7 @@
         <el-input v-model="formData.remark" placeholder="请输入备注" />
       </el-form-item>
       <TranslationPanel v-slot="{ locale }"
-        ><el-form-item label-position="top" label="活动名称">
+        ><el-form-item label-position="left" data-horizontal-fields label="活动名称">
           <AppTranslationInput
             :locale="locale"
             v-model="formData.translations"

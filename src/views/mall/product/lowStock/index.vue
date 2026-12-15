@@ -3,12 +3,11 @@
     class="merchant-workspace mall-surface"
     :body-style="{ padding: 'clamp(16px, 2vw, 24px)', overflow: 'hidden' }"
   >
-    <header class="merchant-heading"
-      ><div
-        ><h2>低库存预警</h2><p>当前库存不超过 {{ effectiveThreshold }} 件的商品规格。</p></div
-      ><strong>{{ total }} 个 SKU</strong></header
-    >
-    <el-form class="merchant-filters" label-position="top" :model="query">
+    <header class="merchant-heading">
+      <h2>低库存预警</h2>
+      <strong>{{ total }} 个 SKU</strong>
+    </header>
+    <el-form class="merchant-filters" label-position="left" data-horizontal-fields :model="query">
       <el-form-item label="商品分类">
         <el-cascader
           v-model="query.categoryId"
@@ -102,7 +101,6 @@ const message = useMessage()
 const loading = ref(false)
 const rows = ref<LowStockRow[]>([])
 const total = ref(0)
-const effectiveThreshold = ref(10)
 const categories = ref<ReturnType<typeof handleTree>>([])
 const categoryProps = { ...defaultProps, checkStrictly: true }
 const drawer = ref<InstanceType<typeof StockLogDrawer>>()
@@ -125,7 +123,6 @@ const load = async () => {
     if (current === requestNumber) {
       rows.value = data.list
       total.value = data.total
-      effectiveThreshold.value = data.threshold
     }
   } finally {
     if (current === requestNumber) loading.value = false

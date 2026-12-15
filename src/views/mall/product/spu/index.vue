@@ -7,10 +7,10 @@
     class="merchant-workspace mall-surface"
     :body-style="{ padding: 'clamp(16px, 2vw, 24px)', overflow: 'hidden' }"
   >
-    <header class="merchant-heading"
-      ><div><h2>商品管理</h2><p>按来源和销售状态筛选商品，核对规格、价格与库存。</p></div></header
-    >
-    <el-form ref="queryFormRef" class="merchant-filters" label-position="top" :model="queryParams">
+    <header class="merchant-heading">
+      <h2>商品管理</h2>
+    </header>
+    <el-form ref="queryFormRef" class="merchant-filters" label-position="left" data-horizontal-fields :model="queryParams">
       <el-form-item label="商品名称" prop="name">
         <el-input
           v-model="queryParams.name"

@@ -10,7 +10,7 @@
       <el-button link @click="emit('close')"><Icon icon="ep:close" /></el-button>
     </div>
     <el-scrollbar class="flex-1">
-      <el-form label-position="top" class="px-16px pt-12px">
+      <el-form label-position="left" data-horizontal-fields class="px-16px pt-12px">
         <el-form-item label="名称">
           <el-input v-model="node.data.title" maxlength="60" />
         </el-form-item>

@@ -5,7 +5,7 @@
     <el-form
       :model="queryParams"
       ref="queryFormRef"
-      label-position="top"
+      label-position="left" data-horizontal-fields
     >
       <el-form-item label="属性项" prop="propertyId">
         <el-select v-model="queryParams.propertyId" class="!w-240px" disabled>

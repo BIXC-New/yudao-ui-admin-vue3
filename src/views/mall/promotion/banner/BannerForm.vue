@@ -65,7 +65,7 @@
         </el-col>
       </el-row>
       <TranslationPanel v-slot="{ locale }"
-        ><el-form-item label-position="top" label="标题">
+        ><el-form-item label-position="left" data-horizontal-fields label="标题">
           <AppTranslationInput
             :locale="locale"
             v-model="formData.translations"
@@ -73,7 +73,7 @@
             field="title"
           />
         </el-form-item>
-        <el-form-item label-position="top" label="图片">
+        <el-form-item label-position="left" data-horizontal-fields label="图片">
           <AppTranslationInput
             :locale="locale"
             v-model="formData.translations"

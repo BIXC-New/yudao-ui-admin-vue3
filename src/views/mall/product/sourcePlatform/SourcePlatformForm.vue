@@ -11,13 +11,13 @@
       v-loading="formLoading"
       :model="formData"
       :rules="formRules"
-      label-position="top"
+      label-position="left" data-horizontal-fields
       class="platform-form"
     >
       <section class="form-section" aria-label="平台标识">
         <header>
           <h3>平台标识</h3>
-          <p>名称用于在商品引入时区分不同配置。</p>
+
         </header>
         <div class="fields">
           <el-form-item label="配置名称" prop="name">
@@ -40,7 +40,7 @@
       <section class="form-section" aria-label="采集与授权">
         <header>
           <h3>采集与授权</h3>
-          <p>按平台提供的接入方式填写连接信息。</p>
+
         </header>
         <div class="fields">
           <el-form-item class="wide" label="采集方式" prop="fetchMode">
@@ -116,7 +116,7 @@
       <section class="form-section" aria-label="使用设置">
         <header>
           <h3>使用设置</h3>
-          <p>设置当前配置的可用状态和显示顺序。</p>
+
         </header>
         <div class="fields">
           <el-form-item label="状态" prop="status">
@@ -278,9 +278,6 @@ const submitForm = async () => {
 .fields .el-form-item {
   min-width: 0;
   margin: 0;
-}
-.fields :deep(.el-form-item__label) {
-  margin-bottom: 8px;
 }
 .fields :deep(.el-form-item__content) {
   min-width: 0;

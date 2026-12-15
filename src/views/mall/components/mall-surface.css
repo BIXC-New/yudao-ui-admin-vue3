@@ -26,22 +26,16 @@
 }
 .mall-search > .el-card__body > .el-form {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 248px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 286px), 1fr));
   gap: 16px 24px;
   margin: 0;
 }
 .mall-search .el-form > .el-form-item {
-  display: block;
   margin: 0;
   min-width: 0;
 }
 .mall-search .el-form-item > .el-form-item__label {
-  width: auto !important;
-  display: block;
-  height: auto;
-  margin: 0 0 8px;
   color: var(--el-text-color-regular);
-  line-height: 20px;
   font-weight: 500;
 }
 .mall-search .el-form-item > .el-form-item__content {
@@ -53,7 +47,7 @@
   width: 100% !important;
   max-width: 100%;
   min-width: 0;
-  flex: 1 1 144px;
+  flex: 1 1 0;
 }
 .mall-search .el-form-item__content > :is(.el-input,.el-select,.el-cascader) :is(.el-input__wrapper,.el-select__wrapper),
 .mall-search .el-form-item__content > .el-range-editor {

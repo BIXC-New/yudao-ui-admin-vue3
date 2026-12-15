@@ -1,0 +1,28 @@
+// Keep each label beside its control; narrow toolbars wrap whole fields, not labels.
+:where(.el-form[data-horizontal-fields]) .el-form-item:not(.is-no-label),
+.el-form-item[data-horizontal-fields],
+:where(.mall-translation-dialog) .el-form-item:not(.is-no-label) {
+  min-width: 0;
+
+  > .el-form-item__label {
+    height: auto;
+    min-width: min(5rem, 32%);
+    max-width: 42%;
+    display: block;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 20px;
+    padding-block: 6px;
+    margin-bottom: 0;
+  }
+
+  > .el-form-item__content {
+    min-width: 0;
+
+    > :is(.el-input, .el-select, .el-select-v2, .el-input-number, .el-date-editor, .el-cascader, .el-textarea) {
+      min-width: 0;
+      max-width: 100%;
+    }
+  }
+}

@@ -1,5 +1,5 @@
 <template>
-  <el-form ref="listenerFormRef" :model="configForm" label-position="top">
+  <el-form ref="listenerFormRef" :model="configForm" label-position="left" data-horizontal-fields>
     <div v-for="(listener, listenerIdx) in taskListener" :key="listenerIdx">
       <el-divider content-position="left">
         <el-text tag="b" size="large">{{ listener.name }}</el-text>

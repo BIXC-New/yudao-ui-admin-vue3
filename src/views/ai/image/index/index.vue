@@ -15,7 +15,7 @@
           选择模型后，表单按模型能力显示可用的参数
         </div>
       </div>
-      <el-form label-position="top">
+      <el-form label-position="left" data-horizontal-fields>
         <el-form-item label="模型">
           <el-select v-model="modelId" placeholder="请选择绘图模型" filterable class="!w-full">
             <el-option-group v-for="group in modelGroups" :key="group.label" :label="group.label">
