@@ -1,0 +1,129 @@
+<template>
+  <ContentWrap class="mall-surface">
+    <div class="flex flex-wrap items-center justify-between gap-12px mb-16px">
+      <h2 class="mall-page-title">应用管理</h2>
+      <el-button v-hasPermi="['promotion:mall-app:create']" type="primary" @click="open()">
+        新建应用
+      </el-button>
+    </div>
+    <el-table v-loading="loading" :data="apps" row-key="id" empty-text="暂无应用">
+      <el-table-column prop="name" label="应用名称" min-width="145" />
+      <el-table-column prop="appKey" label="应用标识" min-width="145" />
+      <el-table-column prop="miniAppId" label="微信 AppID" min-width="185" />
+      <el-table-column label="状态" width="90">
+        <template #default="{ row }"
+          ><el-tag :type="row.enabled ? 'success' : 'info'">{{
+            row.enabled ? '启用' : '停用'
+          }}</el-tag></template
+        >
+      </el-table-column>
+      <el-table-column label="发布状态" width="110">
+        <template #default="{ row }">
+          <el-tag :type="row.published ? 'success' : 'info'">{{
+            row.published ? '已发布' : '未发布'
+          }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="100">
+        <template #default="{ row }">
+          <el-button
+            v-hasPermi="['promotion:mall-app:update']"
+            link
+            type="primary"
+            @click="open(row)"
+            >编辑</el-button
+          >
+        </template>
+      </el-table-column>
+    </el-table>
+  </ContentWrap>
+  <Dialog v-model="visible" :title="form.id ? '编辑应用' : '新建应用'" :width="520">
+    <el-form
+      ref="formRef"
+      :model="form"
+      label-width="110px"
+      label-position="left"
+      data-horizontal-fields
+      @submit.prevent="save"
+    >
+      <el-form-item
+        label="应用名称"
+        prop="name"
+        :rules="[{ required: true, message: '请输入应用名称' }]"
+        ><el-input v-model.trim="form.name" maxlength="64"
+      /></el-form-item>
+      <el-form-item
+        label="应用标识"
+        prop="appKey"
+        :rules="[{ pattern: /^[a-z0-9-]+$/, message: '使用小写字母、数字和中划线' }]"
+        ><el-input v-model.trim="form.appKey" :readonly="!!form.id" maxlength="48"
+      /></el-form-item>
+      <el-form-item label="微信 AppID"
+        ><el-input v-model.trim="form.miniAppId" maxlength="32"
+      /></el-form-item>
+      <el-form-item label="启用"><el-switch v-model="form.enabled" /></el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="visible = false">取消</el-button>
+      <el-button type="primary" :loading="saving" @click="save">保存</el-button>
+    </template>
+  </Dialog>
+</template>
+<script setup lang="ts">
+import '@/views/mall/components/mall-surface.css'
+import type { FormInstance } from 'element-plus'
+import {
+  createMallApp,
+  listMallApps,
+  updateMallApp,
+  type MallApp
+} from '@/api/mall/promotion/mallApp'
+
+defineOptions({ name: 'MallApplication' })
+const apps = ref<MallApp[]>([])
+const loading = ref(false)
+const saving = ref(false)
+const visible = ref(false)
+const formRef = ref<FormInstance>()
+const empty = () => ({ id: 0, name: '', appKey: '', miniAppId: '', enabled: true })
+const form = ref(empty())
+const message = useMessage()
+const load = async () => {
+  loading.value = true
+  try {
+    apps.value = await listMallApps()
+  } finally {
+    loading.value = false
+  }
+}
+const open = (row?: MallApp) => {
+  form.value = row
+    ? {
+        id: row.id,
+        name: row.name,
+        appKey: row.appKey,
+        miniAppId: row.miniAppId ?? '',
+        enabled: row.enabled
+      }
+    : empty()
+  visible.value = true
+  nextTick(() => formRef.value?.clearValidate())
+}
+const save = async () => {
+  if (saving.value || !formRef.value) return
+  saving.value = true
+  try {
+    if (!(await formRef.value.validate().catch(() => false))) return
+    const { id, ...input } = form.value
+    const miniAppId = input.miniAppId || null
+    if (id) await updateMallApp({ id, ...input, miniAppId })
+    else await createMallApp({ ...input, miniAppId, appKey: input.appKey || undefined })
+    message.success('已保存')
+    visible.value = false
+    await load()
+  } finally {
+    saving.value = false
+  }
+}
+onMounted(load)
+</script>
