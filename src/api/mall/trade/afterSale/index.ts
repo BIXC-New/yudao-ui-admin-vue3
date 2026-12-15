@@ -90,9 +90,18 @@ export const getAfterSalePage = async (params: TradeAfterSalePageReqVO) => {
 }
 
 // 获得交易售后详情
-export const getAfterSale = async (id: any) => {
-  return await request.get<TradeAfterSaleDetailVO>({ url: `/trade/after-sale/get-detail?id=${id}` })
+export const getAfterSale = async (id: any, signal?: AbortSignal) => {
+  return await request.get<TradeAfterSaleDetailVO>({ url: `/trade/after-sale/get-detail?id=${id}`, signal, silentCancel: true })
 }
+
+// 凭证内容只通过当前后台认证请求下载，不作为公开图片地址。
+export const getAfterSaleEvidence = (afterSaleId: number, attachmentRef: string, signal: AbortSignal) =>
+  request.download<Blob>({
+    url: '/trade/after-sale/evidence/content',
+    params: { afterSaleId, attachmentRef },
+    signal,
+    silentCancel: true
+  })
 
 // 同意售后
 export const agree = async (id: any) => {

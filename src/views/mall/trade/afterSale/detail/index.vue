@@ -74,14 +74,20 @@
         {{ formData.applyDescription }}
       </el-descriptions-item>
       <el-descriptions-item label="凭证图片: ">
-        <el-image
-          v-for="(item, index) in formData.applyPicUrls || []"
-          :key="index"
-          :src="item"
-          :preview-src-list="formData.applyPicUrls || []"
-          class="mr-10px h-60px w-60px"
-          preview-teleported
-        />
+        <template v-for="(item, index) in evidenceRows" :key="index">
+          <el-image
+            v-if="item.src"
+            :src="item.src"
+            :preview-src-list="evidenceSources"
+            :initial-index="evidenceSources.indexOf(item.src)"
+            class="mr-10px h-60px w-60px"
+            fit="cover"
+            preview-teleported
+          />
+          <span v-else class="mr-10px text-[var(--el-text-color-secondary)]">
+            {{ item.pending ? '凭证加载中' : '凭证暂不可查看' }}
+          </span>
+        </template>
       </el-descriptions-item>
     </el-descriptions>
 
@@ -225,18 +231,34 @@ import { fenToYuan } from '@/utils'
 import { DICT_TYPE, getDictLabel, getDictObj } from '@/utils/dict'
 import { formatDate } from '@/utils/formatTime'
 import UpdateAuditReasonForm from '@/views/mall/trade/afterSale/form/AfterSaleDisagreeForm.vue'
+import { getSessionEpoch } from '@/store/modules/user'
+import { getAccessToken, getTenantId, getVisitTenantId } from '@/utils/auth'
+import { useEvidencePreview } from './useEvidencePreview'
 import { useTagsViewStore } from '@/store/modules/tagsView'
 
 defineOptions({ name: 'TradeAfterSaleDetail' })
 
 const { t } = useI18n() // 国际化
 const message = useMessage() // 消息弹窗
-const { params } = useRoute() // 查询参数
+const route = useRoute() // 查询参数
 const { push, currentRoute } = useRouter() // 路由
 const formData = ref<AfterSaleApi.TradeAfterSaleDetailVO>({
   order: {},
   logs: []
 } as AfterSaleApi.TradeAfterSaleDetailVO)
+const { rows: evidenceRows, sources: evidenceSources, load: loadEvidence, clear: clearEvidence } =
+  useEvidencePreview(AfterSaleApi.getAfterSaleEvidence)
+const detailRoute = route.name
+let detailEpoch = 0
+let active = true
+let detailController: AbortController | undefined
+const closeDetailRequest = () => {
+  detailEpoch++
+  detailController?.abort()
+  detailController = undefined
+  clearEvidence()
+}
+
 const payOrderDetailRef = ref<InstanceType<typeof PayOrderDetail>>()
 const payRefundDetailRef = ref<InstanceType<typeof PayRefundDetail>>()
 const updateAuditReasonFormRef = ref() // 拒绝售后表单 Ref
@@ -259,16 +281,30 @@ const getUserTypeColor = (type: number) => {
 
 /** 获得详情 */
 const getDetail = async () => {
-  const id = parseId(params.id)
-  if (id) {
-    const res = await AfterSaleApi.getAfterSale(id)
-    // 没有表单信息则关闭页面返回
+  closeDetailRequest()
+  const id = parseId(route.params.id)
+  if (!active || !id || route.name !== detailRoute || !getAccessToken()) return
+  const epoch = detailEpoch
+  const session = getSessionEpoch()
+  const tenant = getTenantId()
+  const visitTenant = getVisitTenantId()
+  const controller = new AbortController()
+  detailController = controller
+  const current = () => active && epoch === detailEpoch && route.name === detailRoute &&
+    id === parseId(route.params.id) && session === getSessionEpoch() && !!getAccessToken() &&
+    tenant === getTenantId() && visitTenant === getVisitTenantId()
+  try {
+    const res = await AfterSaleApi.getAfterSale(id, controller.signal)
+    if (!current()) return
     if (res == null) {
       message.notifyError('售后订单不存在')
       close()
       return
     }
     formData.value = res
+    loadEvidence(id, res.applyPicUrls || [], current)
+  } catch (error) {
+    if (current() && !controller.signal.aborted) throw error
   }
 }
 
@@ -366,8 +402,26 @@ const handleSyncRefunded = async () => {
     await getDetail()
   }
 }
-onMounted(async () => {
-  await getDetail()
+onMounted(getDetail)
+watch(() => route.params.id, () => {
+  if (active && route.name === detailRoute) {
+    formData.value = { order: {}, logs: [] } as AfterSaleApi.TradeAfterSaleDetailVO
+    void getDetail()
+  }
+})
+onDeactivated(() => {
+  active = false
+  closeDetailRequest()
+})
+onActivated(() => {
+  if (!active) {
+    active = true
+    void getDetail()
+  }
+})
+onBeforeUnmount(() => {
+  active = false
+  closeDetailRequest()
 })
 </script>
 <style lang="scss" scoped>

@@ -41,9 +41,9 @@ export const useUpload = (directory?: string) => {
           },
           onUploadProgress: uploadProgressHandler
         })
-        .then(() => {
-          // 1.4. 记录文件信息到后端（异步）
-          createFile(presignedInfo, options.file, fileName)
+        .then(async () => {
+          // 1.4. 登记通过后才返回可用于商品图等业务字段的 URL。
+          await createFile(presignedInfo, options.file, fileName)
           // 通知成功，数据格式保持与后端上传的返回结果一致
           return { data: presignedInfo.url }
         })
@@ -87,8 +87,7 @@ function createFile(vo: FileApi.FilePresignedUrlRespVO, file: UploadRawFile, fil
     type: file.type || 'application/octet-stream',
     size: file.size
   }
-  FileApi.createFile(fileVo)
-  return fileVo
+  return FileApi.createFile(fileVo)
 }
 
 /**

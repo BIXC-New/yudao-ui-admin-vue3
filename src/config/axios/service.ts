@@ -223,7 +223,13 @@ service.interceptors.response.use(
       return Promise.reject(new Error(message))
     }
     // 获取错误信息
-    const msg = data.msg || errorCode[code] || errorCode['default']
+    const uploadPermissionDenied =
+      code === 403 &&
+      data.msg === '没有该操作权限' &&
+      /^\/infra\/file\/(upload|presigned-url|create)$/.test((config.url || '').split(/[?#]/, 1)[0])
+    const msg = uploadPermissionDenied
+      ? t('common.fileUploadPermissionDenied')
+      : data.msg || errorCode[code] || errorCode['default']
     if (ignoreMsgs.indexOf(msg) !== -1) {
       // 如果是忽略的错误码，直接返回 msg 异常
       return Promise.reject(msg)

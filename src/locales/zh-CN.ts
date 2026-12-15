@@ -18,6 +18,7 @@ export default {
     openChat: '打开即时通讯'
   },
   common: {
+    fileUploadPermissionDenied: '当前账号没有文件上传权限，请联系管理员。',
     inputText: '请输入',
     selectText: '请选择',
     startTimeText: '开始时间',

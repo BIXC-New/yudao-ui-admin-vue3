@@ -18,6 +18,7 @@ export default {
     openChat: 'Open chat'
   },
   common: {
+    fileUploadPermissionDenied: 'Your account does not have file upload permission. Contact an administrator.',
     inputText: 'Please input',
     selectText: 'Please select',
     startTimeText: 'Start time',
