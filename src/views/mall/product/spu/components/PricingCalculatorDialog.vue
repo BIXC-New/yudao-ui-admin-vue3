@@ -8,9 +8,6 @@
     destroy-on-close
   >
     <el-scrollbar max-height="min(540px, calc(100dvh - 170px))" class="pricing-scroll">
-      <p class="pricing-hint">
-        请按每件商品填写成本。运营和服务器分摊可以用同一期间的费用除以预计销量。
-      </p>
       <el-form :model="form" label-position="left" data-horizontal-fields @submit.prevent>
         <div class="pricing-fields">
           <el-form-item v-for="field in costFields" :key="field.key" :label="field.label">
@@ -36,7 +33,7 @@
               class="pricing-input"
             />
           </el-form-item>
-          <el-form-item label="目标利润率（%）">
+          <el-form-item label="目标售价利润率（%）">
             <el-input-number
               v-model="form.targetMargin"
               :precision="2"
@@ -47,9 +44,6 @@
           </el-form-item>
         </div>
       </el-form>
-      <p class="pricing-hint">
-        费率可包含按售价计提的平台佣金、支付手续费、税费和分销佣金。目标利润率以售价为基数。
-      </p>
 
       <dl v-if="result.ok" class="pricing-summary" aria-live="polite">
         <div>
@@ -74,7 +68,6 @@
         </div>
       </dl>
       <el-alert v-else :title="result.error" type="warning" show-icon :closable="false" />
-      <p class="pricing-hint pricing-apply-hint">成本参数用于本次测算，应用后仅填入销售价。</p>
     </el-scrollbar>
 
     <template #footer>
@@ -94,11 +87,11 @@ const emit = defineEmits<{
 }>()
 const visible = ref(false)
 const costFields = [
-  { key: 'productCost', label: '商品成本（元）' },
+  { key: 'productCost', label: '单件商品成本（元）' },
   { key: 'shippingCost', label: '商家承担的物流（元）' },
   { key: 'packagingCost', label: '包装成本（元）' },
-  { key: 'operatingCost', label: '运营分摊（元）' },
-  { key: 'serverCost', label: '服务器分摊（元）' },
+  { key: 'operatingCost', label: '单件运营分摊（元）' },
+  { key: 'serverCost', label: '单件服务器分摊（元）' },
   { key: 'otherCost', label: '其他成本（元）' }
 ] as const
 const initialForm: UnitPricingInput = {
@@ -141,16 +134,6 @@ defineExpose({ open })
 <style scoped>
 .pricing-scroll {
   height: auto;
-}
-
-.pricing-hint {
-  margin: 0 0 12px;
-  line-height: 1.5;
-  color: var(--el-text-color-regular);
-}
-
-.pricing-apply-hint {
-  margin: 12px 0 0;
 }
 
 .pricing-fields {

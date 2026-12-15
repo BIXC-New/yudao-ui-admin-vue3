@@ -6,7 +6,6 @@
         <Icon icon="ep:plus" class="text-32px text-[var(--el-text-color-placeholder)]" />
         <div class="text-[var(--el-text-color-secondary)]">
           <p class="text-14px font-500 mb-4px">暂无条件</p>
-          <p class="text-12px">点击下方按钮添加第一个条件</p>
         </div>
         <el-button type="primary" @click="addCondition">
           <Icon icon="ep:plus" />

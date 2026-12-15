@@ -17,7 +17,6 @@
         </svg>
         <h3>多语言内容</h3>
       </div>
-      <span class="hint">未填写的译文将沿用中文原文。</span>
       <div class="target">
         <span aria-hidden="true">译文语言</span>
         <el-select v-model="locale" aria-label="目标语言" class="translation-language">
@@ -78,13 +77,7 @@ header {
   font-weight: 600;
   line-height: 24px;
 }
-.hint {
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--el-text-color-regular);
-}
 .target {
-  grid-row: 1 / 3;
   grid-column: 2;
   min-width: 0;
 }

@@ -17,7 +17,6 @@
         >
           <span>{{ api.segments[key][0] }}</span>
           <strong>{{ count(key) }}</strong>
-          <small>{{ api.segments[key][1] }}</small>
         </button>
       </div>
 
@@ -330,11 +329,6 @@ onBeforeUnmount(() => {
   color: var(--el-text-color-secondary);
   margin-right: auto;
   font-size: 13px;
-}
-p,
-small {
-  color: var(--el-text-color-regular);
-  line-height: 1.6;
 }
 .groups {
   display: grid;

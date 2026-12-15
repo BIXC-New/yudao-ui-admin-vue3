@@ -27,9 +27,6 @@
           <Icon icon="ep:download" class="mr-1" />导出商品明细 Excel
         </el-button>
       </div>
-      <div class="hint">
-        最多查询 90 天（含首尾）。实付按支付日、退款按退款成功日统计，净额 = 实付 − 退款，不含充值。
-      </div>
     </el-card>
 
     <el-alert v-if="error" :title="error" type="error" :closable="false" show-icon />
@@ -39,7 +36,6 @@
         <section v-for="item in metrics" :key="item.title" class="metric">
           <div class="label">{{ item.title }}</div>
           <strong :class="item.tone">{{ item.value }}</strong>
-          <div class="hint">{{ item.note }}</div>
         </section>
       </div>
       <el-card shadow="never">
@@ -98,11 +94,7 @@
       </div>
 
       <el-card shadow="never">
-        <template #header><CardTitle title="商品明细（SPU）" /></template>
-        <p class="hint"
-          >同一商品的不同规格合并展示。未归属退款已计入全店退款，不分摊到商品。Excel 最多导出 5000
-          个商品，金额单位为分。</p
-        >
+        <template #header><CardTitle title="商品明细（按 SPU 汇总）" /></template>
         <div v-if="productsFailed" class="filters" role="alert">
           商品明细加载失败
           <el-button link type="primary" @click="loadProducts">重试</el-button>
@@ -194,24 +186,21 @@ const metrics = computed(() => {
   const s = summary.value
   if (!s) return []
   return [
-    { title: '支付订单数', value: s.paidOrderCount, note: '笔' },
-    { title: '支付人数', value: s.paidBuyerCount, note: '区间内去重' },
-    { title: '实付（元）', value: formatAmount(s.paidAmount), note: '商品订单' },
+    { title: '支付订单数（笔）', value: s.paidOrderCount },
+    { title: '支付人数（去重）', value: s.paidBuyerCount },
+    { title: '实付（元）', value: formatAmount(s.paidAmount) },
     {
-      title: '退款（元）',
-      value: formatAmount(s.refundAmount),
-      note: s.refundCount + ' 笔成功退款'
+      title: '成功退款（元／笔）',
+      value: formatAmount(s.refundAmount) + ' ／ ' + s.refundCount
     },
     {
       title: '净额（元）',
       value: formatAmount(s.netAmount, true),
-      note: '实付减退款',
       tone: s.netAmount < 0 ? 'negative' : 'primary'
     },
     {
-      title: '未归属退款（元）',
+      title: '未归属退款（已计入退款，元）',
       value: formatAmount(s.unattributedRefundAmount),
-      note: s.unattributedRefundAmount ? '已含在退款中，待核对' : '暂无待核对退款',
       tone: s.unattributedRefundAmount ? 'warning' : ''
     }
   ]
@@ -432,11 +421,6 @@ onBeforeUnmount(() => {
 }
 .label {
   color: var(--el-text-color-regular);
-}
-.hint {
-  color: var(--el-text-color-secondary);
-  font-size: 13px;
-  margin-top: 8px;
 }
 strong {
   display: block;

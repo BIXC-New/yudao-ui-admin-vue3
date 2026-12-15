@@ -24,9 +24,6 @@
         </span>
         <span>
           <strong class="block text-15px font-500">{{ shortcut.name }}</strong>
-          <small class="mt-5px block text-12px text-[var(--el-text-color-secondary)]">
-            {{ shortcut.description }}
-          </small>
         </span>
       </button>
     </div>
@@ -42,7 +39,6 @@ defineOptions({ name: 'FmsHomeShortcuts' })
 const SHORTCUTS = [
   {
     name: '录凭证',
-    description: '新增会计凭证',
     icon: 'ep:edit-pen',
     path: '/fms/voucher/create',
     permission: 'fms:voucher:create',
@@ -50,7 +46,6 @@ const SHORTCUTS = [
   },
   {
     name: '查凭证',
-    description: '查询会计凭证',
     icon: 'ep:search',
     path: '/fms/voucher/list',
     permission: 'fms:voucher:query',
@@ -58,7 +53,6 @@ const SHORTCUTS = [
   },
   {
     name: '科目余额表',
-    description: '查看科目余额',
     icon: 'ep:data-analysis',
     path: '/fms/ledger/subject-balance',
     permission: 'fms:ledger:subject-balance:query',
@@ -66,7 +60,6 @@ const SHORTCUTS = [
   },
   {
     name: '明细账',
-    description: '查看科目明细',
     icon: 'ep:document',
     path: '/fms/ledger/detail',
     permission: 'fms:ledger:detail:query',

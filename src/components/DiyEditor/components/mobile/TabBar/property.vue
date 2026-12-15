@@ -29,11 +29,8 @@
       <el-form-item label="自定义主色">
         <ColorInput v-model="formData.themeConfig!.primaryColor" />
       </el-form-item>
-      <el-form-item label="跟随主题">
+      <el-form-item label="统一采用主题配色">
         <el-switch v-model="formData.themeConfig!.followTheme" />
-        <div class="text-12px text-gray-500"
-          >页面背景、文字、价格及按钮统一跟随主题；关闭后使用各组件装修颜色。</div
-        >
       </el-form-item>
       <el-form-item label="默认颜色">
         <ColorInput v-model="formData!.style.color" />
