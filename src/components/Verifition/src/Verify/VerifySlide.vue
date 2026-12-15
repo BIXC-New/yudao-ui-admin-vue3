@@ -7,12 +7,28 @@
     >
       <div :style="{ width: setSize.imgWidth, height: setSize.imgHeight }" class="verify-img-panel">
         <img
-          :src="'data:image/png;base64,' + backImgBase"
+          v-if="imageState === 'ready'"
+          :src="backImgBase"
+          @error="invalidateImages"
           alt=""
           style="display: block; width: 100%; height: 100%"
         />
-        <div v-show="showRefresh" class="verify-refresh" @click="refresh">
-          <i class="iconfont icon-refresh"></i>
+        <button
+          v-if="imageState === 'ready' && showRefresh"
+          type="button"
+          class="verify-refresh"
+          :aria-label="t('captcha.tryAnotherImage')"
+          @click="refresh"
+        >
+          <i class="iconfont icon-refresh" aria-hidden="true"></i>
+        </button>
+        <div v-else-if="imageState !== 'ready'" class="verify-image-state" role="status">
+          <span>{{
+            t(imageState === 'loading' ? 'captcha.loadingImage' : 'captcha.imageUnavailable')
+          }}</span>
+          <button v-if="imageState === 'error'" type="button" @click="refresh">
+            {{ t('captcha.tryAnotherImage') }}
+          </button>
         </div>
         <transition name="tips">
           <span v-if="tipWords" :class="passFlag ? 'suc-bg' : 'err-bg'" class="verify-tips">
@@ -21,8 +37,10 @@
         </transition>
       </div>
     </div>
-    <!-- 公共部分 -->
+    <!-- 两张图片和票据完整可用时才允许参与拼图。 -->
     <div
+      v-if="imageState === 'ready'"
+      ref="barArea"
       :style="{ width: setSize.imgWidth, height: barSize.height, 'line-height': barSize.height }"
       class="verify-bar-area"
     >
@@ -61,7 +79,8 @@
             class="verify-sub-block"
           >
             <img
-              :src="'data:image/png;base64,' + blockBackImgBase"
+              :src="blockBackImgBase"
+              @error="invalidateImages"
               alt=""
               style="display: block; width: 100%; height: 100%; -webkit-user-drag: none"
             />
@@ -76,6 +95,7 @@
  * VerifySlide
  * @description 滑块
  * */
+import { decodeCaptchaImage, getCaptchaImageSource } from './captchaImage'
 import { aesEncrypt } from './../utils/ase'
 import { resetSize } from './../utils/util'
 import { getCode, reqCheck, getLoginCaptcha, checkLoginCaptcha } from '@/api/login'
@@ -164,9 +184,8 @@ let secretKey = ref(''), //后端返回的ase加密秘钥
   transitionWidth = ref(''),
   startLeft = ref(0)
 
-const barArea = computed(() => {
-  return proxy.$el.querySelector('.verify-bar-area')
-})
+const barArea = ref(null)
+const imageState = ref('loading')
 let alive = true
 let challengeEpoch = 0
 let checking = false
@@ -224,7 +243,7 @@ onBeforeUnmount(() => {
 })
 //鼠标按下
 const start = (e) => {
-  if (props.loginTicket && (checking || !backToken.value)) return
+  if (imageState.value !== 'ready' || !barArea.value || checking || !backToken.value) return
   e = e || window.event
   if (!e.touches) {
     //兼容PC端
@@ -246,6 +265,7 @@ const start = (e) => {
 }
 //鼠标移动
 const move = (e) => {
+  if (imageState.value !== 'ready' || !barArea.value) return
   e = e || window.event
   if (status.value && isEnd.value == false) {
     if (!e.touches) {
@@ -275,6 +295,7 @@ const move = (e) => {
 
 //鼠标松开
 const end = () => {
+  if (imageState.value !== 'ready') return
   endMovetime.value = +new Date()
   //判断是否重合
   if (status.value && isEnd.value == false) {
@@ -290,75 +311,79 @@ const end = () => {
     if (props.loginTicket) checking = true
     const checkEpoch = challengeEpoch
     const verifyRequest = props.loginTicket ? checkLoginCaptcha : reqCheck
-    verifyRequest(data).then((res) => {
-      if (props.loginTicket) {
-        if (!alive || checkEpoch !== challengeEpoch) return
-        const ticket = res?.repCode === '0000' && res?.repData?.captchaVerification
-        if (typeof ticket === 'string' && ticket.trim()) {
-          proxy.$parent.closeBox()
-          proxy.$parent.$emit('success', { captchaVerification: ticket })
+    verifyRequest(data)
+      .then((res) => {
+        if (props.loginTicket) {
+          if (!alive || checkEpoch !== challengeEpoch) return
+          const ticket = res?.repCode === '0000' && res?.repData?.captchaVerification
+          if (typeof ticket === 'string' && ticket.trim()) {
+            proxy.$parent.closeBox()
+            proxy.$parent.$emit('success', { captchaVerification: ticket })
+          } else {
+            void refresh()
+            tipWords.value = t('captcha.fail')
+          }
+          return
+        }
+        if (res.repCode == '0000') {
+          moveBlockBackgroundColor.value = '#5cb85c'
+          leftBarBorderColor.value = '#5cb85c'
+          iconColor.value = '#fff'
+          iconClass.value = 'icon-check'
+          showRefresh.value = false
+          isEnd.value = true
+          if (mode.value == 'pop') {
+            setTimeout(() => {
+              proxy.$parent.clickShow = false
+              refresh()
+            }, 1500)
+          }
+          passFlag.value = true
+          tipWords.value = `${((endMovetime.value - startMoveTime.value) / 1000).toFixed(2)}s
+            ${t('captcha.success')}`
+          var captchaVerification = secretKey.value
+            ? aesEncrypt(
+                backToken.value + '---' + JSON.stringify({ x: moveLeftDistance, y: 5.0 }),
+                secretKey.value
+              )
+            : backToken.value + '---' + JSON.stringify({ x: moveLeftDistance, y: 5.0 })
+          setTimeout(() => {
+            tipWords.value = ''
+            proxy.$parent.closeBox()
+            proxy.$parent.$emit('success', { captchaVerification })
+          }, 1000)
         } else {
+          moveBlockBackgroundColor.value = '#d9534f'
+          leftBarBorderColor.value = '#d9534f'
+          iconColor.value = '#fff'
+          iconClass.value = 'icon-close'
+          passFlag.value = false
+          setTimeout(function () {
+            refresh()
+          }, 1000)
+          proxy.$parent.$emit('error', proxy)
+          tipWords.value = t('captcha.fail')
+          setTimeout(() => {
+            tipWords.value = ''
+          }, 1000)
+        }
+      })
+      .catch(() => {
+        if (props.loginTicket && alive && checkEpoch === challengeEpoch) {
           void refresh()
           tipWords.value = t('captcha.fail')
         }
-        return
-      }
-      if (res.repCode == '0000') {
-        moveBlockBackgroundColor.value = '#5cb85c'
-        leftBarBorderColor.value = '#5cb85c'
-        iconColor.value = '#fff'
-        iconClass.value = 'icon-check'
-        showRefresh.value = false
-        isEnd.value = true
-        if (mode.value == 'pop') {
-          setTimeout(() => {
-            proxy.$parent.clickShow = false
-            refresh()
-          }, 1500)
-        }
-        passFlag.value = true
-        tipWords.value = `${((endMovetime.value - startMoveTime.value) / 1000).toFixed(2)}s
-            ${t('captcha.success')}`
-        var captchaVerification = secretKey.value
-          ? aesEncrypt(
-              backToken.value + '---' + JSON.stringify({ x: moveLeftDistance, y: 5.0 }),
-              secretKey.value
-            )
-          : backToken.value + '---' + JSON.stringify({ x: moveLeftDistance, y: 5.0 })
-        setTimeout(() => {
-          tipWords.value = ''
-          proxy.$parent.closeBox()
-          proxy.$parent.$emit('success', { captchaVerification })
-        }, 1000)
-      } else {
-        moveBlockBackgroundColor.value = '#d9534f'
-        leftBarBorderColor.value = '#d9534f'
-        iconColor.value = '#fff'
-        iconClass.value = 'icon-close'
-        passFlag.value = false
-        setTimeout(function () {
-          refresh()
-        }, 1000)
-        proxy.$parent.$emit('error', proxy)
-        tipWords.value = t('captcha.fail')
-        setTimeout(() => {
-          tipWords.value = ''
-        }, 1000)
-      }
-    }).catch(() => {
-      if (props.loginTicket && alive && checkEpoch === challengeEpoch) {
-        void refresh()
-        tipWords.value = t('captcha.fail')
-      }
-    }).finally(() => {
-      checking = false
-    })
+      })
+      .finally(() => {
+        checking = false
+      })
     status.value = false
   }
 }
 
 const refresh = async () => {
   showRefresh.value = true
+  status.value = false
   finishText.value = ''
 
   transitionLeft.value = 'left .3s'
@@ -377,33 +402,80 @@ const refresh = async () => {
   setTimeout(() => {
     transitionWidth.value = ''
     transitionLeft.value = ''
-    text.value = explain.value
+    text.value = explain.value || t('captcha.slide')
   }, 300)
 }
 
-// 请求背景图片和验证图片
+const resetImages = () => {
+  status.value = false
+  backToken.value = ''
+  secretKey.value = ''
+  backImgBase.value = ''
+  blockBackImgBase.value = ''
+}
+const invalidateImages = () => {
+  challengeEpoch++
+  resetImages()
+  imageState.value = 'error'
+}
+
+// 只有两张图都能实际解码时才渲染；网络/协议/CSP 失败不显示破图。
 const getPictrue = async () => {
-  let data = {
-    captchaType: captchaType.value
-  }
   const epoch = ++challengeEpoch
-  if (props.loginTicket) {
-    backToken.value = ''
-    secretKey.value = ''
-    backImgBase.value = ''
-    blockBackImgBase.value = ''
-    tipWords.value = ''
-  }
+  resetImages()
+  imageState.value = 'loading'
+  tipWords.value = ''
   const load = props.loginTicket ? getLoginCaptcha : getCode
-  const res = await load(data).catch(() => null)
-  if (!alive || epoch !== challengeEpoch) return
-  if (res?.repCode == '0000') {
-    backImgBase.value = res.repData.originalImageBase64
-    blockBackImgBase.value = res.repData.jigsawImageBase64
-    backToken.value = res.repData.token
-    secretKey.value = res.repData.secretKey
-  } else {
-    tipWords.value = props.loginTicket ? t('captcha.fail') : res?.repMsg
+  try {
+    const res = await load({ captchaType: captchaType.value })
+    if (!alive || epoch !== challengeEpoch) return
+    const data = res?.repData
+    const background = getCaptchaImageSource(data?.originalImageBase64)
+    const piece = getCaptchaImageSource(data?.jigsawImageBase64)
+    if (
+      res?.repCode !== '0000' ||
+      typeof data?.token !== 'string' ||
+      !data.token.trim() ||
+      !background ||
+      !piece
+    )
+      throw new Error('Incomplete captcha')
+    await Promise.all([decodeCaptchaImage(background), decodeCaptchaImage(piece)])
+    if (!alive || epoch !== challengeEpoch) return
+    backImgBase.value = background
+    blockBackImgBase.value = piece
+    backToken.value = data.token
+    secretKey.value = typeof data.secretKey === 'string' ? data.secretKey : ''
+    imageState.value = 'ready'
+  } catch {
+    if (alive && epoch === challengeEpoch) invalidateImages()
   }
 }
 </script>
+
+<style scoped>
+.verify-image-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  color: var(--el-text-color-regular);
+  background: var(--el-fill-color-light);
+  font: inherit;
+}
+.verify-image-state button {
+  padding: 4px 12px;
+  border: 1px solid var(--el-border-color);
+  border-radius: var(--el-border-radius-base);
+  color: var(--el-color-primary);
+  background: var(--el-bg-color);
+  font: inherit;
+  cursor: pointer;
+}
+.verify-refresh {
+  border: 0;
+}
+</style>

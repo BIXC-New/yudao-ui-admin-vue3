@@ -1,7 +1,7 @@
 <template>
   <div v-show="showBox" :class="mode == 'pop' ? 'mask' : ''">
     <div
-      :class="mode == 'pop' ? 'verifybox' : ''"
+      :class="mode == 'pop' ? ['verifybox', { 'verifybox-login': loginTicket }] : ''"
       :style="{ 'max-width': parseInt(imgSize.width) + 20 + 'px' }"
     >
       <div v-if="mode == 'pop'" class="verifybox-top">
@@ -171,6 +171,32 @@ export default {
   text-align: left;
   border-bottom: 1px solid #e4e7eb;
   box-sizing: border-box;
+}
+
+.verifybox-login {
+  color: var(--el-text-color-primary);
+  background-color: var(--el-bg-color-overlay);
+  border-color: var(--el-border-color);
+  font-family: inherit;
+}
+
+.verifybox-login .verifybox-top {
+  color: var(--el-text-color-primary);
+  border-bottom-color: var(--el-border-color);
+}
+
+.verifybox-login .verify-bar-area {
+  color: var(--el-text-color-primary);
+  background: var(--el-fill-color-lighter);
+  border-color: var(--el-border-color);
+}
+
+.verifybox-login .verify-move-block {
+  background-color: var(--el-bg-color-overlay);
+}
+
+.verifybox-login .verify-move-block:hover {
+  background-color: var(--el-color-primary);
 }
 
 .verifybox-bottom {

@@ -196,6 +196,9 @@ export default {
     invalidTenantName: 'Invalid Tenant Name'
   },
   captcha: {
+    loadingImage: 'Loading verification image…',
+    imageUnavailable: 'Could not load the verification image',
+    tryAnotherImage: 'Try another image',
     verify: 'Verify',
     verification: 'Please complete security verification',
     slide: 'Swipe right to complete verification',

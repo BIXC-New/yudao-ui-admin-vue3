@@ -196,6 +196,9 @@ export default {
     invalidTenantName: '无效的租户名称'
   },
   captcha: {
+    loadingImage: '正在加载验证码…',
+    imageUnavailable: '验证码暂时无法加载',
+    tryAnotherImage: '换一张',
     verify: '验证',
     verification: '请完成安全验证',
     slide: '向右滑动完成验证',
