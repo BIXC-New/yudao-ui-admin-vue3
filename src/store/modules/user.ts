@@ -1,6 +1,6 @@
 import { store } from '@/store'
 import { defineStore } from 'pinia'
-import { getAccessToken, removeToken } from '@/utils/auth'
+import { getAccessToken, removeToken, updateTenantVisitPermission } from '@/utils/auth'
 import { CACHE_KEY, useCache, deleteUserCache } from '@/hooks/web/useCache'
 import { getInfo, loginOut } from '@/api/login'
 import { resetRouter } from '@/router'
@@ -68,20 +68,20 @@ export const useUserStore = defineStore('admin-user', {
       }
       const epoch = getSessionEpoch()
       let userInfo = wsCache.get(CACHE_KEY.USER)
-      if (!userInfo) {
+      let verified = false
+      try {
         userInfo = await getInfo()
-      } else {
-        // 特殊：在有缓存的情况下，进行加载。但是即使加载失败，也不影响后续的操作，保证可以进入系统
-        try {
-          userInfo = await getInfo()
-        } catch (error) {}
+        verified = true
+      } catch (error) {
+        if (!userInfo) throw error
       }
       // 加载期间已登出（可能已有其他用户登录）：丢弃旧结果，不写入状态与缓存
       if (!isCurrentSession(epoch)) {
         throw new Error('登录会话已结束，丢弃过期的用户信息')
       }
       this.permissions = new Set(userInfo.permissions || []) // 兜底为 [] https://t.zsxq.com/xCJew
-      this.roles = userInfo.roles
+      this.roles = userInfo.roles || []
+      updateTenantVisitPermission(this.roles, Array.from(this.permissions), verified)
       this.user = userInfo.user
       this.isSetUser = true
       wsCache.set(CACHE_KEY.USER, userInfo)
@@ -125,6 +125,7 @@ export const useUserStore = defineStore('admin-user', {
     },
     resetState() {
       stopAccountTheme()
+      updateTenantVisitPermission([], [], false)
       this.permissions = new Set<string>()
       this.roles = []
       this.isSetUser = false

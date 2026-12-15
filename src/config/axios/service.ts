@@ -18,7 +18,8 @@ import {
   getTenantId,
   getVisitTenantId,
   removeToken,
-  setToken
+  setToken,
+  updateTenantVisitPermission
 } from '@/utils/auth'
 import errorCode from './errorCode'
 import { isCanceledByRequestCancellation, throwIfRequestCanceled } from './requestCancellation'
@@ -81,6 +82,7 @@ service.interceptors.request.use(
     }
     // 是否需要设置访问租户；该配置仅供前端请求拦截器使用，Axios 不会发送值为 false 的请求头
     const isVisitTenant = config.headers.get('isVisitTenant') !== false
+    config.headers.delete('visit-tenant-id')
     if (isVisitTenant) {
       config.headers.delete('isVisitTenant')
     } else {
@@ -202,6 +204,12 @@ service.interceptors.response.use(
         throw withMessage(error as Error)
       }
       throwIfRequestCanceled(config)
+    }
+    // 后端可在本次标签会话存续期间撤销跨租户权限。清旧选择，但不重放可能写数据的请求。
+    if (data.code === 403 && data.msg === '您无权切换租户' &&
+      config.headers.get('visit-tenant-id') != null &&
+      String(config.headers.get('visit-tenant-id')) === String(getVisitTenantId())) {
+      updateTenantVisitPermission([], [], true)
     }
     const code = data.code ?? result_code
     // 认证失败只展示本地文案及受限的请求编号，不回显服务端原始正文。

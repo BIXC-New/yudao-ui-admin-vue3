@@ -1,3 +1,5 @@
+import { ref } from 'vue'
+import { canVisitOtherTenant } from './tenantVisitPolicy'
 import { useCache, CACHE_KEY } from '@/hooks/web/useCache'
 import { TokenType } from '@/api/login/types'
 
@@ -37,6 +39,7 @@ export const setToken = (token: TokenType) => {
 export const removeToken = () => {
   wsCache.delete(AccessTokenKey)
   wsCache.delete(RefreshTokenKey)
+  updateTenantVisitPermission([], [], true)
 }
 
 /** 格式化token（jwt格式） */
@@ -116,10 +119,30 @@ export const setTenantId = (tenantId: number) => {
   wsCache.set(CACHE_KEY.TenantId, tenantId)
 }
 
+const visitAllowed = ref(false)
+
+export const hasTenantVisitPermission = () => visitAllowed.value
+
+export const updateTenantVisitPermission = (
+  roles: string[],
+  permissions: string[],
+  confirmed: boolean
+) => {
+  visitAllowed.value = confirmed &&
+    canVisitOtherTenant(import.meta.env.VITE_APP_TENANT_ENABLE === 'true', roles, permissions)
+  // 缓存恢复失败时仅暂停使用，不删超管已保存的租户；服务端确认无权限则清除遗留记录。
+  if (confirmed && !visitAllowed.value) wsCache.delete(CACHE_KEY.VisitTenantId)
+}
+
 export const getVisitTenantId = () => {
+  if (!getAccessToken() || !visitAllowed.value) return undefined
   return wsCache.get(CACHE_KEY.VisitTenantId)
 }
 
-export const setVisitTenantId = (visitTenantId: number) => {
-  wsCache.set(CACHE_KEY.VisitTenantId, visitTenantId)
+export const setVisitTenantId = (visitTenantId?: number) => {
+  if (getAccessToken() && visitAllowed.value && visitTenantId) {
+    wsCache.set(CACHE_KEY.VisitTenantId, visitTenantId)
+  } else {
+    wsCache.delete(CACHE_KEY.VisitTenantId)
+  }
 }
