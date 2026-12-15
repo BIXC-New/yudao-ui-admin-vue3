@@ -1,9 +1,18 @@
+import {
+  BROWSER_AUTH_HEADER,
+  BROWSER_AUTH_MARKER,
+  browserLoginPaths,
+  browserLogoutPath,
+  canUseBrowserCookie,
+  withBrowserRefreshLock
+} from '@/api/login/browserSessionPolicy'
 import axios, { AxiosError, AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import qs from 'qs'
 import { config } from '@/config/axios/config'
 import {
+  browserCookieMode,
   getAccessToken,
   getRefreshToken,
   getTenantId,
@@ -62,6 +71,13 @@ service.interceptors.request.use(
     ) {
       const { t } = useI18n()
       throw new Error(t('login.secureConnection'))
+    }
+    const cookiePath = (config.url || '').split(/[?#]/, 1)[0]
+    if (browserCookieMode && (browserLoginPaths.has(cookiePath) || cookiePath === browserLogoutPath)) {
+      if (!canUseBrowserCookie(window.location.href, config.baseURL ?? '')) {
+        throw new Error('Browser session requires same-origin HTTPS')
+      }
+      config.headers.set(BROWSER_AUTH_HEADER, BROWSER_AUTH_MARKER)
     }
     // 是否需要设置访问租户；该配置仅供前端请求拦截器使用，Axios 不会发送值为 false 的请求头
     const isVisitTenant = config.headers.get('isVisitTenant') !== false
@@ -130,7 +146,8 @@ service.interceptors.response.use(
   async (response: AxiosResponse<any>) => {
     let { data } = response
     const config = response.config
-    const oneShot = isCredentialRequest(config.url)
+    const oneShot = isCredentialRequest(config.url) ||
+      config.headers.get(BROWSER_AUTH_HEADER) === BROWSER_AUTH_MARKER
     const requestId = oneShot ? response.headers['x-request-id'] : undefined
     // 凭据及挑战不进入异常追踪或令牌刷新队列。
     if (oneShot) config.data = undefined
@@ -215,30 +232,41 @@ service.interceptors.response.use(
       // 如果未认证，并且未进行刷新令牌，说明可能是访问令牌过期了
       if (!isRefreshToken) {
         // 1. 如果获取不到刷新令牌，则只能执行登出操作。不进入刷新状态，否则之后的 401 请求会一直排队等待
-        if (!getRefreshToken()) {
+        if (!browserCookieMode && !getRefreshToken()) {
           return handleAuthorized()
         }
+        const tenantAtStart = getTenantId()
+        const authorizationAtStart = 'Bearer ' + getAccessToken()
+        const sameSession = () => getTenantId() === tenantAtStart &&
+          'Bearer ' + getAccessToken() === authorizationAtStart &&
+          retryConfig.headers.Authorization === authorizationAtStart
         isRefreshToken = true
         // 2. 进行刷新访问令牌
         try {
-          const refreshTokenRes = await refreshToken()
-          // 2.1 刷新成功，则回放队列的请求 + 当前请求
-          const { code, data: renewedTokens } = refreshTokenRes.data
-          if (
-            (code !== 0 && code !== 200) ||
-            !renewedTokens?.accessToken ||
-            !renewedTokens?.refreshToken
-          ) {
-            throw new Error('Token refresh failed')
+          const rotate = async () => {
+            if (browserCookieMode && !sameSession()) throw new Error('Browser session changed')
+            const refreshTokenRes = await refreshToken()
+            const { code, data: renewedTokens } = refreshTokenRes.data
+            if (
+              (code !== 0 && code !== 200) ||
+              !renewedTokens?.accessToken ||
+              (browserCookieMode ? !!renewedTokens?.refreshToken : !renewedTokens?.refreshToken)
+            ) {
+              throw new Error('Token refresh failed')
+            }
+            if (browserCookieMode && !sameSession()) throw new Error('Browser session changed')
+            setToken(renewedTokens)
           }
-          setToken(renewedTokens)
+          if (browserCookieMode) await withBrowserRefreshLock(navigator.locks, rotate)
+          else await rotate()
           requestList.forEach((cb) => cb(true))
           return retryWithFreshToken()
         } catch (e) {
           // 刷新失败不回放任何排队请求，避免重复提交或继续使用旧令牌。
           requestList.forEach((cb) => cb(false))
           // 提示是否要登出。即不回放当前请求！不然会形成递归
-          return handleAuthorized()
+          if (browserCookieMode && !sameSession()) throw new Error(t('login.credentialFailure'))
+          return handleAuthorized(browserCookieMode ? sameSession : undefined)
         } finally {
           requestList = []
           isRefreshToken = false
@@ -326,6 +354,14 @@ const refreshToken = async () => {
   }
   // tenant-id 只随本次刷新请求发送，不写入 axios.defaults：避免遗留到之后的裸 axios 请求和新建的 axios 实例
   // （如 createRequest 创建的通用实例会按 Axios 标准继承全局 defaults）
+  if (browserCookieMode) {
+    if (!canUseBrowserCookie(window.location.href, base_url)) {
+      throw new Error('Browser session requires same-origin HTTPS')
+    }
+    return await axios.post(base_url + '/system/auth/refresh-token', {}, {
+      headers: { 'tenant-id': getTenantId(), [BROWSER_AUTH_HEADER]: BROWSER_AUTH_MARKER }
+    })
+  }
   return await axios.post(
     base_url + '/system/auth/refresh-token',
     { refreshToken: getRefreshToken() },
@@ -335,7 +371,7 @@ const refreshToken = async () => {
 // 登录类页面（账号登录、第三方登录回调）：未认证时不弹出重新登录提示
 const loginPagePaths = ['/login', '/social-login']
 
-const handleAuthorized = () => {
+const handleAuthorized = (stillCurrent?: () => boolean) => {
   const { t } = useI18n()
   // 按当前路由判断是否在登录页，不按地址包含 login 判断，避免 /system/login-log 等业务页被误判而不提示
   if (!isRelogin.show && !loginPagePaths.includes(router.currentRoute.value.path)) {
@@ -348,6 +384,10 @@ const handleAuthorized = () => {
       confirmButtonText: t('login.relogin'),
       type: 'warning'
     }).then(() => {
+      if (stillCurrent && !stillCurrent()) {
+        isRelogin.show = false
+        return
+      }
       resetRouter() // 重置静态路由表
       deleteUserCache() // 删除用户缓存
       removeToken()

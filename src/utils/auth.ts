@@ -5,6 +5,10 @@ const { wsCache } = useCache()
 
 const AccessTokenKey = 'ACCESS_TOKEN'
 const RefreshTokenKey = 'REFRESH_TOKEN'
+export const browserCookieMode = import.meta.env.VITE_BROWSER_REFRESH_COOKIE === 'true'
+
+// 清除旧版本曾保存在 JavaScript 可读存储中的刷新令牌；不做隐式迁移。
+if (browserCookieMode) wsCache.delete(RefreshTokenKey)
 
 // 获取token
 export const getAccessToken = () => {
@@ -15,12 +19,17 @@ export const getAccessToken = () => {
 
 // 刷新token
 export const getRefreshToken = () => {
-  return wsCache.get(RefreshTokenKey)
+  return browserCookieMode ? undefined : wsCache.get(RefreshTokenKey)
 }
 
 // 设置token
 export const setToken = (token: TokenType) => {
-  wsCache.set(RefreshTokenKey, token.refreshToken)
+  if (browserCookieMode) {
+    wsCache.delete(RefreshTokenKey)
+    if (token.refreshToken || !token.accessToken) throw new Error('Browser session unavailable')
+  } else {
+    wsCache.set(RefreshTokenKey, token.refreshToken)
+  }
   wsCache.set(AccessTokenKey, token.accessToken)
 }
 

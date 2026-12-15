@@ -165,7 +165,7 @@ const DIRECTION_META = {
 
 const message = useMessage() // 消息弹窗
 
-const refreshToken = getRefreshToken() // 使用 refreshToken 的原因：WebSocket 无法方便的刷新访问令牌
+const refreshToken = getRefreshToken() || '' // 使用 refreshToken 的原因：WebSocket 无法方便的刷新访问令牌
 const server =
   (import.meta.env.VITE_BASE_URL + '/infra/ws').replace('http', 'ws') + '?token=' + refreshToken // WebSocket 服务地址
 /** 展示用的服务地址：令牌只保留首尾 4 位 */
@@ -176,8 +176,9 @@ const maskedServer = computed(() => {
 })
 
 /** 发起 WebSocket 连接 */
-const { status, data, send, close, open } = useWebSocket(server, {
-  autoReconnect: true,
+const { status, data, send, close, open } = useWebSocket(refreshToken ? server : undefined, {
+  immediate: !!refreshToken,
+  autoReconnect: !!refreshToken,
   heartbeat: true
 })
 const isOpen = computed(() => status.value === 'OPEN') // WebSocket 连接是否打开

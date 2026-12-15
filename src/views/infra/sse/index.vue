@@ -186,7 +186,7 @@ const getClientId = () => {
 }
 const clientId = getClientId()
 
-const refreshToken = getRefreshToken() // 与 WebSocket 一样使用 refreshToken：EventSource 无法方便的刷新访问令牌
+const refreshToken = getRefreshToken() || '' // 与 WebSocket 一样使用 refreshToken：EventSource 无法方便的刷新访问令牌
 const server = computed(
   () =>
     `${import.meta.env.VITE_BASE_URL}${ssePath.value}/connect?clientId=${clientId}&token=${encodeURIComponent(refreshToken)}`
@@ -365,6 +365,7 @@ const closeSource = () => {
 
 /** 开启连接 */
 const connect = () => {
+  if (!refreshToken) return
   closeSource()
   reconnectCount.value = 0
   status.value = 'CONNECTING'
