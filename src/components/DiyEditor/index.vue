@@ -170,7 +170,7 @@
   </el-container>
 
   <!-- 预览弹框 -->
-  <Dialog v-model="previewDialogVisible" title="预览" width="700">
+  <Dialog v-if="previewUrl" v-model="previewDialogVisible" title="预览" width="700">
     <div class="flex justify-around">
       <IFrame
         :src="previewUrl"

@@ -1,5 +1,5 @@
 <template>
-  <Dialog v-model="visible" title="支付绑定" :width="520">
+  <Dialog v-model="visible" title="支付绑定" width="min(520px, 94vw)">
     <el-form
       v-loading="loading"
       label-position="left"
@@ -7,7 +7,9 @@
       data-horizontal-fields
       @submit.prevent="save(false)"
     >
-      <el-form-item label="商城应用">{{ label }}</el-form-item>
+      <el-form-item label="商城应用"
+        ><span class="break-all">{{ label }}</span></el-form-item
+      >
       <el-form-item v-if="ready" label="绑定状态">
         <el-tag :type="original?.payAppId == null ? 'info' : 'success'">
           {{ original?.payAppId == null ? '未绑定' : '已绑定' }}
@@ -21,7 +23,7 @@
           filterable
           placeholder="选择支付应用"
           class="w-full"
-          @change="channelCodes = []"
+          @change="channelCode = undefined"
         >
           <el-option v-for="item in options" :key="item.id" :label="item.name" :value="item.id" />
           <el-option
@@ -34,18 +36,17 @@
       </el-form-item>
       <el-form-item v-if="ready" label="支付渠道">
         <el-select
-          v-model="channelCodes"
+          v-model="channelCode"
           :disabled="!canUpdate || saving || !option"
-          multiple
           placeholder="选择支付渠道"
           class="w-full"
         >
           <el-option
             v-for="code in displayChannels"
             :key="code"
-            :label="formatChannel(code)"
+            :label="formatChannel(code) + (available.includes(code) ? '' : '（不可用）')"
             :value="code"
-            :disabled="!option?.channelCodes.includes(code)"
+            :disabled="!available.includes(code)"
           />
         </el-select>
       </el-form-item>
@@ -94,7 +95,8 @@ const label = ref('')
 const original = ref<MallAppPayBinding>()
 const options = ref<MallPayAppOption[]>([])
 const payAppId = ref<number>()
-const channelCodes = ref<string[]>([])
+const channelCode = ref<string>()
+const miniAppId = ref('')
 const canRead = computed(
   () => checkPermi(['promotion:mall-app:query']) && checkPermi(['pay:app:query'])
 )
@@ -107,16 +109,18 @@ const option = computed(() =>
 const unavailable = computed(() =>
   option.value ? undefined : (original.value?.payAppId ?? undefined)
 )
-const displayChannels = computed(() => [
-  ...new Set([...(option.value?.channelCodes ?? []), ...channelCodes.value])
-])
-const valid = computed(
-  () =>
-    !!option.value &&
-    channelCodes.value.length > 0 &&
-    channelCodes.value.every((code) => option.value?.channelCodes.includes(code))
+// The backend filters by tenant, storefront AppID and merchant. Never infer a route from AppID alone.
+const available = computed(() =>
+  (option.value?.channelCodes ?? []).filter(
+    (code) => code === 'wallet' || (code === 'wx_lite' && !!miniAppId.value)
+  )
 )
-const formatChannel = (code: string) => ({ wallet: '钱包', wx_lite: '微信小程序' })[code] || code
+const displayChannels = computed(() => [
+  ...new Set([...available.value, ...(channelCode.value ? [channelCode.value] : [])])
+])
+const valid = computed(() => !!channelCode.value && available.value.includes(channelCode.value))
+const formatChannel = (code: string) =>
+  code === 'wx_lite' ? '微信小程序支付' : code === 'wallet' ? '钱包' : '未知渠道'
 const tenant = () => JSON.stringify([getTenantId(), getVisitTenantId()])
 let scope = ''
 let seq = 0
@@ -129,14 +133,15 @@ const open = async (app: MallApp) => {
   label.value = app.name
   original.value = undefined
   options.value = []
-  channelCodes.value = []
+  channelCode.value = undefined
+  miniAppId.value = app.miniAppId?.trim() ?? ''
   payAppId.value = undefined
   scope = tenant()
   const current = ++seq
   try {
     const [binding, choices] = await Promise.all([
       getMallAppPayBinding(app.id),
-      getMallPayAppOptions()
+      getMallPayAppOptions(app.id)
     ])
     if (current !== seq || !visible.value || scope !== tenant() || !canRead.value) return
     if (String(binding.appId) !== String(app.id)) throw new Error('Unexpected storefront')
@@ -146,7 +151,7 @@ const open = async (app: MallApp) => {
       choices.find((item) => String(item.id) === String(binding.payAppId))?.id ??
       binding.payAppId ??
       undefined
-    channelCodes.value = [...binding.channelCodes]
+    channelCode.value = binding.channelCodes.length === 1 ? binding.channelCodes[0] : undefined
     ready.value = true
   } catch {
     if (current === seq && visible.value) failed.value = true
@@ -162,7 +167,7 @@ const save = async (unbind: boolean) => {
   const input = {
     appId: original.value.appId,
     payAppId: unbind ? null : option.value!.id,
-    channelCodes: unbind ? [] : [...channelCodes.value]
+    channelCodes: unbind ? [] : [channelCode.value!]
   }
   saving.value = true
   try {
@@ -175,7 +180,7 @@ const save = async (unbind: boolean) => {
     }
     if (current !== seq || !visible.value || scope !== tenant() || !canUpdate.value) return
     await updateMallAppPayBinding(input)
-    if (current !== seq || !visible.value) return
+    if (current !== seq || !visible.value || scope !== tenant()) return
     message.success(unbind ? '已解除绑定' : '支付绑定已保存')
     visible.value = false
   } finally {

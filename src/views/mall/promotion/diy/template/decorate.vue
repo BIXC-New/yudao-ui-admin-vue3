@@ -5,7 +5,6 @@
     v-model="property"
     :libs="libs"
     :shop-theme="shopTheme"
-    :preview-url="previewUrl"
     :content-locale="locale"
     :show-navigation-bar="selectedTemplateItem !== 0"
     :show-page-config="selectedTemplateItem !== 0"
@@ -48,7 +47,6 @@
 import * as DiyTemplateApi from '@/api/mall/promotion/diy/template'
 import * as DiyPageApi from '@/api/mall/promotion/diy/page'
 import {
-  getDiyPreviewUrl,
   getDiyProperty,
   getDiyPropertyUpdate,
   setDiyProperty,
@@ -56,7 +54,6 @@ import {
 } from '@/api/mall/promotion/diy/localization'
 import { useTagsViewStore } from '@/store/modules/tagsView'
 import { PAGE_LIBS } from '@/components/DiyEditor/util'
-import { getTenantId } from '@/utils/auth'
 import { mallLanguages, languageName } from '@/api/mall/translations'
 import DiyTextEditor from '../DiyTextEditor.vue'
 import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
@@ -111,15 +108,6 @@ const property = computed({
     modifiedItems[locale.value].add(selectedTemplateItem.value)
   }
 })
-const previewUrl = computed(() =>
-  getDiyPreviewUrl(
-    import.meta.env.VITE_MALL_H5_DOMAIN,
-    'template',
-    formData.value?.id,
-    locale.value,
-    getTenantId()
-  )
-)
 
 // 保存当前语言下所有已修改的页面和基础设置。
 const submitForm = async () => {
