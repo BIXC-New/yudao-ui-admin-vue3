@@ -32,6 +32,18 @@ export function isCredentialRequest(url = '') {
   return oneShot.has(url.split(/[?#]/, 1)[0])
 }
 
+export function isLoginCaptchaRequest(url = '') {
+  const path = url.split(/[?#]/, 1)[0]
+  return path === loginCaptchaPaths.get || path === loginCaptchaPaths.check
+}
+
+// 登录验证码要让服务端识别已有会话；其他登录请求保留原有的不带令牌约定。
+export function shouldSendAccessToken(url = '', tokenOptOut = false) {
+  return !tokenOptOut && (
+    isLoginCaptchaRequest(url) || !['/login', '/refresh-token'].some((path) => url.includes(path))
+  )
+}
+
 export function needsSecureTransport(url = '') {
   return isCredentialRequest(url) || /^\/?system\/(?:auth|captcha)\//.test(url)
 }

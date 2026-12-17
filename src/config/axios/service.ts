@@ -29,8 +29,10 @@ import { deleteUserCache } from '@/hooks/web/useCache'
 import { ApiEncrypt } from '@/utils/encrypt'
 import {
   isCredentialRequest,
+  isLoginCaptchaRequest,
   isSecureTransport,
   needsSecureTransport,
+  shouldSendAccessToken,
   withRequestId
 } from '@/api/login/passwordProtocol'
 
@@ -49,8 +51,6 @@ export const isRelogin = { show: false }
 let requestList: ((refreshed: boolean) => void)[] = []
 // 是否正在刷新中
 let isRefreshToken = false
-// 请求白名单，无须 token 的接口
-const whiteList: string[] = ['/login', '/refresh-token']
 
 // 创建axios实例
 const service: AxiosInstance = axios.create({
@@ -89,13 +89,9 @@ service.interceptors.request.use(
       // 保留 false，刷新令牌后重新发起的请求复用同一个 config，仍不设置访问租户
       config.headers.delete('visit-tenant-id')
     }
-    // 是否需要设置 token；命中白名单的接口（如 /login）不带 token
-    let isToken = (config!.headers || {}).isToken !== false
-    if (isToken && whiteList.some((v) => config.url?.includes(v))) {
-      isToken = false
-    }
-    if (getAccessToken() && isToken) {
-      config.headers.Authorization = 'Bearer ' + getAccessToken() // 让每个请求携带自定义 token
+    const accessToken = getAccessToken()
+    if (accessToken && shouldSendAccessToken(config.url, config.headers.isToken === false)) {
+      config.headers.Authorization = 'Bearer ' + accessToken
     }
     // 设置租户
     if (tenantEnable && tenantEnable === 'true') {
@@ -103,7 +99,7 @@ service.interceptors.request.use(
       if (tenantId) config.headers['tenant-id'] = tenantId
       // 只有登录时，才设置 visit-tenant-id 访问租户
       const visitTenantId = getVisitTenantId()
-      if (config.headers.Authorization && visitTenantId && isVisitTenant) {
+      if (config.headers.Authorization && visitTenantId && isVisitTenant && !isLoginCaptchaRequest(config.url)) {
         config.headers['visit-tenant-id'] = visitTenantId
       }
     }
@@ -219,7 +215,7 @@ service.interceptors.response.use(
         requestId
       )
       ElMessage.error(message)
-      if (code === 401) return handleAuthorized()
+      if (code === 401 && !isLoginCaptchaRequest(config.url)) return handleAuthorized()
       return Promise.reject(new Error(message))
     }
     // 获取错误信息

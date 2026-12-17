@@ -91,7 +91,7 @@ import type { RouteLocationNormalizedLoaded } from 'vue-router'
 
 import { useIcon } from '@/hooks/web/useIcon'
 
-import { setTenantId, setToken } from '@/utils/auth'
+import { getAccessToken, setTenantId, setToken } from '@/utils/auth'
 import { getTenantIdByName, sendSmsCode, smsLogin } from '@/api/login'
 import LoginFormTitle from './LoginFormTitle.vue'
 import { LoginStateEnum, resolveLoginRedirect, useFormValid, useLoginState } from './useLogin'
@@ -149,8 +149,9 @@ const missingTenant = () => {
 }
 
 const getSmsCode = async () => {
-  if (missingTenant()) return
+  if (getAccessToken() || missingTenant()) return
   await getTenantId()
+  if (getAccessToken() || !getShow.value) return
   smsVO.smsCode.mobile = loginData.loginForm.mobileNumber
   await sendSmsCode(smsVO.smsCode).then(async () => {
     message.success(t('login.SmsSendMsg'))

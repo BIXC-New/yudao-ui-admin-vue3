@@ -208,7 +208,7 @@ const missingTenant = () => {
 let captchaOpening = false
 let captchaAccount: { tenantName: string; username: string; tenantId: unknown } | undefined
 const getCode = async () => {
-  if (missingTenant()) return
+  if (authUtil.getAccessToken() || missingTenant()) return
   if (loginPending || captchaOpening) return
   captchaOpening = true
   try {
@@ -216,7 +216,7 @@ const getCode = async () => {
     if (!valid || !getShow.value) return
     const { tenantName, username } = loginData.loginForm
     await getTenantId()
-    if (!getShow.value || tenantName !== loginData.loginForm.tenantName ||
+    if (authUtil.getAccessToken() || !getShow.value || tenantName !== loginData.loginForm.tenantName ||
       username !== loginData.loginForm.username) return
     captchaAccount = { tenantName, username, tenantId: authUtil.getTenantId() }
     verify.value?.show()
@@ -262,7 +262,7 @@ const getTenantByWebsite = async () => {
 const loading = ref() // ElLoading.service 返回的实例
 // 登录
 const handleLogin = async ({ captchaVerification }: { captchaVerification?: string }) => {
-  if (loginPending || !captchaVerification || !captchaAccount) return
+  if (authUtil.getAccessToken() || loginPending || !captchaVerification || !captchaAccount) return
   const verifiedAccount = captchaAccount
   captchaAccount = undefined
   if (verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
@@ -272,7 +272,7 @@ const handleLogin = async ({ captchaVerification }: { captchaVerification?: stri
   loginLoading.value = true
   try {
     const data = await validForm().catch(() => false)
-    if (!data || !loginPassword.value || !getShow.value ||
+    if (authUtil.getAccessToken() || !data || !loginPassword.value || !getShow.value ||
       verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
       verifiedAccount.username !== loginData.loginForm.username) {
       return
