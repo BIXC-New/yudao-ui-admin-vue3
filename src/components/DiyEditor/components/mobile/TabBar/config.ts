@@ -1,4 +1,6 @@
-import { DiyComponent } from '@/components/DiyEditor/util'
+import { mistPine } from '../../../mist-pine.js'
+import { porcelainWhite } from '../../../porcelain-white.js'
+import type { DiyComponent } from '@/components/DiyEditor/util'
 
 /** 底部导航菜单属性 */
 export interface TabBarProperty {
@@ -85,6 +87,12 @@ export const component = {
 } as DiyComponent<TabBarProperty>
 
 export const THEME_LIST = [
+  ...[mistPine, porcelainWhite].map(({ id, label, primary }) => ({
+    id,
+    name: label,
+    icon: 'icon-park-twotone:theme',
+    color: primary
+  })),
   { id: 'blackGold', name: '香槟黑金', icon: 'icon-park-twotone:theme', color: '#d6b982' },
   { id: 'red', name: '中国红', icon: 'icon-park-twotone:theme', color: '#d10019' },
   { id: 'orange', name: '桔橙', icon: 'icon-park-twotone:theme', color: '#f37b1d' },

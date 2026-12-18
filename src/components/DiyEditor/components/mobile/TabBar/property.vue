@@ -3,10 +3,11 @@
     <!-- 表单 -->
     <el-form :model="formData" label-width="80px">
       <el-form-item label="主题" prop="theme">
-        <el-select v-model="formData!.theme" @change="handleThemeChange">
+        <!-- Theme selection changes only the preset. Custom accent, manual colors and layout are independent. -->
+        <el-select v-model="formData!.theme">
           <el-option
-            v-for="(theme, index) in THEME_LIST"
-            :key="index"
+            v-for="theme in THEME_LIST"
+            :key="theme.id"
             :label="theme.name"
             :value="theme.id"
           >
@@ -110,17 +111,6 @@ watch(
   { immediate: true }
 )
 
-// 将数据库的值更新到右侧属性栏
-component.property.items = formData.value.items
-
-// 要的主题
-const handleThemeChange = () => {
-  formData.value.themeConfig!.primaryColor = ''
-  const theme = THEME_LIST.find((theme) => theme.id === formData.value.theme)
-  if (theme?.color) {
-    formData.value.style.activeColor = theme.color
-  }
-}
 </script>
 
 <style lang="scss" scoped></style>

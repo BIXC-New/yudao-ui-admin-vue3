@@ -1,4 +1,9 @@
 ﻿// 商城语义色：所有页面通过同一组变量消费，不按主题名称分别写组件样式。
+import { mistPine } from './mist-pine.js'
+import { porcelainWhite } from './porcelain-white.js'
+
+const lightPresets = new Map([mistPine, porcelainWhite].map((preset) => [preset.id, preset]))
+
 const colors = {
   red: '#d10019',
   orange: '#f37b1d',
@@ -52,49 +57,60 @@ function readableAccent(primary, background) {
 }
 
 export function getThemeStyles(theme, config = {}, backgroundColor = '') {
-  const primary = /^#[0-9a-f]{6}$/i.test(config.primaryColor || '')
-    ? config.primaryColor
-    : colors[theme] || colors.orange
+  const preset = lightPresets.get(theme)
+  const mode = config?.mode
+  const customColor = config?.primaryColor
+  const legacyColor = colors[theme]
+  const primary = /^#[0-9a-f]{6}$/i.test(customColor || '')
+    ? customColor
+    : preset?.primary ?? (typeof legacyColor === 'string' ? legacyColor : colors.orange)
+  // A copied dark template's old background is not an explicit request for dark mode.
+  const lightColors = mode !== 'dark' ? preset?.colors : undefined
   const dark =
-    config.mode === 'dark' ||
-    (config.mode !== 'light' &&
+    mode === 'dark' ||
+    (!lightColors && mode !== 'light' &&
       (theme === 'blackGold' ||
         (/^#[0-9a-f]{6}$/i.test(backgroundColor) && luminance(backgroundColor) < 0.2)))
-  const surface = dark ? '#24211e' : '#ffffff'
-  const text = dark ? '#f3eee5' : '#303030'
-  const muted = dark ? '#302c27' : '#f1f1f1'
-  const primaryText =
+  const surface = lightColors?.surface ?? (dark ? '#24211e' : '#ffffff')
+  const text = lightColors?.ink ?? (dark ? '#f3eee5' : '#303030')
+  const muted = lightColors?.inset ?? (dark ? '#302c27' : '#f1f1f1')
+  const preferredActionText =
     contrast(primary, '#ffffff') >= contrast(primary, '#211c14') ? '#ffffff' : '#211c14'
+  const primaryText = !lightColors || contrast(primary, preferredActionText) >= 4.5 ? preferredActionText : '#000000'
   // 金黄等浅色在白底上改用更深的同色系文字，按钮仍保留原主题色。
-  const accentText = readableAccent(primary, surface)
+  const accentText = readableAccent(primary, lightColors?.inset ?? surface)
   const promoBackground = blend(surface, primary, dark ? 0.22 : 0.12)
   const promoText = readableAccent(primary, promoBackground)
   const soft = `rgba(${rgb(primary).join(',')},0.14)`
   return {
     '--ui-BG': surface,
-    '--ui-BG-1': dark ? '#171614' : '#f6f6f6',
+    '--ui-BG-1': lightColors?.canvas ?? (dark ? '#171614' : '#f6f6f6'),
     '--ui-BG-2': muted,
-    '--ui-BG-3': dark ? '#38332d' : '#e8e8e8',
-    '--ui-BG-4': dark ? '#433d34' : '#e0e0e0',
+    '--ui-BG-3': lightColors?.raisedEdge ?? (dark ? '#38332d' : '#e8e8e8'),
+    '--ui-BG-4': lightColors?.strongEdge ?? (dark ? '#433d34' : '#e0e0e0'),
     '--ui-TC': text,
-    '--ui-TC-1': dark ? '#ded5c8' : '#525252',
-    '--ui-TC-2': dark ? '#bcb2a4' : '#666666',
-    '--ui-TC-3': dark ? '#b4aa9b' : '#737373',
-    '--ui-TC-4': dark ? '#a99f91' : '#737373',
-    '--ui-Placeholder': dark ? '#b4aa9b' : '#737373',
+    '--ui-TC-1': lightColors?.secondary ?? (dark ? '#ded5c8' : '#525252'),
+    '--ui-TC-2': lightColors?.muted ?? (dark ? '#bcb2a4' : '#666666'),
+    '--ui-TC-3': lightColors?.quiet ?? (dark ? '#b4aa9b' : '#737373'),
+    '--ui-TC-4': lightColors?.quiet ?? (dark ? '#a99f91' : '#737373'),
+    '--ui-Placeholder': lightColors?.quiet ?? (dark ? '#b4aa9b' : '#737373'),
     '--ui-Input-BG': muted,
-    '--ui-Input-Border': dark ? '#817565' : '#858585',
-    '--ui-Disabled-TC': dark ? '#a99f91' : '#666666',
-    '--ui-Error': dark ? '#ff9a91' : '#b42318',
+    '--ui-Input-Border': lightColors?.controlBorder ?? (dark ? '#817565' : '#858585'),
+    '--ui-Disabled-TC': lightColors?.muted ?? (dark ? '#a99f91' : '#666666'),
+    '--ui-Error': lightColors?.error ?? (dark ? '#ff9a91' : '#b42318'),
     '--ui-BG-Main': primary,
+    ...(lightColors && {
+      '--ui-BG-Main-rgb': rgb(primary).join(','),
+      '--ui-Main-box-shadow': `0 2px 6px rgba(${rgb(lightColors.ink).join(',')},0.10)`,
+    }),
     '--ui-BG-Main-gradient': primary,
     '--ui-BG-Main-TC': primaryText,
     '--ui-BG-Main-light': soft,
     '--ui-BG-Main-opacity-1': soft,
     '--ui-BG-Main-opacity-4': soft,
     '--ui-BG-Main-tag': soft,
-    '--ui-Border': dark ? '#443d33' : '#dddddd',
-    '--ui-Line': dark ? '#443d33' : '#dddddd',
+    '--ui-Border': lightColors?.divider ?? (dark ? '#443d33' : '#dddddd'),
+    '--ui-Line': lightColors?.divider ?? (dark ? '#443d33' : '#dddddd'),
     '--ui-Blur': surface,
     '--shop-accent-text': accentText,
     '--shop-price': accentText,

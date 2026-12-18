@@ -2,6 +2,9 @@
   <ComponentContainerProperty v-model="formData.style">
     <el-form label-width="80px" :model="formData">
       <el-card header="样式设置" class="property-group" shadow="never">
+        <el-form-item label="商品轮播" prop="productShowcase">
+          <el-switch v-model="formData.productShowcase" />
+        </el-form-item>
         <el-form-item label="样式" prop="type">
           <el-radio-group v-model="formData.type">
             <el-tooltip class="item" content="默认" placement="bottom">
@@ -24,7 +27,7 @@
           />
           px
         </el-form-item>
-        <el-form-item label="指示器" prop="indicator">
+        <el-form-item v-if="!formData.productShowcase" label="指示器" prop="indicator">
           <el-radio-group v-model="formData.indicator">
             <el-radio value="dot">小圆点</el-radio>
             <el-radio value="number">数字</el-radio>
@@ -49,7 +52,13 @@
       <el-card header="内容设置" class="property-group" shadow="never">
         <Draggable v-model="formData.items" :empty-item="{ type: 'img' }">
           <template #default="{ element }">
-            <el-form-item label="类型" prop="type" class="m-b-8px!" label-width="40px">
+            <el-form-item
+              v-if="!formData.productShowcase || element.type !== 'img'"
+              label="类型"
+              prop="type"
+              class="m-b-8px!"
+              label-width="40px"
+            >
               <el-radio-group v-model="element.type">
                 <el-radio value="img">图片</el-radio>
                 <el-radio value="video">视频</el-radio>
@@ -90,7 +99,11 @@
               </el-form-item>
             </template>
             <el-form-item label="链接" class="m-b-8px!" label-width="40px">
-              <AppLinkInput v-model="element.url" />
+              <ProductSlideLink
+                v-if="formData.productShowcase && element.type === 'img'"
+                v-model="element.url"
+              />
+              <AppLinkInput v-else v-model="element.url" />
             </el-form-item>
           </template>
         </Draggable>
@@ -102,6 +115,7 @@
 <script setup lang="ts">
 import { CarouselProperty } from './config'
 import { useVModel } from '@vueuse/core'
+import ProductSlideLink from './ProductSlideLink.vue'
 
 // 轮播图属性面板
 defineOptions({ name: 'CarouselProperty' })

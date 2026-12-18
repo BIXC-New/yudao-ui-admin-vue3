@@ -1,7 +1,7 @@
 <template>
   <ComponentContainerProperty v-model="formData.style">
     <!-- 表单 -->
-    <el-form label-width="80px" :model="formData" class="m-t-8px">
+    <el-form label-width="100px" :model="formData" class="m-t-8px">
       <el-card header="搜索热词" class="property-group" shadow="never">
         <Draggable v-model="formData.hotKeywords" :empty-item="''" :min="0">
           <template #default="{ index }">
@@ -10,6 +10,9 @@
         </Draggable>
       </el-card>
       <el-card header="搜索样式" class="property-group" shadow="never">
+        <el-form-item label="网页顶部搜索" prop="useWebHeader">
+          <el-switch v-model="formData.useWebHeader" />
+        </el-form-item>
         <el-form-item label="框体样式">
           <el-radio-group v-model="formData!.borderRadius">
             <el-tooltip content="方形" placement="top">

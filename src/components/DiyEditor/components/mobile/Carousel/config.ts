@@ -4,6 +4,8 @@ import { ComponentStyle, DiyComponent } from '@/components/DiyEditor/util'
 export interface CarouselProperty {
   // 类型：默认 | 卡片
   type: 'default' | 'card'
+  // 商品轮播只展示图片并跳转普通商品详情
+  productShowcase?: boolean
   // 指示器样式：点 | 数字
   indicator: 'dot' | 'number'
   // 是否自动播放

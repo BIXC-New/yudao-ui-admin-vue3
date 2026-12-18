@@ -2,6 +2,7 @@ import { ComponentStyle, DiyComponent } from '@/components/DiyEditor/util'
 
 /** 搜索框属性 */
 export interface SearchProperty {
+  useWebHeader?: boolean // 独立网页端复用顶部搜索
   height: number // 搜索栏高度
   showScan: boolean // 显示扫一扫
   borderRadius: number // 框体样式
