@@ -27,7 +27,13 @@
               <Icon class="mr-5px" icon="ep:plus" />高级筛选
             </el-button>
           </template>
-          <el-form-item class="font-bold" label="迭代状态" label-position="left" data-horizontal-fields prop="status">
+          <el-form-item
+            class="font-bold"
+            label="迭代状态"
+            label-position="left"
+            data-horizontal-fields
+            prop="status"
+          >
             <el-select
               v-model="queryParams.status"
               class="!w-full"

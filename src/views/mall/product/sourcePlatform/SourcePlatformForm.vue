@@ -11,13 +11,13 @@
       v-loading="formLoading"
       :model="formData"
       :rules="formRules"
-      label-position="left" data-horizontal-fields
+      label-position="left"
+      data-horizontal-fields
       class="platform-form"
     >
       <section class="form-section" aria-label="平台标识">
         <header>
           <h3>平台标识</h3>
-
         </header>
         <div class="fields">
           <el-form-item label="配置名称" prop="name">
@@ -40,7 +40,6 @@
       <section class="form-section" aria-label="采集与授权">
         <header>
           <h3>采集与授权</h3>
-
         </header>
         <div class="fields">
           <el-form-item class="wide" label="采集方式" prop="fetchMode">
@@ -116,7 +115,6 @@
       <section class="form-section" aria-label="使用设置">
         <header>
           <h3>使用设置</h3>
-
         </header>
         <div class="fields">
           <el-form-item label="状态" prop="status">

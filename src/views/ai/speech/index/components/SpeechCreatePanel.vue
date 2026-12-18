@@ -16,7 +16,8 @@
       ref="formRef"
       :model="formData"
       :rules="formRules"
-      label-position="left" data-horizontal-fields
+      label-position="left"
+      data-horizontal-fields
       class="min-h-0 flex-1 overflow-y-auto"
     >
       <el-form-item label="模型" prop="modelId">

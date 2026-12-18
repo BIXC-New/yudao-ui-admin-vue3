@@ -43,7 +43,9 @@ function open() {
   visible.value = true
 }
 function apply() {
-  if (draft.value) emit('apply', renderDiyTexts(draft.value, false))
+  if (draft.value) {
+    emit('apply', renderDiyTexts(draft.value, false))
+  }
   visible.value = false
 }
 </script>

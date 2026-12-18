@@ -73,7 +73,9 @@ export const useUserStore = defineStore('admin-user', {
         userInfo = await getInfo()
         verified = true
       } catch (error) {
-        if (!userInfo) throw error
+        if (!userInfo) {
+          throw error
+        }
       }
       // 加载期间已登出（可能已有其他用户登录）：丢弃旧结果，不写入状态与缓存
       if (!isCurrentSession(epoch)) {

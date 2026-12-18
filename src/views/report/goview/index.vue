@@ -18,5 +18,9 @@ import { getGoViewFrameUrl } from './frameUrl'
 
 defineOptions({ name: 'GoView' })
 
-const src = getGoViewFrameUrl(import.meta.env.VITE_GOVIEW_URL, window.location.href, __AUTH_LOCAL_DEV__)
+const src = getGoViewFrameUrl(
+  import.meta.env.VITE_GOVIEW_URL,
+  window.location.href,
+  __AUTH_LOCAL_DEV__
+)
 </script>

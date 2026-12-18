@@ -4,7 +4,6 @@
       <div class="language-title">
         <div>
           <h3>商城默认语言</h3>
-
         </div>
         <el-button
           v-hasPermi="['trade:config:save']"
@@ -41,7 +40,8 @@
       v-loading="formLoading"
       :model="formData"
       :rules="formRules"
-      label-position="left" data-horizontal-fields
+      label-position="left"
+      data-horizontal-fields
       novalidate
       @submit.prevent="submitForm"
     >
@@ -336,7 +336,9 @@ const getMallLanguage = async () => {
 }
 
 const saveMallLanguage = async () => {
-  if (!mallLanguageLoaded.value || mallLanguageLoading.value) return
+  if (!mallLanguageLoaded.value || mallLanguageLoading.value) {
+    return
+  }
   mallLanguageLoading.value = true
   try {
     await ConfigApi.saveMallLanguage(mallLanguage.value)
@@ -420,12 +422,18 @@ const setReasonTranslation = (
 }
 
 const submitForm = async () => {
-  if (formLoading.value || !checkPermi(['trade:config:save'])) return
+  if (formLoading.value || !checkPermi(['trade:config:save'])) {
+    return
+  }
   // 校验表单
-  if (!formRef.value) return
+  if (!formRef.value) {
+    return
+  }
   // 三个页签共用一份表单；校验失败时切到出错的页签，避免错误提示被隐藏。
   try {
-    if (!(await formRef.value.validate())) return
+    if (!(await formRef.value.validate())) {
+      return
+    }
   } catch (fields) {
     const first = Object.keys(fields ?? {})[0]
     if (first) {

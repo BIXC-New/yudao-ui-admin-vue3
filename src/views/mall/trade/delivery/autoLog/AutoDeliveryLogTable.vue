@@ -279,7 +279,9 @@ const retry = async (row: ShipmentLog) => {
 
 const refresh = (row: ShipmentLog) => runAction(() => AutoDeliveryApi.refreshShipment(row.id))
 const resend = (row: ShipmentLog) => {
-  if (busy.value || !canResendShipmentNotice(row.notificationStatus)) return
+  if (busy.value || !canResendShipmentNotice(row.notificationStatus)) {
+    return
+  }
   return runAction(async () => {
     await AutoDeliveryApi.resendNotice(row.id)
     message.success('已提交重试，请查看告警通知状态')

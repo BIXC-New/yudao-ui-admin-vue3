@@ -154,7 +154,9 @@ const user = useUserStore()
 const section = ref('statistics')
 const portraitAllowed = computed(() => user.isSetUser && canViewPortrait(user.permissions))
 watch(portraitAllowed, (allowed) => {
-  if (!allowed) section.value = 'statistics'
+  if (!allowed) {
+    section.value = 'statistics'
+  }
 })
 onDeactivated(() => {
   section.value = 'statistics'

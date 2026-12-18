@@ -1,4 +1,4 @@
-// Keep each label beside its control; narrow toolbars wrap whole fields, not labels.
+// 标签与控件始终在一起；窄屏工具栏按整个字段换行，不单独折行标签。
 :where(.el-form[data-horizontal-fields]) .el-form-item:not(.is-no-label),
 .el-form-item[data-horizontal-fields],
 :where(.mall-translation-dialog) .el-form-item:not(.is-no-label) {
@@ -20,7 +20,15 @@
   > .el-form-item__content {
     min-width: 0;
 
-    > :is(.el-input, .el-select, .el-select-v2, .el-input-number, .el-date-editor, .el-cascader, .el-textarea) {
+    > :is(
+      .el-input,
+      .el-select,
+      .el-select-v2,
+      .el-input-number,
+      .el-date-editor,
+      .el-cascader,
+      .el-textarea
+    ) {
       min-width: 0;
       max-width: 100%;
     }

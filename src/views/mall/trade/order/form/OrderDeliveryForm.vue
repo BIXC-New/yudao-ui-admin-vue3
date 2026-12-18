@@ -17,10 +17,21 @@
         {{ excludedCount }} 项已退款，不随包裹发货。
       </p>
     </div>
-    <el-form ref="formRef" v-loading="formLoading" :model="formData" :rules="formRules" label-width="82px">
+    <el-form
+      ref="formRef"
+      v-loading="formLoading"
+      :model="formData"
+      :rules="formRules"
+      label-width="82px"
+    >
       <el-form-item label="物流公司" prop="logisticsId">
         <el-select v-model="formData.logisticsId" placeholder="请选择" class="w-full">
-          <el-option v-for="item in deliveryExpressList" :key="item.id" :label="item.name" :value="item.id!" />
+          <el-option
+            v-for="item in deliveryExpressList"
+            :key="item.id"
+            :label="item.name"
+            :value="item.id!"
+          />
         </el-select>
       </el-form-item>
       <el-form-item label="物流单号" prop="logisticsNo">
@@ -61,9 +72,11 @@ const formData = ref<TradeOrderApi.UpdateLogisticsVO>({
 
 const hasPendingAfterSale = computed(() => items.value.some((item) => item.afterSaleStatus === 10))
 const shippableItems = computed(() => items.value.filter((item) => item.afterSaleStatus === 0))
-const excludedCount = computed(() => items.value.filter((item) => item.afterSaleStatus === 20).length)
-const canSubmit = computed(() =>
-  correction.value || (!hasPendingAfterSale.value && shippableItems.value.length > 0)
+const excludedCount = computed(
+  () => items.value.filter((item) => item.afterSaleStatus === 20).length
+)
+const canSubmit = computed(
+  () => correction.value || (!hasPendingAfterSale.value && shippableItems.value.length > 0)
 )
 
 const formRules: FormRules = {
@@ -98,10 +111,14 @@ defineExpose({ open })
 
 const emit = defineEmits<{ (event: 'success'): void }>()
 const submitForm = async () => {
-  if (!formRef.value || !canSubmit.value || formLoading.value) return
+  if (!formRef.value || !canSubmit.value || formLoading.value) {
+    return
+  }
   formLoading.value = true
   try {
-    if (!(await formRef.value.validate().catch(() => false))) return
+    if (!(await formRef.value.validate().catch(() => false))) {
+      return
+    }
     const { id, logisticsId, logisticsNo, reason } = formData.value
     if (correction.value) {
       await TradeOrderApi.updateOrderLogistics({ id, logisticsId, logisticsNo, reason })

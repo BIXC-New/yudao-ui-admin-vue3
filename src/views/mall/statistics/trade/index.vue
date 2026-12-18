@@ -240,7 +240,9 @@ const user = useUserStore()
 const section = ref('statistics')
 const reportAllowed = computed(() => user.isSetUser && checkPermi(['statistics:trade:query']))
 watch(reportAllowed, (allowed) => {
-  if (!allowed) section.value = 'statistics'
+  if (!allowed) {
+    section.value = 'statistics'
+  }
 })
 onDeactivated(() => {
   section.value = 'statistics'

@@ -29,7 +29,9 @@ function current(session: Session) {
 }
 
 function checkSession() {
-  if (active && !current(active)) stopAccountTheme()
+  if (active && !current(active)) {
+    stopAccountTheme()
+  }
 }
 
 export function stopAccountTheme() {
@@ -54,24 +56,33 @@ function valid(theme: ThemePreference) {
 
 // 同一会话仅有一个写请求在途，期间的连续选色只保留最新完整快照。
 async function flush(session: Session) {
-  if (!current(session) || !session.owner || themeStatus.value === 'saving') return
+  if (!current(session) || !session.owner || themeStatus.value === 'saving') {
+    return
+  }
   themeStatus.value = 'saving'
   while (session.pending && current(session)) {
     const theme = session.pending
     session.pending = undefined
     try {
-      if (!valid(theme) || (await saveTheme({ ...session.owner, theme })) !== true)
+      if (!valid(theme) || (await saveTheme({ ...session.owner, theme })) !== true) {
         throw new Error()
+      }
     } catch {
-      if (!current(session)) return
-      if (session.pending) continue
+      if (!current(session)) {
+        return
+      }
+      if (session.pending) {
+        continue
+      }
       session.pending = theme
       themeStatus.value = 'saveFailed'
       ElMessage.warning(useI18n().t('setting.accountTheme.saveFailed'))
       return
     }
   }
-  if (current(session)) themeStatus.value = 'ready'
+  if (current(session)) {
+    themeStatus.value = 'ready'
+  }
 }
 
 export async function startAccountTheme(userId: number) {
@@ -82,14 +93,17 @@ export async function startAccountTheme(userId: number) {
   themeStatus.value = 'loading'
   try {
     const data = await loadTheme()
-    if (!current(session)) return
+    if (!current(session)) {
+      return
+    }
     if (
       data.userId !== userId ||
       data.tenantId == null ||
       (session.tenant != null && Number(session.tenant) !== data.tenantId) ||
       !valid(data.theme)
-    )
+    ) {
       throw new Error()
+    }
     session.owner = { userId, tenantId: data.tenantId }
     const app = useAppStoreWithOut()
     app.applyAccountTheme(data.theme)
@@ -98,19 +112,27 @@ export async function startAccountTheme(userId: number) {
     session.stop = watch(
       () => app.accountTheme(),
       (value) => {
-        if (!current(session)) return
+        if (!current(session)) {
+          return
+        }
         session.pending = value
         void flush(session)
       }
     )
   } catch {
-    if (current(session)) themeStatus.value = 'loadFailed'
+    if (current(session)) {
+      themeStatus.value = 'loadFailed'
+    }
   }
 }
 
 export async function retryAccountTheme() {
-  if (!active || !current(active)) return
-  if (themeStatus.value === 'loadFailed') return startAccountTheme(active.userId)
+  if (!active || !current(active)) {
+    return
+  }
+  if (themeStatus.value === 'loadFailed') {
+    return startAccountTheme(active.userId)
+  }
   const session = active
   const resetting = session.pending?.dark === null
   await flush(session)
@@ -121,7 +143,9 @@ export async function retryAccountTheme() {
 }
 
 export async function resetAccountTheme() {
-  if (!active || !current(active) || !active.owner || themeStatus.value === 'saving') return false
+  if (!active || !current(active) || !active.owner || themeStatus.value === 'saving') {
+    return false
+  }
   const session = active
   session.pending = { layout: 'sidebar-nav', dark: null }
   await flush(session)

@@ -171,7 +171,9 @@ const canHandle = checkPermi(['trade:order:update']) && checkPermi(['pay:order:q
 const canRefund = checkPermi(['trade:after-sale:refund']) && checkPermi(['pay:refund:query'])
 const busy = ref(false)
 const handle = async (row: ExceptionRow, operation: PaymentOperation) => {
-  if (busy.value) return
+  if (busy.value) {
+    return
+  }
   busy.value = true
   try {
     const action = {

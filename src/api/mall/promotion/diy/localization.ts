@@ -17,9 +17,13 @@ export interface DiyPropertyUpdate {
 }
 
 export const getDiyProperty = (record: DiyProperty, locale: DiyLocale) => {
-  if (locale === 'zh-CN') return record.property ?? ''
+  if (locale === 'zh-CN') {
+    return record.property ?? ''
+  }
   const saved = record.translations?.[locale]?.property
-  if (!record.property || !saved) return record.property || saved || ''
+  if (!record.property || !saved) {
+    return record.property || saved || ''
+  }
   return renderDiyTexts(diyTexts(record.property, saved), true)
 }
 

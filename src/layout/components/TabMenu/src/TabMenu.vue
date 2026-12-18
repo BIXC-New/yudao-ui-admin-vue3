@@ -253,7 +253,9 @@ export default defineComponent({
     const tabClick = (item: AppRouteRecordRaw) => {
       const link = item.meta?.link
       if (typeof link === 'string') {
-        if (isUrl(link)) openSafeUrl(link)
+        if (isUrl(link)) {
+          openSafeUrl(link)
+        }
         return
       }
       if (isUrl(item.path)) {

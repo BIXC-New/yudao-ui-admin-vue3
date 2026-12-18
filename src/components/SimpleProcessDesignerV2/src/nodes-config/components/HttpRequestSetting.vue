@@ -9,7 +9,8 @@
   </el-form-item>
   <!-- 请求地址-->
   <el-form-item
-    label-position="left" data-horizontal-fields
+    label-position="left"
+    data-horizontal-fields
     label="请求地址"
     :prop="`${formItemPrefix}.url`"
     :rules="{

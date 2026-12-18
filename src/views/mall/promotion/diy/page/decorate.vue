@@ -17,7 +17,12 @@
           :label="item.name"
         />
       </el-select>
-      <DiyTextEditor v-if="locale !== 'zh-CN'" :record="formData" :locale="locale" @apply="property = $event" />
+      <DiyTextEditor
+        v-if="locale !== 'zh-CN'"
+        :record="formData"
+        :locale="locale"
+        @apply="property = $event"
+      />
       <AppTranslationInput
         :locale="locale"
         v-if="locale !== 'zh-CN'"
@@ -55,7 +60,9 @@ const locale = ref<DiyLocale>('zh-CN')
 const property = computed({
   get: () => (formData.value ? getDiyProperty(formData.value, locale.value) : ''),
   set: (value: string) => {
-    if (formData.value) setDiyProperty(formData.value, locale.value, value)
+    if (formData.value) {
+      setDiyProperty(formData.value, locale.value, value)
+    }
   }
 })
 
@@ -71,7 +78,9 @@ const getPageDetail = async (id: number) => {
 
 // 提交表单
 const submitForm = async () => {
-  if (!formData.value?.id) return
+  if (!formData.value?.id) {
+    return
+  }
   formLoading.value = true
   try {
     await DiyPageApi.updateDiyPageProperty(

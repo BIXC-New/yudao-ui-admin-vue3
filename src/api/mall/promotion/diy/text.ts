@@ -21,7 +21,9 @@ const object = (value: unknown): value is Fields =>
   !!value && typeof value === 'object' && !Array.isArray(value)
 
 function identity(value: unknown) {
-  if (!object(value)) return ''
+  if (!object(value)) {
+    return ''
+  }
   return value.url ? 'url:' + value.url : value.id != null ? 'id:' + value.id : ''
 }
 

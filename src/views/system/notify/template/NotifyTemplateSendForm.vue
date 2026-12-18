@@ -133,8 +133,9 @@ const open = async (id: number, tenantRoleScope = true) => {
       openedScope !== currentScope() ||
       !dialogVisible.value ||
       !data?.code
-    )
+    ) {
       return
+    }
     const params = data.params ?? []
     formData.value.id = id
     formData.value.content = data.content
@@ -152,16 +153,22 @@ const open = async (id: number, tenantRoleScope = true) => {
       const roles = checkPermi(['system:notify-template:recipient-update'])
         ? await NotifyTemplateApi.getNotifyRecipientRoleOptions().catch(() => [])
         : []
-      if (version !== openVersion || openedScope !== currentScope() || !dialogVisible.value) return
+      if (version !== openVersion || openedScope !== currentScope() || !dialogVisible.value) {
+        return
+      }
       roleNames.value = new Map(roles.map((role) => [String(role.id), role.name]))
     } else {
       const users = await UserApi.getSimpleUserList()
-      if (version !== openVersion || openedScope !== currentScope() || !dialogVisible.value) return
+      if (version !== openVersion || openedScope !== currentScope() || !dialogVisible.value) {
+        return
+      }
       userOption.value = users
     }
     ready.value = true
   } finally {
-    if (version === openVersion) formLoading.value = false
+    if (version === openVersion) {
+      formLoading.value = false
+    }
   }
 }
 
@@ -170,11 +177,14 @@ defineExpose({ open }) // 提供 open 方法，用于打开弹窗
 /** 提交表单 */
 const submitForm = async () => {
   // 校验表单
-  if (!formRef.value || !ready.value || formLoading.value) return
+  if (!formRef.value || !ready.value || formLoading.value) {
+    return
+  }
   const version = openVersion
   const valid = await formRef.value.validate().catch(() => false)
-  if (!valid || version !== openVersion || !dialogVisible.value || openedScope !== currentScope())
+  if (!valid || version !== openVersion || !dialogVisible.value || openedScope !== currentScope()) {
     return
+  }
   // 提交请求
   formLoading.value = true
   try {
@@ -185,7 +195,9 @@ const submitForm = async () => {
       message.success('已发送给 ' + count + ' 人')
     } else if (userId != null) {
       const logId = await NotifyTemplateApi.sendNotify({ ...data, userId, userType })
-      if (logId) message.success('提交发送成功！发送结果，见发送日志编号：' + logId)
+      if (logId) {
+        message.success('提交发送成功！发送结果，见发送日志编号：' + logId)
+      }
     }
     dialogVisible.value = false
   } finally {

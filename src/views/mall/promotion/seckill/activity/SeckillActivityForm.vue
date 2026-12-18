@@ -1,6 +1,7 @@
 <template>
   <Dialog
-    v-model="dialogVisible" :title="dialogTitle"
+    v-model="dialogVisible"
+    :title="dialogTitle"
     class="mall-translation-dialog"
     width="min(max(800px, 65vw), calc(100vw - 32px))"
   >

@@ -39,8 +39,9 @@ export function isLoginCaptchaRequest(url = '') {
 
 // 登录验证码要让服务端识别已有会话；其他登录请求保留原有的不带令牌约定。
 export function shouldSendAccessToken(url = '', tokenOptOut = false) {
-  return !tokenOptOut && (
-    isLoginCaptchaRequest(url) || !['/login', '/refresh-token'].some((path) => url.includes(path))
+  return (
+    !tokenOptOut &&
+    (isLoginCaptchaRequest(url) || !['/login', '/refresh-token'].some((path) => url.includes(path)))
   )
 }
 
@@ -53,8 +54,12 @@ export function isSecureTransport(page: string, target: string, localDev: boolea
   try {
     const origin = new URL(page)
     const api = new URL(target, origin)
-    if (api.username || api.password) return false
-    if (origin.protocol === 'https:' && api.protocol === 'https:') return true
+    if (api.username || api.password) {
+      return false
+    }
+    if (origin.protocol === 'https:' && api.protocol === 'https:') {
+      return true
+    }
     const local = (url: URL) =>
       ['http:', 'https:'].includes(url.protocol) &&
       ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
@@ -84,7 +89,9 @@ export async function protectPassword(
   crypto: Crypto = globalThis.crypto
 ) {
   // 只接受服务端明确的兼容模式；异常、字段缺失、密钥或加密失败均不可明文重试。
-  if (challenge?.required === false) return body
+  if (challenge?.required === false) {
+    return body
+  }
   const { nonce, kid, publicKey } = challenge ?? {}
   if (
     challenge?.required !== true ||
@@ -95,8 +102,9 @@ export async function protectPassword(
     typeof publicKey !== 'string' ||
     !publicKey ||
     !crypto?.subtle
-  )
+  ) {
     throw new Error('Credential protection unavailable')
+  }
   const encoder = new TextEncoder()
   const header = base64url(
     encoder.encode(JSON.stringify({ alg: 'RSA-OAEP-256', enc: 'A256GCM', kid }))

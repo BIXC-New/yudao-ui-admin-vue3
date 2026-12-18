@@ -121,8 +121,11 @@ export const reqCheck = (data: any) => {
 export const getLoginCaptcha = (data: { captchaType: string }) =>
   request.postOriginal({ url: loginCaptchaPaths.get, data })
 
-export const checkLoginCaptcha = (data: { captchaType: string; pointJson: string; token: string }) =>
-  request.postOriginal({ url: loginCaptchaPaths.check, data })
+export const checkLoginCaptcha = (data: {
+  captchaType: string
+  pointJson: string
+  token: string
+}) => request.postOriginal({ url: loginCaptchaPaths.check, data })
 
 // 通过短信重置密码
 export const smsResetPassword = (data: { mobile: string; password: string; code: string }) => {

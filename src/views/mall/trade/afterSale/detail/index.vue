@@ -133,7 +133,9 @@
           >拒绝收货</el-button
         >
         <el-button
-          v-if="formData.status === 40 && ['NOT_SENT', 'FAILURE'].includes(formData.refundState || '')"
+          v-if="
+            formData.status === 40 && ['NOT_SENT', 'FAILURE'].includes(formData.refundState || '')
+          "
           v-hasPermi="['trade:after-sale:refund']"
           :loading="submittingRefund"
           type="primary"
@@ -246,8 +248,12 @@ const formData = ref<AfterSaleApi.TradeAfterSaleDetailVO>({
   order: {},
   logs: []
 } as AfterSaleApi.TradeAfterSaleDetailVO)
-const { rows: evidenceRows, sources: evidenceSources, load: loadEvidence, clear: clearEvidence } =
-  useEvidencePreview(AfterSaleApi.getAfterSaleEvidence)
+const {
+  rows: evidenceRows,
+  sources: evidenceSources,
+  load: loadEvidence,
+  clear: clearEvidence
+} = useEvidencePreview(AfterSaleApi.getAfterSaleEvidence)
 const detailRoute = route.name
 let detailEpoch = 0
 let active = true
@@ -283,19 +289,29 @@ const getUserTypeColor = (type: number) => {
 const getDetail = async () => {
   closeDetailRequest()
   const id = parseId(route.params.id)
-  if (!active || !id || route.name !== detailRoute || !getAccessToken()) return
+  if (!active || !id || route.name !== detailRoute || !getAccessToken()) {
+    return
+  }
   const epoch = detailEpoch
   const session = getSessionEpoch()
   const tenant = getTenantId()
   const visitTenant = getVisitTenantId()
   const controller = new AbortController()
   detailController = controller
-  const current = () => active && epoch === detailEpoch && route.name === detailRoute &&
-    id === parseId(route.params.id) && session === getSessionEpoch() && !!getAccessToken() &&
-    tenant === getTenantId() && visitTenant === getVisitTenantId()
+  const current = () =>
+    active &&
+    epoch === detailEpoch &&
+    route.name === detailRoute &&
+    id === parseId(route.params.id) &&
+    session === getSessionEpoch() &&
+    !!getAccessToken() &&
+    tenant === getTenantId() &&
+    visitTenant === getVisitTenantId()
   try {
     const res = await AfterSaleApi.getAfterSale(id, controller.signal)
-    if (!current()) return
+    if (!current()) {
+      return
+    }
     if (res == null) {
       message.notifyError('售后订单不存在')
       close()
@@ -304,7 +320,9 @@ const getDetail = async () => {
     formData.value = res
     loadEvidence(id, res.applyPicUrls || [], current)
   } catch (error) {
-    if (current() && !controller.signal.aborted) throw error
+    if (current() && !controller.signal.aborted) {
+      throw error
+    }
   }
 }
 
@@ -364,7 +382,9 @@ const refuse = async () => {
 const submittingRefund = ref(false)
 const refund = async () => {
   const { id, refundPrice, refundState } = formData.value
-  if (!id || submittingRefund.value) return
+  if (!id || submittingRefund.value) {
+    return
+  }
   submittingRefund.value = true
   try {
     const action = refundState === 'FAILURE' ? '按原退款单重试' : '发起退款'
@@ -403,12 +423,15 @@ const handleSyncRefunded = async () => {
   }
 }
 onMounted(getDetail)
-watch(() => route.params.id, () => {
-  if (active && route.name === detailRoute) {
-    formData.value = { order: {}, logs: [] } as AfterSaleApi.TradeAfterSaleDetailVO
-    void getDetail()
+watch(
+  () => route.params.id,
+  () => {
+    if (active && route.name === detailRoute) {
+      formData.value = { order: {}, logs: [] } as AfterSaleApi.TradeAfterSaleDetailVO
+      void getDetail()
+    }
   }
-})
+)
 onDeactivated(() => {
   active = false
   closeDetailRequest()

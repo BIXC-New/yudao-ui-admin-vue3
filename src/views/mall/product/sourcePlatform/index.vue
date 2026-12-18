@@ -9,7 +9,13 @@
       <strong>共 {{ total }} 个配置</strong>
     </header>
     <!-- 搜索工作栏 -->
-    <el-form ref="queryFormRef" class="merchant-filters" label-position="left" data-horizontal-fields :model="queryParams">
+    <el-form
+      ref="queryFormRef"
+      class="merchant-filters"
+      label-position="left"
+      data-horizontal-fields
+      :model="queryParams"
+    >
       <el-form-item label="配置名称" prop="name">
         <el-input
           v-model="queryParams.name"

@@ -5,7 +5,8 @@
     <el-form
       ref="formRef"
       :model="formData"
-      label-position="left" data-horizontal-fields
+      label-position="left"
+      data-horizontal-fields
       class="min-h-0 flex-1 overflow-y-auto"
     >
       <el-alert

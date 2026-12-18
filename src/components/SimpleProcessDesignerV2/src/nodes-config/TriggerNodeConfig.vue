@@ -24,7 +24,13 @@
       </div>
     </template>
     <div>
-      <el-form ref="formRef" :model="configForm" label-position="left" data-horizontal-fields :rules="formRules">
+      <el-form
+        ref="formRef"
+        :model="configForm"
+        label-position="left"
+        data-horizontal-fields
+        :rules="formRules"
+      >
         <el-form-item label="触发器类型" prop="type">
           <el-select v-model="configForm.type" @change="changeTriggerType">
             <el-option

@@ -40,7 +40,9 @@ function setup({ query = true, update = true, data = [row], error = false } = {}
         },
         put(request) {
           writes.push(request)
-          if (error) throw new Error('version conflict')
+          if (error) {
+            throw new Error('version conflict')
+          }
           return true
         }
       }

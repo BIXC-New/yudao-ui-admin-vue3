@@ -126,7 +126,9 @@ function handleChange(path: string) {
   if (!route) return
   const link = route.meta?.link
   if (typeof link === 'string') {
-    if (isUrl(link)) openSafeUrl(link)
+    if (isUrl(link)) {
+      openSafeUrl(link)
+    }
     return
   }
   if (isUrl(route.path)) {

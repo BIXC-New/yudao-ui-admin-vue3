@@ -37,12 +37,17 @@ function setup({ delayed = false, fail = false } = {}) {
       default: {
         get({ url }) {
           reads.push(url)
-          if (url.endsWith('options')) return [{ id: 2, name: '运营' }]
-          if (fail) throw Error('forbidden')
-          if (delayed)
+          if (url.endsWith('options')) {
+            return [{ id: 2, name: '运营' }]
+          }
+          if (fail) {
+            throw Error('forbidden')
+          }
+          if (delayed) {
             return new Promise((resolve) => {
               release = () => resolve([2])
             })
+          }
           return [2]
         },
         async put(request) {

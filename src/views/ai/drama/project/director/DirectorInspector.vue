@@ -5,7 +5,8 @@
     <el-form
       v-if="selected === 'camera'"
       :model="formData"
-      label-position="left" data-horizontal-fields
+      label-position="left"
+      data-horizontal-fields
       size="small"
       class="p-12px"
     >
@@ -92,7 +93,14 @@
     </el-form>
 
     <!-- 场景对象 -->
-    <el-form v-else-if="object" :model="formData" label-position="left" data-horizontal-fields size="small" class="p-12px">
+    <el-form
+      v-else-if="object"
+      :model="formData"
+      label-position="left"
+      data-horizontal-fields
+      size="small"
+      class="p-12px"
+    >
       <div class="mb-8px flex items-center justify-between">
         <span class="text-14px font-600">{{ directorKinds[object.kind] }}</span>
         <div>

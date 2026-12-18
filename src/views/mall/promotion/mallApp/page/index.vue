@@ -1,7 +1,7 @@
 <template>
   <ContentWrap class="mall-surface">
-    <div class="flex flex-wrap items-center gap-12px mb-16px">
-      <h2 class="mall-page-title">页面装修</h2>
+    <StandalonePageNav />
+    <div v-if="canReadPages" class="flex flex-wrap items-center gap-12px mb-16px">
       <el-select
         v-model="appId"
         filterable
@@ -12,14 +12,20 @@
         <el-option v-for="item in apps" :key="item.id" :value="item.id" :label="item.name" />
       </el-select>
       <el-button
-        v-hasPermi="['promotion:mall-app-page:create']"
+        v-if="canReadMaterials && checkPermi(['promotion:mall-app-page:create'])"
         :disabled="!selected"
         type="primary"
         @click="open()"
-        >新建页面</el-button
+        >新建链接</el-button
       >
     </div>
-    <el-table v-loading="loading" :data="rows" row-key="id" empty-text="暂无页面">
+    <el-table
+      v-if="canReadPages"
+      v-loading="loading"
+      :data="rows"
+      row-key="id"
+      empty-text="暂无独立页面"
+    >
       <el-table-column prop="name" label="页面名称" min-width="155" />
       <el-table-column prop="pageKey" label="页面标识" min-width="135" />
       <el-table-column label="发布状态" width="110">
@@ -34,18 +40,18 @@
       <el-table-column label="操作" min-width="280">
         <template #default="{ row }">
           <el-button
-            v-hasPermi="['promotion:mall-app-page:update']"
+            v-if="canReadMaterials && checkPermi(['promotion:mall-app-page:update'])"
             link
             type="primary"
             @click="open(row)"
-            >编辑</el-button
+            >编辑链接</el-button
           >
           <el-button
-            v-hasPermi="['promotion:diy-page:update']"
+            v-if="canReadMaterials && checkPermi(['promotion:diy-page:update'])"
             link
             type="primary"
             @click="decorate(row)"
-            >装修</el-button
+            >编辑素材</el-button
           >
           <el-button
             v-hasPermi="['promotion:mall-app-page:publish']"
@@ -61,8 +67,9 @@
         </template>
       </el-table-column>
     </el-table>
+    <el-empty v-else description="无权查看独立页面" />
   </ContentWrap>
-  <Dialog v-model="visible" :title="form.id ? '编辑页面' : '新建页面'" :width="520">
+  <Dialog v-model="visible" :title="form.id ? '编辑链接' : '新建链接'" :width="520">
     <el-form
       ref="formRef"
       :model="form"
@@ -87,9 +94,9 @@
         ><el-input v-model.trim="form.pageKey" :readonly="!!form.id" maxlength="48"
       /></el-form-item>
       <el-form-item
-        label="装修页面"
+        label="页面素材"
         prop="diyPageId"
-        :rules="[{ required: true, message: '请选择装修页面' }]"
+        :rules="[{ required: true, message: '请选择页面素材' }]"
       >
         <el-select v-model="form.diyPageId" filterable :loading="loadingSources" class="w-full">
           <el-option v-for="item in sources" :key="item.id" :value="item.id" :label="item.name" />
@@ -107,6 +114,9 @@
 import '@/views/mall/components/mall-surface.css'
 import { getMallPublicOrigin, getMallPublicPageLink } from './publicPageLink'
 import type { FormInstance } from 'element-plus'
+import { checkPermi } from '@/utils/permission'
+import { mallDecorationPermission } from '@/utils/mallDecorationAccess'
+import StandalonePageNav from '../../diy/components/StandalonePageNav.vue'
 import {
   createMallAppPage,
   listMallAppPages,
@@ -124,6 +134,12 @@ const publicOrigin = getMallPublicOrigin(
   __AUTH_LOCAL_DEV__
 )
 const router = useRouter()
+const canReadPages = computed(
+  () =>
+    checkPermi([mallDecorationPermission.appQuery]) &&
+    checkPermi([mallDecorationPermission.pagePublishQuery])
+)
+const canReadMaterials = computed(() => checkPermi([mallDecorationPermission.pageMaterialQuery]))
 const message = useMessage()
 const apps = ref<MallApp[]>([])
 const rows = ref<MallAppPage[]>([])
@@ -149,14 +165,19 @@ let loadSeq = 0
 const load = async () => {
   const id = appId.value
   const seq = ++loadSeq
-  if (!id) return
+  if (!id || !canReadPages.value) {
+    return
+  }
   loading.value = true
   try {
     const result = await listMallAppPages(id)
-    if (seq === loadSeq && appId.value === id)
+    if (seq === loadSeq && appId.value === id) {
       rows.value = result.filter((row) => String(row.appId) === String(id))
+    }
   } finally {
-    if (seq === loadSeq) loading.value = false
+    if (seq === loadSeq) {
+      loading.value = false
+    }
   }
 }
 watch(appId, () => {
@@ -165,14 +186,18 @@ watch(appId, () => {
   void load()
 })
 const loadSources = async () => {
-  if (sources.value.length || loadingSources.value) return
+  if (!canReadMaterials.value || sources.value.length || loadingSources.value) {
+    return
+  }
   loadingSources.value = true
   try {
     const list: DiyPageVO[] = []
     for (let pageNo = 1; ; pageNo++) {
       const page = await getDiyPagePage({ pageNo, pageSize: 100 })
       list.push(...page.list)
-      if (!page.list.length || list.length >= page.total) break
+      if (!page.list.length || list.length >= page.total) {
+        break
+      }
     }
     sources.value = list
   } finally {
@@ -180,7 +205,16 @@ const loadSources = async () => {
   }
 }
 const open = (row?: MallAppPage) => {
-  if (!appId.value || (row && row.appId !== appId.value)) return
+  const permission = row ? 'promotion:mall-app-page:update' : 'promotion:mall-app-page:create'
+  if (
+    !canReadPages.value ||
+    !canReadMaterials.value ||
+    !checkPermi([permission]) ||
+    !appId.value ||
+    (row && row.appId !== appId.value)
+  ) {
+    return
+  }
   form.value = row
     ? {
         id: row.id,
@@ -196,15 +230,24 @@ const open = (row?: MallAppPage) => {
   void loadSources()
 }
 const save = async () => {
-  if (saving.value || !formRef.value) return
+  if (saving.value || !formRef.value) {
+    return
+  }
   saving.value = true
   try {
-    if (!(await formRef.value.validate().catch(() => false))) return
+    if (!(await formRef.value.validate().catch(() => false))) {
+      return
+    }
     const { id, appId: owner, name, pageKey, diyPageId, enabled } = form.value
-    if (owner !== appId.value || !diyPageId) return
+    if (owner !== appId.value || !diyPageId) {
+      return
+    }
     const input = { appId: owner, name, pageKey, diyPageId, enabled }
-    if (id) await updateMallAppPage({ id, ...input })
-    else await createMallAppPage(input)
+    if (id) {
+      await updateMallAppPage({ id, ...input })
+    } else {
+      await createMallAppPage(input)
+    }
     message.success('已保存')
     visible.value = false
     await load()
@@ -213,20 +256,24 @@ const save = async () => {
   }
 }
 const decorate = (row: MallAppPage) => {
-  if (row.appId === appId.value)
+  if (row.appId === appId.value) {
     void router.push({ name: 'DiyPageDecorate', params: { id: row.diyPageId } })
+  }
 }
 const publish = async (row: MallAppPage) => {
-  if (publishing.value || !row.enabled || !selected.value?.enabled || row.appId !== appId.value)
+  if (publishing.value || !row.enabled || !selected.value?.enabled || row.appId !== appId.value) {
     return
+  }
   publishing.value = row.id
   try {
     try {
-      await message.confirm('发布此页面？')
+      await message.confirm(`发布「${row.name}」的独立链接内容？`)
     } catch {
       return
     }
-    if (row.appId !== appId.value) return
+    if (row.appId !== appId.value) {
+      return
+    }
     await publishMallAppPage(row.id)
     message.success('已发布')
     await load()
@@ -237,7 +284,9 @@ const publish = async (row: MallAppPage) => {
 const isPublic = (row: MallAppPage) =>
   !!(row.published && row.enabled && selected.value?.enabled && row.appId === appId.value)
 const copy = async (row: MallAppPage) => {
-  if (!isPublic(row) || !selected.value) return
+  if (!isPublic(row) || !selected.value) {
+    return
+  }
   const link = getMallPublicPageLink(selected.value.appKey, row.pageKey, publicOrigin)
   try {
     await navigator.clipboard.writeText(link)
@@ -247,6 +296,9 @@ const copy = async (row: MallAppPage) => {
   }
 }
 onMounted(async () => {
+  if (!canReadPages.value) {
+    return
+  }
   apps.value = await listMallApps()
   appId.value = apps.value[0]?.id
 })

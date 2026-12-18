@@ -109,7 +109,7 @@ const option = computed(() =>
 const unavailable = computed(() =>
   option.value ? undefined : (original.value?.payAppId ?? undefined)
 )
-// The backend filters by tenant, storefront AppID and merchant. Never infer a route from AppID alone.
+// 候选渠道由后端按租户、商城 AppID 和商户过滤，不单凭 AppID 推断支付渠道。
 const available = computed(() =>
   (option.value?.channelCodes ?? []).filter(
     (code) => code === 'wallet' || (code === 'wx_lite' && !!miniAppId.value)
@@ -125,7 +125,9 @@ const tenant = () => JSON.stringify([getTenantId(), getVisitTenantId()])
 let scope = ''
 let seq = 0
 const open = async (app: MallApp) => {
-  if (!canRead.value) return
+  if (!canRead.value) {
+    return
+  }
   visible.value = true
   loading.value = true
   ready.value = false
@@ -143,8 +145,12 @@ const open = async (app: MallApp) => {
       getMallAppPayBinding(app.id),
       getMallPayAppOptions(app.id)
     ])
-    if (current !== seq || !visible.value || scope !== tenant() || !canRead.value) return
-    if (String(binding.appId) !== String(app.id)) throw new Error('Unexpected storefront')
+    if (current !== seq || !visible.value || scope !== tenant() || !canRead.value) {
+      return
+    }
+    if (String(binding.appId) !== String(app.id)) {
+      throw new Error('Unexpected storefront')
+    }
     original.value = binding
     options.value = choices
     payAppId.value =
@@ -154,15 +160,22 @@ const open = async (app: MallApp) => {
     channelCode.value = binding.channelCodes.length === 1 ? binding.channelCodes[0] : undefined
     ready.value = true
   } catch {
-    if (current === seq && visible.value) failed.value = true
+    if (current === seq && visible.value) {
+      failed.value = true
+    }
   } finally {
-    if (current === seq) loading.value = false
+    if (current === seq) {
+      loading.value = false
+    }
   }
 }
 const save = async (unbind: boolean) => {
-  if (!original.value || !ready.value || saving.value || !canUpdate.value || scope !== tenant())
+  if (!original.value || !ready.value || saving.value || !canUpdate.value || scope !== tenant()) {
     return
-  if (unbind ? original.value.payAppId == null : !valid.value || !option.value) return
+  }
+  if (unbind ? original.value.payAppId == null : !valid.value || !option.value) {
+    return
+  }
   const current = seq
   const input = {
     appId: original.value.appId,
@@ -178,9 +191,13 @@ const save = async (unbind: boolean) => {
         return
       }
     }
-    if (current !== seq || !visible.value || scope !== tenant() || !canUpdate.value) return
+    if (current !== seq || !visible.value || scope !== tenant() || !canUpdate.value) {
+      return
+    }
     await updateMallAppPayBinding(input)
-    if (current !== seq || !visible.value || scope !== tenant()) return
+    if (current !== seq || !visible.value || scope !== tenant()) {
+      return
+    }
     message.success(unbind ? '已解除绑定' : '支付绑定已保存')
     visible.value = false
   } finally {

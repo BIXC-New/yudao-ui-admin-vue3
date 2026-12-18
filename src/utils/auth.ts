@@ -10,7 +10,9 @@ const RefreshTokenKey = 'REFRESH_TOKEN'
 export const browserCookieMode = import.meta.env.VITE_BROWSER_REFRESH_COOKIE === 'true'
 
 // 清除旧版本曾保存在 JavaScript 可读存储中的刷新令牌；不做隐式迁移。
-if (browserCookieMode) wsCache.delete(RefreshTokenKey)
+if (browserCookieMode) {
+  wsCache.delete(RefreshTokenKey)
+}
 
 // 获取token
 export const getAccessToken = () => {
@@ -28,7 +30,9 @@ export const getRefreshToken = () => {
 export const setToken = (token: TokenType) => {
   if (browserCookieMode) {
     wsCache.delete(RefreshTokenKey)
-    if (token.refreshToken || !token.accessToken) throw new Error('Browser session unavailable')
+    if (token.refreshToken || !token.accessToken) {
+      throw new Error('Browser session unavailable')
+    }
   } else {
     wsCache.set(RefreshTokenKey, token.refreshToken)
   }
@@ -128,14 +132,19 @@ export const updateTenantVisitPermission = (
   permissions: string[],
   confirmed: boolean
 ) => {
-  visitAllowed.value = confirmed &&
+  visitAllowed.value =
+    confirmed &&
     canVisitOtherTenant(import.meta.env.VITE_APP_TENANT_ENABLE === 'true', roles, permissions)
   // 缓存恢复失败时仅暂停使用，不删超管已保存的租户；服务端确认无权限则清除遗留记录。
-  if (confirmed && !visitAllowed.value) wsCache.delete(CACHE_KEY.VisitTenantId)
+  if (confirmed && !visitAllowed.value) {
+    wsCache.delete(CACHE_KEY.VisitTenantId)
+  }
 }
 
 export const getVisitTenantId = () => {
-  if (!getAccessToken() || !visitAllowed.value) return undefined
+  if (!getAccessToken() || !visitAllowed.value) {
+    return undefined
+  }
   return wsCache.get(CACHE_KEY.VisitTenantId)
 }
 

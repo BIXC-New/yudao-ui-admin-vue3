@@ -26,7 +26,13 @@
     <el-tabs type="border-card" v-model="activeTabName">
       <el-tab-pane label="抄送人" name="user">
         <div>
-          <el-form ref="formRef" :model="configForm" label-position="left" data-horizontal-fields :rules="formRules">
+          <el-form
+            ref="formRef"
+            :model="configForm"
+            label-position="left"
+            data-horizontal-fields
+            :rules="formRules"
+          >
             <el-form-item label="抄送人设置" prop="candidateStrategy">
               <el-radio-group
                 v-model="configForm.candidateStrategy"

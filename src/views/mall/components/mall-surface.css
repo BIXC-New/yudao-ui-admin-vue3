@@ -43,13 +43,18 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.mall-search .el-form-item__content > :is(.el-input,.el-select,.el-cascader,.el-date-editor,.el-input-number) {
+.mall-search
+  .el-form-item__content
+  > :is(.el-input, .el-select, .el-cascader, .el-date-editor, .el-input-number) {
   width: 100% !important;
   max-width: 100%;
   min-width: 0;
   flex: 1 1 0;
 }
-.mall-search .el-form-item__content > :is(.el-input,.el-select,.el-cascader) :is(.el-input__wrapper,.el-select__wrapper),
+.mall-search
+  .el-form-item__content
+  > :is(.el-input, .el-select, .el-cascader)
+  :is(.el-input__wrapper, .el-select__wrapper),
 .mall-search .el-form-item__content > .el-range-editor {
   min-height: 36px;
 }
@@ -116,7 +121,7 @@
     justify-content: center;
     font-size: 13px;
   }
-  .mall-surface .el-pagination :is(.btn-next,.btn-prev,.el-pager li) {
+  .mall-surface .el-pagination :is(.btn-next, .btn-prev, .el-pager li) {
     min-width: 26px;
     margin-inline: 1px;
   }

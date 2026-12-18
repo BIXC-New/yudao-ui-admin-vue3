@@ -117,7 +117,11 @@ export const updateSpu = (data: Spu) => {
 }
 
 // 更新商品 Spu status
-export const updateStatus = (data: { id: number; status: number; confirmedLocalStock?: number }) => {
+export const updateStatus = (data: {
+  id: number
+  status: number
+  confirmedLocalStock?: number
+}) => {
   return request.put({ url: '/product/spu/update-status', data })
 }
 

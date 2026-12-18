@@ -5,7 +5,8 @@
     :model="resetPasswordData"
     :rules="rules"
     class="login-form"
-    label-position="left" data-horizontal-fields
+    label-position="left"
+    data-horizontal-fields
     label-width="120px"
     size="large"
   >
@@ -184,7 +185,9 @@ const clearCredentials = () => {
   resetPasswordData.code = ''
 }
 watch(getShow, (visible) => {
-  if (!visible) clearCredentials()
+  if (!visible) {
+    clearCredentials()
+  }
 })
 const smsVO = reactive({
   tenantName: '',
@@ -248,13 +251,19 @@ const getTenantId = async () => {
 
 // 重置密码
 const resetPassword = async () => {
-  if (loginLoading.value) return
+  if (loginLoading.value) {
+    return
+  }
   const data = await validForm().catch(() => false)
-  if (!data || !getShow.value || loginLoading.value) return
+  if (!data || !getShow.value || loginLoading.value) {
+    return
+  }
   loginLoading.value = true
   await getTenantId()
     .then(() => {
-      if (!getShow.value) throw new Error('Reset cancelled')
+      if (!getShow.value) {
+        throw new Error('Reset cancelled')
+      }
       const { mobile, password, code } = resetPasswordData
       clearCredentials()
       return smsResetPassword({ mobile, password, code })

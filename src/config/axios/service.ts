@@ -74,7 +74,10 @@ service.interceptors.request.use(
       throw new Error(t('login.secureConnection'))
     }
     const cookiePath = (config.url || '').split(/[?#]/, 1)[0]
-    if (browserCookieMode && (browserLoginPaths.has(cookiePath) || cookiePath === browserLogoutPath)) {
+    if (
+      browserCookieMode &&
+      (browserLoginPaths.has(cookiePath) || cookiePath === browserLogoutPath)
+    ) {
       if (!canUseBrowserCookie(window.location.href, config.baseURL ?? '')) {
         throw new Error('Browser session requires same-origin HTTPS')
       }
@@ -99,7 +102,12 @@ service.interceptors.request.use(
       if (tenantId) config.headers['tenant-id'] = tenantId
       // 只有登录时，才设置 visit-tenant-id 访问租户
       const visitTenantId = getVisitTenantId()
-      if (config.headers.Authorization && visitTenantId && isVisitTenant && !isLoginCaptchaRequest(config.url)) {
+      if (
+        config.headers.Authorization &&
+        visitTenantId &&
+        isVisitTenant &&
+        !isLoginCaptchaRequest(config.url)
+      ) {
         config.headers['visit-tenant-id'] = visitTenantId
       }
     }
@@ -144,11 +152,14 @@ service.interceptors.response.use(
   async (response: AxiosResponse<any>) => {
     let { data } = response
     const config = response.config
-    const oneShot = isCredentialRequest(config.url) ||
+    const oneShot =
+      isCredentialRequest(config.url) ||
       config.headers.get(BROWSER_AUTH_HEADER) === BROWSER_AUTH_MARKER
     const requestId = oneShot ? response.headers['x-request-id'] : undefined
     // 凭据及挑战不进入异常追踪或令牌刷新队列。
-    if (oneShot) config.data = undefined
+    if (oneShot) {
+      config.data = undefined
+    }
     const { t } = useI18n()
     // 本处理函数主动抛出的错误不会进入下方的错误拦截器：与其一样提示后再抛出，被取消的请求不提示
     const withMessage = (error: Error) => {
@@ -202,9 +213,12 @@ service.interceptors.response.use(
       throwIfRequestCanceled(config)
     }
     // 后端可在本次标签会话存续期间撤销跨租户权限。清旧选择，但不重放可能写数据的请求。
-    if (data.code === 403 && data.msg === '您无权切换租户' &&
+    if (
+      data.code === 403 &&
+      data.msg === '您无权切换租户' &&
       config.headers.get('visit-tenant-id') != null &&
-      String(config.headers.get('visit-tenant-id')) === String(getVisitTenantId())) {
+      String(config.headers.get('visit-tenant-id')) === String(getVisitTenantId())
+    ) {
       updateTenantVisitPermission([], [], true)
     }
     const code = data.code ?? result_code
@@ -215,7 +229,9 @@ service.interceptors.response.use(
         requestId
       )
       ElMessage.error(message)
-      if (code === 401 && !isLoginCaptchaRequest(config.url)) return handleAuthorized()
+      if (code === 401 && !isLoginCaptchaRequest(config.url)) {
+        return handleAuthorized()
+      }
       return Promise.reject(new Error(message))
     }
     // 获取错误信息
@@ -231,12 +247,16 @@ service.interceptors.response.use(
       return Promise.reject(msg)
     } else if (code === 401) {
       const retryConfig = config as InternalAxiosRequestConfig & { authRefreshAttempted?: boolean }
-      if (retryConfig.authRefreshAttempted) return handleAuthorized()
+      if (retryConfig.authRefreshAttempted) {
+        return handleAuthorized()
+      }
       const retryWithFreshToken = () => {
         retryConfig.authRefreshAttempted = true
         retryConfig.headers.Authorization = 'Bearer ' + getAccessToken()
         // 请求体已是首次发送的密文，不再次加密。
-        if (retryConfig.headers.isEncrypt) retryConfig.headers.isEncrypted = true
+        if (retryConfig.headers.isEncrypt) {
+          retryConfig.headers.isEncrypted = true
+        }
         return service(retryConfig)
       }
       // 如果未认证，并且未进行刷新令牌，说明可能是访问令牌过期了
@@ -247,14 +267,17 @@ service.interceptors.response.use(
         }
         const tenantAtStart = getTenantId()
         const authorizationAtStart = 'Bearer ' + getAccessToken()
-        const sameSession = () => getTenantId() === tenantAtStart &&
+        const sameSession = () =>
+          getTenantId() === tenantAtStart &&
           'Bearer ' + getAccessToken() === authorizationAtStart &&
           retryConfig.headers.Authorization === authorizationAtStart
         isRefreshToken = true
         // 2. 进行刷新访问令牌
         try {
           const rotate = async () => {
-            if (browserCookieMode && !sameSession()) throw new Error('Browser session changed')
+            if (browserCookieMode && !sameSession()) {
+              throw new Error('Browser session changed')
+            }
             const refreshTokenRes = await refreshToken()
             const { code, data: renewedTokens } = refreshTokenRes.data
             if (
@@ -264,18 +287,25 @@ service.interceptors.response.use(
             ) {
               throw new Error('Token refresh failed')
             }
-            if (browserCookieMode && !sameSession()) throw new Error('Browser session changed')
+            if (browserCookieMode && !sameSession()) {
+              throw new Error('Browser session changed')
+            }
             setToken(renewedTokens)
           }
-          if (browserCookieMode) await withBrowserRefreshLock(navigator.locks, rotate)
-          else await rotate()
+          if (browserCookieMode) {
+            await withBrowserRefreshLock(navigator.locks, rotate)
+          } else {
+            await rotate()
+          }
           requestList.forEach((cb) => cb(true))
           return retryWithFreshToken()
         } catch (e) {
           // 刷新失败不回放任何排队请求，避免重复提交或继续使用旧令牌。
           requestList.forEach((cb) => cb(false))
           // 提示是否要登出。即不回放当前请求！不然会形成递归
-          if (browserCookieMode && !sameSession()) throw new Error(t('login.credentialFailure'))
+          if (browserCookieMode && !sameSession()) {
+            throw new Error(t('login.credentialFailure'))
+          }
           return handleAuthorized(browserCookieMode ? sameSession : undefined)
         } finally {
           requestList = []
@@ -327,7 +357,9 @@ service.interceptors.response.use(
     if (error.config && needsSecureTransport(error.config.url)) {
       // 不向调用链暴露含原始请求、认证头或响应体的 AxiosError。
       error.config.data = undefined
-      if (axios.isCancel(error)) return Promise.reject(new axios.CanceledError())
+      if (axios.isCancel(error)) {
+        return Promise.reject(new axios.CanceledError())
+      }
       const { t } = useI18n()
       const message = withRequestId(
         t('sys.api.errorMessage'),
@@ -368,9 +400,13 @@ const refreshToken = async () => {
     if (!canUseBrowserCookie(window.location.href, base_url)) {
       throw new Error('Browser session requires same-origin HTTPS')
     }
-    return await axios.post(base_url + '/system/auth/refresh-token', {}, {
-      headers: { 'tenant-id': getTenantId(), [BROWSER_AUTH_HEADER]: BROWSER_AUTH_MARKER }
-    })
+    return await axios.post(
+      base_url + '/system/auth/refresh-token',
+      {},
+      {
+        headers: { 'tenant-id': getTenantId(), [BROWSER_AUTH_HEADER]: BROWSER_AUTH_MARKER }
+      }
+    )
   }
   return await axios.post(
     base_url + '/system/auth/refresh-token',

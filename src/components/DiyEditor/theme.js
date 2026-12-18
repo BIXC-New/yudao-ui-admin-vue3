@@ -63,12 +63,13 @@ export function getThemeStyles(theme, config = {}, backgroundColor = '') {
   const legacyColor = colors[theme]
   const primary = /^#[0-9a-f]{6}$/i.test(customColor || '')
     ? customColor
-    : preset?.primary ?? (typeof legacyColor === 'string' ? legacyColor : colors.orange)
-  // A copied dark template's old background is not an explicit request for dark mode.
+    : (preset?.primary ?? (typeof legacyColor === 'string' ? legacyColor : colors.orange))
+  // 复制深色模板时，旧背景色不代表商户显式选择了深色模式。
   const lightColors = mode !== 'dark' ? preset?.colors : undefined
   const dark =
     mode === 'dark' ||
-    (!lightColors && mode !== 'light' &&
+    (!lightColors &&
+      mode !== 'light' &&
       (theme === 'blackGold' ||
         (/^#[0-9a-f]{6}$/i.test(backgroundColor) && luminance(backgroundColor) < 0.2)))
   const surface = lightColors?.surface ?? (dark ? '#24211e' : '#ffffff')
@@ -76,7 +77,8 @@ export function getThemeStyles(theme, config = {}, backgroundColor = '') {
   const muted = lightColors?.inset ?? (dark ? '#302c27' : '#f1f1f1')
   const preferredActionText =
     contrast(primary, '#ffffff') >= contrast(primary, '#211c14') ? '#ffffff' : '#211c14'
-  const primaryText = !lightColors || contrast(primary, preferredActionText) >= 4.5 ? preferredActionText : '#000000'
+  const primaryText =
+    !lightColors || contrast(primary, preferredActionText) >= 4.5 ? preferredActionText : '#000000'
   // 金黄等浅色在白底上改用更深的同色系文字，按钮仍保留原主题色。
   const accentText = readableAccent(primary, lightColors?.inset ?? surface)
   const promoBackground = blend(surface, primary, dark ? 0.22 : 0.12)
@@ -101,7 +103,7 @@ export function getThemeStyles(theme, config = {}, backgroundColor = '') {
     '--ui-BG-Main': primary,
     ...(lightColors && {
       '--ui-BG-Main-rgb': rgb(primary).join(','),
-      '--ui-Main-box-shadow': `0 2px 6px rgba(${rgb(lightColors.ink).join(',')},0.10)`,
+      '--ui-Main-box-shadow': `0 2px 6px rgba(${rgb(lightColors.ink).join(',')},0.10)`
     }),
     '--ui-BG-Main-gradient': primary,
     '--ui-BG-Main-TC': primaryText,

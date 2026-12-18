@@ -146,7 +146,9 @@ const copyConfig = async () => {
 
 // 清空缓存
 const clear = async () => {
-  if (!(await resetAccountTheme())) return
+  if (!(await resetAccountTheme())) {
+    return
+  }
   const { wsCache } = useCache()
   wsCache.delete(CACHE_KEY.LAYOUT)
   wsCache.delete(CACHE_KEY.THEME)

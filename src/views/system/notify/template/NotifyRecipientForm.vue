@@ -52,7 +52,9 @@ const open = async (id: number) => {
       api.getNotifyRecipientRoleOptions(),
       api.getNotifyRecipientRoles(id)
     ])
-    if (!active(request)) return
+    if (!active(request)) {
+      return
+    }
     options.value = [
       ...available,
       ...selected
@@ -62,21 +64,29 @@ const open = async (id: number) => {
     ids.value = selected
     ready.value = true
   } finally {
-    if (request === sequence) loading.value = false
+    if (request === sequence) {
+      loading.value = false
+    }
   }
 }
 
 const save = async () => {
   const request = sequence
-  if (!ready.value || loading.value || !active(request)) return
+  if (!ready.value || loading.value || !active(request)) {
+    return
+  }
   loading.value = true
   try {
     await api.updateNotifyRecipientRoles(templateId, [...ids.value])
-    if (!active(request)) return
+    if (!active(request)) {
+      return
+    }
     message.success('接收角色已保存')
     visible.value = false
   } finally {
-    if (request === sequence) loading.value = false
+    if (request === sequence) {
+      loading.value = false
+    }
   }
 }
 

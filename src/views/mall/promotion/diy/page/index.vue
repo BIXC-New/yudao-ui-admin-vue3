@@ -1,14 +1,8 @@
 <template>
-  <doc-alert title="【营销】商城装修" url="https://doc.iocoder.cn/mall/diy/" />
-
   <ContentWrap class="mall-surface mall-search">
-    <h2 class="mall-page-title">装修页面</h2>
+    <StandalonePageNav material />
     <!-- 搜索工作栏 -->
-    <el-form
-      :model="queryParams"
-      ref="queryFormRef"
-      label-position="left" data-horizontal-fields
-    >
+    <el-form :model="queryParams" ref="queryFormRef" label-position="left" data-horizontal-fields>
       <el-form-item label="页面名称" prop="name">
         <el-input
           v-model="queryParams.name"
@@ -123,11 +117,12 @@
 <script setup lang="ts">
 import '@/views/mall/components/mall-surface.css'
 import DiyImportForm from '../components/DiyImportForm.vue'
+import StandalonePageNav from '../components/StandalonePageNav.vue'
 import { dateFormatter } from '@/utils/formatTime'
 import * as DiyPageApi from '@/api/mall/promotion/diy/page'
 import DiyPageForm from './DiyPageForm.vue'
 
-/** 装修页面 */
+/** 页面素材 */
 defineOptions({ name: 'DiyPage' })
 
 const message = useMessage() // 消息弹窗

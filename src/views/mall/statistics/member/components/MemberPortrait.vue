@@ -20,7 +20,12 @@
         </button>
       </div>
 
-      <el-form class="portrait-search" label-position="left" data-horizontal-fields @submit.prevent="search">
+      <el-form
+        class="portrait-search"
+        label-position="left"
+        data-horizontal-fields
+        @submit.prevent="search"
+      >
         <el-form-item label="会员 ID">
           <el-input v-model.trim="id" clearable maxlength="19" placeholder="精确匹配" />
         </el-form-item>
@@ -169,24 +174,34 @@ const count = (key: api.Segment) =>
   overview.value ? (overview.value.groups.find((item) => item.segment === key)?.count ?? 0) : '—'
 const money = (fen: number) => (Number.isFinite(fen) ? (fen / 100).toFixed(2) : '—')
 function sexLabel(value: api.Detail['sex']) {
-  if (value === 1) return '男'
-  if (value === 2) return '女'
+  if (value === 1) {
+    return '男'
+  }
+  if (value === 2) {
+    return '女'
+  }
   return value === 0 || value == null ? '未填写或保密' : '未知'
 }
 // 生日是日历日期，不随浏览器时区换日。兼容 Jackson 数组，并拒绝自动进位的无效日期。
 function birthdayLabel(value: api.Detail['birthday']) {
-  if (value == null || value === '') return '未填写'
+  if (value == null || value === '') {
+    return '未填写'
+  }
   if (Array.isArray(value) && value.length === 3 && value.every(Number.isInteger)) {
     value = value.map((n, i) => String(n).padStart(i === 0 ? 4 : 2, '0')).join('-')
   }
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return '未知'
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return '未知'
+  }
   const date = new Date(value + 'T00:00:00Z')
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
     ? value
     : '未知'
 }
 function time(value?: api.DateValue) {
-  if (value === null || value === undefined || value === '') return '—'
+  if (value === null || value === undefined || value === '') {
+    return '—'
+  }
   const date = dayjs(typeof value === 'string' && /^\d{13}$/.test(value) ? Number(value) : value)
   return date.isValid() ? date.format('YYYY-MM-DD HH:mm:ss') : '—'
 }
@@ -210,10 +225,16 @@ async function load() {
   failed.value = false
   loading.value = true
   try {
-    if (!permitted()) throw new Error()
+    if (!permitted()) {
+      throw new Error()
+    }
     const [summary, page] = await Promise.all([api.overview(), api.page({ ...query })])
-    if (version !== pageVersion) return
-    if (!permitted()) throw new Error()
+    if (version !== pageVersion) {
+      return
+    }
+    if (!permitted()) {
+      throw new Error()
+    }
     overview.value = summary
     rows.value = page.list
     total.value = page.total
@@ -223,7 +244,9 @@ async function load() {
       failed.value = true
     }
   } finally {
-    if (version === pageVersion) loading.value = false
+    if (version === pageVersion) {
+      loading.value = false
+    }
   }
 }
 function search() {
@@ -256,10 +279,16 @@ async function open(userId: number) {
   detail.value = undefined
   visible.value = busy.value = true
   try {
-    if (!permitted()) throw new Error()
+    if (!permitted()) {
+      throw new Error()
+    }
     const response = await api.detail(userId)
-    if (version !== detailVersion) return
-    if (!permitted() || response.userId !== userId) throw new Error()
+    if (version !== detailVersion) {
+      return
+    }
+    if (!permitted() || response.userId !== userId) {
+      throw new Error()
+    }
     detail.value = response
   } catch {
     if (version === detailVersion) {
@@ -267,7 +296,9 @@ async function open(userId: number) {
       failed.value = true
     }
   } finally {
-    if (version === detailVersion) busy.value = false
+    if (version === detailVersion) {
+      busy.value = false
+    }
   }
 }
 function checkContext() {

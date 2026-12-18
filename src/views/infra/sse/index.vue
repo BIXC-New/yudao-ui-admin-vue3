@@ -360,10 +360,14 @@ const closeSource = () => {
 
 /** 开启连接 */
 const connect = async (reconnecting: boolean | Event = false) => {
-  if (!getAccessToken()) return
+  if (!getAccessToken()) {
+    return
+  }
   closeSource()
   const owner = generation
-  if (reconnecting !== true) reconnectCount.value = 0
+  if (reconnecting !== true) {
+    reconnectCount.value = 0
+  }
   status.value = reconnecting === true ? 'RECONNECTING' : 'CONNECTING'
   const url = transportUrl(ssePath.value + '/connect')
   url.searchParams.set('clientId', clientId)
@@ -376,7 +380,9 @@ const connect = async (reconnecting: boolean | Event = false) => {
     }
     return
   }
-  if (owner !== generation || !getAccessToken()) return
+  if (owner !== generation || !getAccessToken()) {
+    return
+  }
   const eventSource = new EventSource(url.toString())
   source.value = eventSource
   eventSource.onopen = () => {
@@ -396,10 +402,12 @@ const connect = async (reconnecting: boolean | Event = false) => {
     if (source.value !== eventSource) {
       return
     }
-    // Native EventSource would replay a spent ticket. Close it and mint a new one after backoff.
+    // 原生 EventSource 自动重连会重用已消费的票据，须关闭连接并在退避后申请新票据。
     eventSource.close()
     reconnectTimer = setTimeout(() => {
-      if (owner === generation) void connect(true)
+      if (owner === generation) {
+        void connect(true)
+      }
     }, retryInterval.value)
     status.value = 'RECONNECTING'
     openedAt.value = undefined

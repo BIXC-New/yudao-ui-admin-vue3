@@ -55,8 +55,9 @@ export default ({ command, mode, isPreview }: ConfigEnv): UserConfig => {
       !/^\/[a-zA-Z0-9_/-]+$/.test(apiPrefix) ||
       apiPrefix.startsWith('//') ||
       apiPrefix.endsWith('/')
-    )
+    ) {
       return undefined
+    }
     try {
       const url = new URL(env.VITE_BASE_URL)
       if (
@@ -67,8 +68,9 @@ export default ({ command, mode, isPreview }: ConfigEnv): UserConfig => {
         url.pathname !== '/' ||
         url.search ||
         url.hash
-      )
+      ) {
         return undefined
+      }
       return url.origin
     } catch {
       return undefined
@@ -102,8 +104,13 @@ export default ({ command, mode, isPreview }: ConfigEnv): UserConfig => {
               bypass(req) {
                 // 即使显式用 --host 开放 Vite 页面，也不能从局域网或跨站调用本机代理。
                 const address = req.socket.remoteAddress
-                if (address !== '127.0.0.1' && address !== '::1' && address !== '::ffff:127.0.0.1')
+                if (
+                  address !== '127.0.0.1' &&
+                  address !== '::1' &&
+                  address !== '::ffff:127.0.0.1'
+                ) {
                   return false
+                }
                 try {
                   const scheme =
                     'encrypted' in req.socket && req.socket.encrypted ? 'https' : 'http'
@@ -111,8 +118,9 @@ export default ({ command, mode, isPreview }: ConfigEnv): UserConfig => {
                   if (
                     !loopbackHosts.has(origin.hostname) ||
                     (req.headers.origin && req.headers.origin !== origin.origin)
-                  )
+                  ) {
                     return false
+                  }
                 } catch {
                   return false
                 }
@@ -142,7 +150,9 @@ export default ({ command, mode, isPreview }: ConfigEnv): UserConfig => {
         enforce: 'pre',
         configResolved(config) {
           for (const key of ignored) delete config.env[key]
-          if (hosted) config.env.VITE_BASE_URL = env.VITE_BASE_URL
+          if (hosted) {
+            config.env.VITE_BASE_URL = env.VITE_BASE_URL
+          }
         }
       },
       ...createVitePlugins(isBuild, env)

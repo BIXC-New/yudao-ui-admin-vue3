@@ -24,7 +24,13 @@
       </div>
     </template>
     <div>
-      <el-form ref="formRef" :model="configForm" label-position="left" data-horizontal-fields :rules="formRules">
+      <el-form
+        ref="formRef"
+        :model="configForm"
+        label-position="left"
+        data-horizontal-fields
+        :rules="formRules"
+      >
         <el-form-item label="延迟时间" prop="delayType">
           <el-radio-group v-model="configForm.delayType">
             <el-radio-button

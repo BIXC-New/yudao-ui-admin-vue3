@@ -63,10 +63,14 @@ const rules = reactive<FormRules>({
 
 const saving = ref(false)
 const submit = async (formEl: FormInstance | undefined) => {
-  if (!formEl || saving.value) return
+  if (!formEl || saving.value) {
+    return
+  }
   saving.value = true
   try {
-    if (!(await formEl.validate().catch(() => false))) return
+    if (!(await formEl.validate().catch(() => false))) {
+      return
+    }
     const pending = updateUserPassword(password.oldPassword, password.newPassword)
     formEl.resetFields()
     await pending

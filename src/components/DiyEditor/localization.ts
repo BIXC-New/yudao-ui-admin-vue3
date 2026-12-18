@@ -21,7 +21,9 @@ const englishDefaults: Record<string, string> = {
 
 /** 翻译新增组件的内置初始内容，不改动商家保存的配置。 */
 export function cloneDiyDefaults<T>(value: T, locale: DiyLocale): T {
-  if (locale !== 'en') return cloneDeep(value)
+  if (locale !== 'en') {
+    return cloneDeep(value)
+  }
   return cloneDeepWith(value, (entry: unknown) => {
     if (typeof entry === 'string' && Object.hasOwn(englishDefaults, entry)) {
       return englishDefaults[entry]

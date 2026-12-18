@@ -91,11 +91,19 @@ export const getAfterSalePage = async (params: TradeAfterSalePageReqVO) => {
 
 // 获得交易售后详情
 export const getAfterSale = async (id: any, signal?: AbortSignal) => {
-  return await request.get<TradeAfterSaleDetailVO>({ url: `/trade/after-sale/get-detail?id=${id}`, signal, silentCancel: true })
+  return await request.get<TradeAfterSaleDetailVO>({
+    url: `/trade/after-sale/get-detail?id=${id}`,
+    signal,
+    silentCancel: true
+  })
 }
 
 // 凭证内容只通过当前后台认证请求下载，不作为公开图片地址。
-export const getAfterSaleEvidence = (afterSaleId: number, attachmentRef: string, signal: AbortSignal) =>
+export const getAfterSaleEvidence = (
+  afterSaleId: number,
+  attachmentRef: string,
+  signal: AbortSignal
+) =>
   request.download<Blob>({
     url: '/trade/after-sale/evidence/content',
     params: { afterSaleId, attachmentRef },
@@ -115,7 +123,9 @@ export const disagree = async (data: any) => {
 
 // 确认收货
 export const receive = async (id: any, qualifiedCount = 0) => {
-  return await request.put({ url: `/trade/after-sale/receive?id=${id}&qualifiedCount=${qualifiedCount}` })
+  return await request.put({
+    url: `/trade/after-sale/receive?id=${id}&qualifiedCount=${qualifiedCount}`
+  })
 }
 
 // 拒绝收货

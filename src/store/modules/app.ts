@@ -286,9 +286,15 @@ export const useAppStore = defineStore('app', {
       this.setIsDark(value?.dark ?? isDark())
       this.setCssVarTheme()
       // 先应用主色，再生成依赖于主色的菜单选中态；非显式部分仍跟随明暗。
-      if (value?.primaryColor) this.setTheme({ elColorPrimary: value.primaryColor })
-      if (value?.menuColor) this.setMenuTheme(value.menuColor)
-      if (value?.headerColor) this.setHeaderTheme(value.headerColor)
+      if (value?.primaryColor) {
+        this.setTheme({ elColorPrimary: value.primaryColor })
+      }
+      if (value?.menuColor) {
+        this.setMenuTheme(value.menuColor)
+      }
+      if (value?.headerColor) {
+        this.setHeaderTheme(value.headerColor)
+      }
     },
     accountTheme(): ThemePreference {
       return {

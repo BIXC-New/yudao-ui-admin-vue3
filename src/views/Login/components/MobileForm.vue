@@ -5,7 +5,8 @@
     :model="loginData.loginForm"
     :rules="rules"
     class="login-form"
-    label-position="left" data-horizontal-fields
+    label-position="left"
+    data-horizontal-fields
     label-width="120px"
     size="large"
   >
@@ -144,15 +145,21 @@ const smsVO = reactive({
 const mobileCodeTimer = ref(0)
 const redirect = ref<string>('')
 const missingTenant = () => {
-  if (loginData.tenantEnable !== 'true' || loginData.loginForm.tenantName?.trim()) return false
+  if (loginData.tenantEnable !== 'true' || loginData.loginForm.tenantName?.trim()) {
+    return false
+  }
   message.warning(t('login.tenantNamePlaceholder'))
   return true
 }
 
 const getSmsCode = async () => {
-  if (getAccessToken() || missingTenant()) return
+  if (getAccessToken() || missingTenant()) {
+    return
+  }
   await getTenantId()
-  if (getAccessToken() || !getShow.value) return
+  if (getAccessToken() || !getShow.value) {
+    return
+  }
   smsVO.smsCode.mobile = loginData.loginForm.mobileNumber
   await sendSmsCode(smsVO.smsCode).then(async () => {
     message.success(t('login.SmsSendMsg'))
@@ -184,7 +191,9 @@ const getTenantId = async () => {
 }
 // 登录
 const signIn = async () => {
-  if (missingTenant()) return
+  if (missingTenant()) {
+    return
+  }
   await getTenantId()
   const data = await validForm()
   if (!data) return

@@ -1,9 +1,9 @@
-// The same public preset is saved in tabBar.theme and used by the storefront and preview.
+// 商城与装修预览使用同一个公开主题标识，保存到 tabBar.theme。
 export const porcelainWhite = Object.freeze({
   id: 'porcelainWhite',
   label: '白瓷',
   primary: '#77445e',
-  // Clean white canvas, near-white porcelain surfaces, charcoal ink and a muted berry accent.
+  // 纯白画布、近白瓷面、炭色文字和低饱和浆果色点缀。
   colors: Object.freeze({
     canvas: '#ffffff',
     surface: '#fcfafb',
@@ -16,6 +16,6 @@ export const porcelainWhite = Object.freeze({
     quiet: '#685c65',
     controlBorder: '#8b7d86',
     divider: '#e7e0e4',
-    error: '#9e3b46',
-  }),
-});
+    error: '#9e3b46'
+  })
+})

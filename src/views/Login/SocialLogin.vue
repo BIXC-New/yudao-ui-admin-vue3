@@ -51,7 +51,8 @@
               :model="loginData.loginForm"
               :rules="LoginRules"
               class="login-form"
-              label-position="left" data-horizontal-fields
+              label-position="left"
+              data-horizontal-fields
               label-width="120px"
               size="large"
             >
@@ -199,7 +200,9 @@ const getShow = computed(() => unref(getLoginState) === LoginStateEnum.LOGIN)
 // 密码仅存于当前输入组件。表单缓存、账号快照和登录状态不含密码。
 const loginPassword = ref('')
 watch(getShow, (visible) => {
-  if (!visible) loginPassword.value = ''
+  if (!visible) {
+    loginPassword.value = ''
+  }
 })
 const LoginRules = {
   tenantName: [required],
@@ -231,15 +234,24 @@ let loginPending = false
 let captchaOpening = false
 let captchaAccount: { tenantName: string; username: string; tenantId: unknown } | undefined
 const getCode = async () => {
-  if (loginPending || captchaOpening) return
+  if (loginPending || captchaOpening) {
+    return
+  }
   captchaOpening = true
   try {
     const valid = await validForm().catch(() => false)
-    if (!valid || !getShow.value) return
+    if (!valid || !getShow.value) {
+      return
+    }
     const { tenantName, username } = loginData.loginForm
     await getTenantId()
-    if (!getShow.value || tenantName !== loginData.loginForm.tenantName ||
-      username !== loginData.loginForm.username) return
+    if (
+      !getShow.value ||
+      tenantName !== loginData.loginForm.tenantName ||
+      username !== loginData.loginForm.username
+    ) {
+      return
+    }
     captchaAccount = { tenantName, username, tenantId: authUtil.getTenantId() }
     verify.value?.show()
   } finally {
@@ -300,19 +312,29 @@ const tryLogin = async () => {
 
 // 登录
 const handleLogin = async ({ captchaVerification }: { captchaVerification?: string }) => {
-  if (loginPending || !captchaVerification || !captchaAccount) return
+  if (loginPending || !captchaVerification || !captchaAccount) {
+    return
+  }
   const verifiedAccount = captchaAccount
   captchaAccount = undefined
-  if (verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
+  if (
+    verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
     verifiedAccount.tenantId !== authUtil.getTenantId() ||
-    verifiedAccount.username !== loginData.loginForm.username) return
+    verifiedAccount.username !== loginData.loginForm.username
+  ) {
+    return
+  }
   loginPending = true
   loginLoading.value = true
   try {
     const data = await validForm().catch(() => false)
-    if (!data || !loginPassword.value || !getShow.value ||
+    if (
+      !data ||
+      !loginPassword.value ||
+      !getShow.value ||
       verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
-      verifiedAccount.username !== loginData.loginForm.username) {
+      verifiedAccount.username !== loginData.loginForm.username
+    ) {
       return
     }
 

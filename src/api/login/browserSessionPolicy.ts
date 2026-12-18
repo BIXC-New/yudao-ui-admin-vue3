@@ -12,8 +12,12 @@ export function canUseBrowserCookie(page: string, api: string): boolean {
   try {
     const origin = new URL(page)
     const target = new URL(api, origin)
-    return origin.protocol === 'https:' && target.origin === origin.origin &&
-      !target.username && !target.password
+    return (
+      origin.protocol === 'https:' &&
+      target.origin === origin.origin &&
+      !target.username &&
+      !target.password
+    )
   } catch {
     return false
   }

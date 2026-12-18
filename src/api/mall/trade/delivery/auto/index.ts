@@ -37,13 +37,7 @@ export interface LocalDeliveryEvent {
 }
 
 export type ShipmentNoticeStatus =
-  | 'PENDING'
-  | 'SENT'
-  | 'FAILED'
-  | 'QUEUED'
-  | 'BLOCKED'
-  | 'UNKNOWN'
-  | 'SUBMITTED'
+  'PENDING' | 'SENT' | 'FAILED' | 'QUEUED' | 'BLOCKED' | 'UNKNOWN' | 'SUBMITTED'
 
 export const shipmentNoticeDisplay: Record<
   ShipmentNoticeStatus,

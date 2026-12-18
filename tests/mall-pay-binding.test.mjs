@@ -39,7 +39,9 @@ async function setup({
       default: {
         get({ url, params }) {
           assert.deepEqual(params, { appId: 7 })
-          if (url.endsWith('/options')) return [{ id: 8, channelCodes: channels, name: '测试' }]
+          if (url.endsWith('/options')) {
+            return [{ id: 8, channelCodes: channels, name: '测试' }]
+          }
           return { appId: 7, payAppId: selected.length ? 8 : null, channelCodes: selected }
         },
         put({ data }) {

@@ -244,15 +244,18 @@ export const useImWebSocketStore = defineStore('imWebSocketStore', {
       try {
         url = await socketTicketUrl('/infra/ws')
       } catch {
-        if (generation === this.ticketGeneration) this.reconnect()
+        if (generation === this.ticketGeneration) {
+          this.reconnect()
+        }
         return
       }
       if (
         generation !== this.ticketGeneration ||
         currentUserId !== getCurrentUserId() ||
         !getAccessToken()
-      )
+      ) {
         return
+      }
       const socket = new WebSocket(url)
       this.socket = socket
       const isActive = () => this.socket === socket

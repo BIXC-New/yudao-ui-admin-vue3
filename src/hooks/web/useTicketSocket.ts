@@ -2,7 +2,7 @@ import { onBeforeUnmount, ref, shallowRef } from 'vue'
 import { socketTicketUrl } from '@/api/system/channel-ticket'
 import { getAccessToken } from '@/utils/auth'
 
-/** Single-use ticket per handshake/reconnect. Timers and late HTTP responses die with the owner. */
+/** 每次握手或重连都申请一次性票据；组件销毁后取消计时器并忽略迟到的响应。 */
 export const useTicketSocket = () => {
   const status = ref<'OPEN' | 'CONNECTING' | 'CLOSED'>('CLOSED')
   const data = shallowRef<string>()
@@ -24,10 +24,14 @@ export const useTicketSocket = () => {
     status.value = 'CLOSED'
   }
   const start = async (owner: number) => {
-    if (owner !== generation || !getAccessToken()) return
+    if (owner !== generation || !getAccessToken()) {
+      return
+    }
     status.value = 'CONNECTING'
     const reschedule = () => {
-      if (owner !== generation) return
+      if (owner !== generation) {
+        return
+      }
       clean()
       status.value = 'CLOSED'
       retry = setTimeout(
@@ -37,19 +41,27 @@ export const useTicketSocket = () => {
     }
     try {
       const url = await socketTicketUrl('/infra/ws')
-      if (owner !== generation || !getAccessToken()) return
+      if (owner !== generation || !getAccessToken()) {
+        return
+      }
       const ws = new WebSocket(url)
       socket = ws
       ws.onopen = () => {
-        if (socket !== ws || owner !== generation) return
+        if (socket !== ws || owner !== generation) {
+          return
+        }
         status.value = 'OPEN'
         failures = 0
         heartbeat = setInterval(() => {
-          if (ws.readyState === WebSocket.OPEN) ws.send('ping')
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send('ping')
+          }
         }, 20000)
       }
       ws.onmessage = (e) => {
-        if (socket === ws && owner === generation) data.value = e.data
+        if (socket === ws && owner === generation) {
+          data.value = e.data
+        }
       }
       ws.onclose = () => {
         if (socket === ws) {
@@ -68,7 +80,9 @@ export const useTicketSocket = () => {
     void start(generation)
   }
   const send = (value: string) => {
-    if (socket?.readyState === WebSocket.OPEN) socket.send(value)
+    if (socket?.readyState === WebSocket.OPEN) {
+      socket.send(value)
+    }
   }
   onBeforeUnmount(close)
   return { status, data, open, close, send }

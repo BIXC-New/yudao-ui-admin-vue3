@@ -41,6 +41,8 @@ async function openPicker() {
 
 function setProduct(spu: Spu) {
   const url = productSlideUrl(spu?.id)
-  if (url) emit('update:modelValue', url)
+  if (url) {
+    emit('update:modelValue', url)
+  }
 }
 </script>

@@ -1,6 +1,7 @@
 <template>
   <Dialog
-    :title="dialogTitle" v-model="dialogVisible"
+    :title="dialogTitle"
+    v-model="dialogVisible"
     class="mall-translation-dialog"
     width="min(max(800px, 60vw), calc(100vw - 32px))"
   >
@@ -267,7 +268,9 @@ const formRef = ref() // 表单 Ref
 const areaList = ref() // 区域树
 const selectedAreaName = computed(() => {
   const id = formData.value.areaId
-  if (id == null || !areaList.value) return ''
+  if (id == null || !areaList.value) {
+    return ''
+  }
   const path = findPath(areaList.value, (area: { id: number }) => area.id === id)
   return Array.isArray(path) ? path.map((area) => area.name).join(' / ') : ''
 })

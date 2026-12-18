@@ -57,8 +57,15 @@ test('the real decoration picker offers 雾青 without changing the initial temp
 
 test('saving and reopening the actual serialized template keeps merchant fields and its other language follows the same theme', () => {
   const base = structuredClone(config.component.property)
-  const model = { ...base, themeConfig: { mode: 'light', primaryColor: '#ad4d60', followTheme: false } }
-  const record = { id: 71, property: JSON.stringify({ tabBar: model }), translations: { en: { property: JSON.stringify({tabBar: { ...base, theme: 'blackGold' }}) } } }
+  const model = {
+    ...base,
+    themeConfig: { mode: 'light', primaryColor: '#ad4d60', followTheme: false }
+  }
+  const record = {
+    id: 71,
+    property: JSON.stringify({ tabBar: model }),
+    translations: { en: { property: JSON.stringify({ tabBar: { ...base, theme: 'blackGold' } }) } }
+  }
   const vm = form.setup({ modelValue: vue.reactive(model) }, { expose() {}, emit() {} })
   vm.formData.value.theme = 'mistPine'
   localization.setDiyProperty(record, 'zh-CN', JSON.stringify({ tabBar: vm.formData.value }))
@@ -74,12 +81,14 @@ test('saving and reopening the actual serialized template keeps merchant fields 
   assert.equal(getThemeStyles('blackGold')['--ui-BG'], '#24211e')
 })
 
-
 test('White is independently selectable and its serialized id does not change other templates', () => {
-  assert.deepEqual(config.THEME_LIST.slice(0, 2).map(({ id, name, color }) => ({ id, name, color })), [
-    { id: 'mistPine', name: '雾青', color: '#286650' },
-    { id: 'porcelainWhite', name: '白瓷', color: '#77445e' }
-  ])
+  assert.deepEqual(
+    config.THEME_LIST.slice(0, 2).map(({ id, name, color }) => ({ id, name, color })),
+    [
+      { id: 'mistPine', name: '雾青', color: '#286650' },
+      { id: 'porcelainWhite', name: '白瓷', color: '#77445e' }
+    ]
+  )
   const untouched = structuredClone(config.component.property)
   untouched.theme = 'mistPine'
   const model = vue.reactive(structuredClone(untouched))
@@ -87,9 +96,13 @@ test('White is independently selectable and its serialized id does not change ot
   vm.formData.value.theme = 'porcelainWhite'
   const record = { id: 132, property: '' }
   localization.setDiyProperty(record, 'zh-CN', JSON.stringify({ tabBar: model }))
-  const reopened = JSON.parse(localization.getDiyPropertyUpdate(record.id, record, 'zh-CN').property)
+  const reopened = JSON.parse(
+    localization.getDiyPropertyUpdate(record.id, record, 'zh-CN').property
+  )
   assert.deepEqual(reopened.tabBar, {
-    ...untouched, theme: 'porcelainWhite', themeConfig: { mode: 'auto', primaryColor: '', followTheme: true }
+    ...untouched,
+    theme: 'porcelainWhite',
+    themeConfig: { mode: 'auto', primaryColor: '', followTheme: true }
   })
   assert.equal(untouched.theme, 'mistPine')
   assert.equal(config.component.property.theme, 'red')

@@ -1,5 +1,11 @@
 <template>
-  <el-form ref="formRef" :model="condition" :rules="formRules" label-position="left" data-horizontal-fields>
+  <el-form
+    ref="formRef"
+    :model="condition"
+    :rules="formRules"
+    label-position="left"
+    data-horizontal-fields
+  >
     <el-form-item label="配置方式" prop="conditionType">
       <el-radio-group v-model="condition.conditionType" @change="changeConditionType">
         <el-radio

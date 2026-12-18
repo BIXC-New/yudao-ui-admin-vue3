@@ -3,7 +3,7 @@
     <!-- 表单 -->
     <el-form :model="formData" label-width="80px">
       <el-form-item label="主题" prop="theme">
-        <!-- Theme selection changes only the preset. Custom accent, manual colors and layout are independent. -->
+        <!-- 切换预设不修改自定义强调色、手动配色或布局。 -->
         <el-select v-model="formData!.theme">
           <el-option
             v-for="theme in THEME_LIST"

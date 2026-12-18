@@ -5,7 +5,8 @@
     :model="loginData.loginForm"
     :rules="LoginRules"
     class="login-form"
-    label-position="left" data-horizontal-fields
+    label-position="left"
+    data-horizontal-fields
     label-width="120px"
     size="large"
   >
@@ -165,7 +166,9 @@ const getShow = computed(() => unref(getLoginState) === LoginStateEnum.LOGIN)
 // 密码仅存于当前输入组件。表单缓存、账号快照和登录状态不含密码。
 const loginPassword = ref('')
 watch(getShow, (visible) => {
-  if (!visible) loginPassword.value = ''
+  if (!visible) {
+    loginPassword.value = ''
+  }
 })
 const LoginRules = {
   tenantName: [required],
@@ -200,7 +203,9 @@ const socialList = [
 // 不复用 loginLoading，避免社交登录失败未复位 loginLoading 时阻塞账号登录
 let loginPending = false
 const missingTenant = () => {
-  if (loginData.tenantEnable !== 'true' || loginData.loginForm.tenantName?.trim()) return false
+  if (loginData.tenantEnable !== 'true' || loginData.loginForm.tenantName?.trim()) {
+    return false
+  }
   message.warning(t('login.tenantNamePlaceholder'))
   return true
 }
@@ -209,16 +214,28 @@ const missingTenant = () => {
 let captchaOpening = false
 let captchaAccount: { tenantName: string; username: string; tenantId: unknown } | undefined
 const getCode = async () => {
-  if (authUtil.getAccessToken() || missingTenant()) return
-  if (loginPending || captchaOpening) return
+  if (authUtil.getAccessToken() || missingTenant()) {
+    return
+  }
+  if (loginPending || captchaOpening) {
+    return
+  }
   captchaOpening = true
   try {
     const valid = await validForm().catch(() => false)
-    if (!valid || !getShow.value) return
+    if (!valid || !getShow.value) {
+      return
+    }
     const { tenantName, username } = loginData.loginForm
     await getTenantId()
-    if (authUtil.getAccessToken() || !getShow.value || tenantName !== loginData.loginForm.tenantName ||
-      username !== loginData.loginForm.username) return
+    if (
+      authUtil.getAccessToken() ||
+      !getShow.value ||
+      tenantName !== loginData.loginForm.tenantName ||
+      username !== loginData.loginForm.username
+    ) {
+      return
+    }
     captchaAccount = { tenantName, username, tenantId: authUtil.getTenantId() }
     verify.value?.show()
   } finally {
@@ -233,7 +250,9 @@ const getTenantId = async () => {
 }
 // 扫码登录与账号登录一样，先确定租户。
 const handleQrcodeLogin = async () => {
-  if (missingTenant()) return
+  if (missingTenant()) {
+    return
+  }
   await getTenantId()
   setLoginState(LoginStateEnum.QR_CODE)
 }
@@ -263,19 +282,30 @@ const getTenantByWebsite = async () => {
 const loading = ref() // ElLoading.service 返回的实例
 // 登录
 const handleLogin = async ({ captchaVerification }: { captchaVerification?: string }) => {
-  if (authUtil.getAccessToken() || loginPending || !captchaVerification || !captchaAccount) return
+  if (authUtil.getAccessToken() || loginPending || !captchaVerification || !captchaAccount) {
+    return
+  }
   const verifiedAccount = captchaAccount
   captchaAccount = undefined
-  if (verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
+  if (
+    verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
     verifiedAccount.tenantId !== authUtil.getTenantId() ||
-    verifiedAccount.username !== loginData.loginForm.username) return
+    verifiedAccount.username !== loginData.loginForm.username
+  ) {
+    return
+  }
   loginPending = true
   loginLoading.value = true
   try {
     const data = await validForm().catch(() => false)
-    if (authUtil.getAccessToken() || !data || !loginPassword.value || !getShow.value ||
+    if (
+      authUtil.getAccessToken() ||
+      !data ||
+      !loginPassword.value ||
+      !getShow.value ||
       verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
-      verifiedAccount.username !== loginData.loginForm.username) {
+      verifiedAccount.username !== loginData.loginForm.username
+    ) {
       return
     }
     const loginDataLoginForm = { ...loginData.loginForm }
@@ -322,7 +352,9 @@ const handleLogin = async ({ captchaVerification }: { captchaVerification?: stri
 
 // 社交登录
 const doSocialLogin = async (type: number) => {
-  if (missingTenant()) return
+  if (missingTenant()) {
+    return
+  }
   if (type === 0) {
     message.error('此方式未配置')
   } else {

@@ -9,7 +9,13 @@
       <h2>支付应用</h2>
       <strong>共 {{ total }} 个应用</strong>
     </header>
-    <el-form ref="queryFormRef" class="merchant-filters" label-position="left" data-horizontal-fields :model="queryParams">
+    <el-form
+      ref="queryFormRef"
+      class="merchant-filters"
+      label-position="left"
+      data-horizontal-fields
+      :model="queryParams"
+    >
       <el-form-item label="应用名" prop="name">
         <el-input
           v-model="queryParams.name"

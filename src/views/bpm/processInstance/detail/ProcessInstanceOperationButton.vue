@@ -18,7 +18,8 @@
       <!-- 审批表单 -->
       <div class="flex flex-col flex-1 pt-20px px-20px" v-loading="formLoading">
         <el-form
-          label-position="left" data-horizontal-fields
+          label-position="left"
+          data-horizontal-fields
           class="mb-auto"
           ref="approveFormRef"
           :model="approveReasonForm"
@@ -112,7 +113,8 @@
       <!-- 审批表单 -->
       <div class="flex flex-col flex-1 pt-20px px-20px" v-loading="formLoading">
         <el-form
-          label-position="left" data-horizontal-fields
+          label-position="left"
+          data-horizontal-fields
           class="mb-auto"
           ref="rejectFormRef"
           :model="rejectReasonForm"
@@ -165,7 +167,8 @@
       </template>
       <div class="flex flex-col flex-1 pt-20px px-20px" v-loading="formLoading">
         <el-form
-          label-position="left" data-horizontal-fields
+          label-position="left"
+          data-horizontal-fields
           class="mb-auto"
           ref="commentFormRef"
           :model="commentForm"
@@ -209,7 +212,8 @@
       </template>
       <div class="flex flex-col flex-1 pt-20px px-20px" v-loading="formLoading">
         <el-form
-          label-position="left" data-horizontal-fields
+          label-position="left"
+          data-horizontal-fields
           class="mb-auto"
           ref="copyFormRef"
           :model="copyForm"
@@ -267,7 +271,8 @@
       </template>
       <div class="flex flex-col flex-1 pt-20px px-20px" v-loading="formLoading">
         <el-form
-          label-position="left" data-horizontal-fields
+          label-position="left"
+          data-horizontal-fields
           class="mb-auto"
           ref="transferFormRef"
           :model="transferForm"
@@ -319,7 +324,8 @@
       </template>
       <div class="flex flex-col flex-1 pt-20px px-20px" v-loading="formLoading">
         <el-form
-          label-position="left" data-horizontal-fields
+          label-position="left"
+          data-horizontal-fields
           class="mb-auto"
           ref="delegateFormRef"
           :model="delegateForm"
@@ -371,7 +377,8 @@
       </template>
       <div class="flex flex-col flex-1 pt-20px px-20px" v-loading="formLoading">
         <el-form
-          label-position="left" data-horizontal-fields
+          label-position="left"
+          data-horizontal-fields
           class="mb-auto"
           ref="addSignFormRef"
           :model="addSignForm"
@@ -425,7 +432,8 @@
       </template>
       <div class="flex flex-col flex-1 pt-20px px-20px" v-loading="formLoading">
         <el-form
-          label-position="left" data-horizontal-fields
+          label-position="left"
+          data-horizontal-fields
           class="mb-auto"
           ref="deleteSignFormRef"
           :model="deleteSignForm"
@@ -477,7 +485,8 @@
       </template>
       <div class="flex flex-col flex-1 pt-20px px-20px" v-loading="formLoading">
         <el-form
-          label-position="left" data-horizontal-fields
+          label-position="left"
+          data-horizontal-fields
           class="mb-auto"
           ref="returnFormRef"
           :model="returnForm"
@@ -530,7 +539,8 @@
       </template>
       <div class="flex flex-col flex-1 pt-20px px-20px" v-loading="formLoading">
         <el-form
-          label-position="left" data-horizontal-fields
+          label-position="left"
+          data-horizontal-fields
           class="mb-auto"
           ref="cancelFormRef"
           :model="cancelForm"

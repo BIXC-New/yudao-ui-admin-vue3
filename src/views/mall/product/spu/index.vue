@@ -10,7 +10,13 @@
     <header class="merchant-heading">
       <h2>商品管理</h2>
     </header>
-    <el-form ref="queryFormRef" class="merchant-filters" label-position="left" data-horizontal-fields :model="queryParams">
+    <el-form
+      ref="queryFormRef"
+      class="merchant-filters"
+      label-position="left"
+      data-horizontal-fields
+      :model="queryParams"
+    >
       <el-form-item label="商品名称" prop="name">
         <el-input
           v-model="queryParams.name"

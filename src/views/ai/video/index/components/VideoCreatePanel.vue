@@ -10,7 +10,12 @@
       <el-tab-pane label="数字人口播" :name="AiVideoTypeEnum.AVATAR" />
       <el-tab-pane label="动作模仿" :name="AiVideoTypeEnum.MOTION" />
     </el-tabs>
-    <el-form :model="formData" label-position="left" data-horizontal-fields class="min-h-0 flex-1 overflow-y-auto pr-4px">
+    <el-form
+      :model="formData"
+      label-position="left"
+      data-horizontal-fields
+      class="min-h-0 flex-1 overflow-y-auto pr-4px"
+    >
       <VideoModelSelect
         v-model="formData.modelId"
         :models="typeModels"

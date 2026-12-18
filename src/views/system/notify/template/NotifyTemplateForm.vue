@@ -102,11 +102,17 @@ const open = async (type: string, id?: number) => {
   formLoading.value = true
   try {
     const detail = id ? await NotifyTemplateApi.getNotifyTemplate(id) : undefined
-    if (version !== openVersion || openedScope !== currentScope() || !dialogVisible.value) return
-    if (detail) formData.value = detail
+    if (version !== openVersion || openedScope !== currentScope() || !dialogVisible.value) {
+      return
+    }
+    if (detail) {
+      formData.value = detail
+    }
     ready.value = true
   } finally {
-    if (version === openVersion) formLoading.value = false
+    if (version === openVersion) {
+      formLoading.value = false
+    }
   }
 }
 
@@ -116,11 +122,14 @@ defineExpose({ open }) // 提供 open 方法，用于打开弹窗
 const emit = defineEmits(['success']) // 定义 success 事件，用于操作成功后的回调
 const submitForm = async () => {
   // 校验表单
-  if (!formRef.value || !ready.value || formLoading.value) return
+  if (!formRef.value || !ready.value || formLoading.value) {
+    return
+  }
   const version = openVersion
   const valid = await formRef.value.validate().catch(() => false)
-  if (!valid || version !== openVersion || !dialogVisible.value || openedScope !== currentScope())
+  if (!valid || version !== openVersion || !dialogVisible.value || openedScope !== currentScope()) {
     return
+  }
   formLoading.value = true
   try {
     const created = formType.value === 'create'
@@ -129,7 +138,9 @@ const submitForm = async () => {
     } else {
       await NotifyTemplateApi.updateNotifyTemplate(formData.value)
     }
-    if (version !== openVersion || !dialogVisible.value || openedScope !== currentScope()) return
+    if (version !== openVersion || !dialogVisible.value || openedScope !== currentScope()) {
+      return
+    }
     message.success(created ? '新增成功' : '修改成功')
     dialogVisible.value = false
     // 发送操作成功的事件

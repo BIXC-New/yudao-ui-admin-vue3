@@ -243,7 +243,9 @@ onBeforeUnmount(() => {
 })
 //鼠标按下
 const start = (e) => {
-  if (imageState.value !== 'ready' || !barArea.value || checking || !backToken.value) return
+  if (imageState.value !== 'ready' || !barArea.value || checking || !backToken.value) {
+    return
+  }
   e = e || window.event
   if (!e.touches) {
     //兼容PC端
@@ -265,7 +267,9 @@ const start = (e) => {
 }
 //鼠标移动
 const move = (e) => {
-  if (imageState.value !== 'ready' || !barArea.value) return
+  if (imageState.value !== 'ready' || !barArea.value) {
+    return
+  }
   e = e || window.event
   if (status.value && isEnd.value == false) {
     if (!e.touches) {
@@ -295,7 +299,9 @@ const move = (e) => {
 
 //鼠标松开
 const end = () => {
-  if (imageState.value !== 'ready') return
+  if (imageState.value !== 'ready') {
+    return
+  }
   endMovetime.value = +new Date()
   //判断是否重合
   if (status.value && isEnd.value == false) {
@@ -308,13 +314,17 @@ const end = () => {
         : JSON.stringify({ x: moveLeftDistance, y: 5.0 }),
       token: backToken.value
     }
-    if (props.loginTicket) checking = true
+    if (props.loginTicket) {
+      checking = true
+    }
     const checkEpoch = challengeEpoch
     const verifyRequest = props.loginTicket ? checkLoginCaptcha : reqCheck
     verifyRequest(data)
       .then((res) => {
         if (props.loginTicket) {
-          if (!alive || checkEpoch !== challengeEpoch) return
+          if (!alive || checkEpoch !== challengeEpoch) {
+            return
+          }
           const ticket = res?.repCode === '0000' && res?.repData?.captchaVerification
           if (typeof ticket === 'string' && ticket.trim()) {
             proxy.$parent.closeBox()
@@ -428,7 +438,9 @@ const getPictrue = async () => {
   const load = props.loginTicket ? getLoginCaptcha : getCode
   try {
     const res = await load({ captchaType: captchaType.value })
-    if (!alive || epoch !== challengeEpoch) return
+    if (!alive || epoch !== challengeEpoch) {
+      return
+    }
     const data = res?.repData
     const background = getCaptchaImageSource(data?.originalImageBase64)
     const piece = getCaptchaImageSource(data?.jigsawImageBase64)
@@ -438,17 +450,22 @@ const getPictrue = async () => {
       !data.token.trim() ||
       !background ||
       !piece
-    )
+    ) {
       throw new Error('Incomplete captcha')
+    }
     await Promise.all([decodeCaptchaImage(background), decodeCaptchaImage(piece)])
-    if (!alive || epoch !== challengeEpoch) return
+    if (!alive || epoch !== challengeEpoch) {
+      return
+    }
     backImgBase.value = background
     blockBackImgBase.value = piece
     backToken.value = data.token
     secretKey.value = typeof data.secretKey === 'string' ? data.secretKey : ''
     imageState.value = 'ready'
   } catch {
-    if (alive && epoch === challengeEpoch) invalidateImages()
+    if (alive && epoch === challengeEpoch) {
+      invalidateImages()
+    }
   }
 }
 </script>

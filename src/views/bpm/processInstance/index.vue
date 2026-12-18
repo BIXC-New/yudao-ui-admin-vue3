@@ -74,7 +74,8 @@
           <el-form-item
             label="所属流程"
             class="font-bold"
-            label-position="left" data-horizontal-fields
+            label-position="left"
+            data-horizontal-fields
             prop="processDefinitionKey"
           >
             <el-select
@@ -92,7 +93,13 @@
               />
             </el-select>
           </el-form-item>
-          <el-form-item label="发起时间" class="font-bold" label-position="left" data-horizontal-fields prop="createTime">
+          <el-form-item
+            label="发起时间"
+            class="font-bold"
+            label-position="left"
+            data-horizontal-fields
+            prop="createTime"
+          >
             <el-date-picker
               v-model="queryParams.createTime"
               value-format="YYYY-MM-DD HH:mm:ss"

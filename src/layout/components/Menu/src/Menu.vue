@@ -422,7 +422,9 @@ export default defineComponent({
           : findRouteByPath(permissionStore.getRouters, index)
         const link = routeInfo?.route.meta?.link
         if (typeof link === 'string') {
-          if (isUrl(link)) openSafeUrl(link)
+          if (isUrl(link)) {
+            openSafeUrl(link)
+          }
           return
         }
         const targetPath =

@@ -226,12 +226,16 @@ const getList = async () => {
       NotifyTemplateApi.getNotifyTemplatePage(queryParams),
       NotifyTemplateApi.getNotifyEditScope()
     ])
-    if (request !== sequence || scope !== currentScope()) return
+    if (request !== sequence || scope !== currentScope()) {
+      return
+    }
     editScope.value = allowed
     list.value = data.list
     total.value = data.total
   } finally {
-    if (request === sequence) loading.value = false
+    if (request === sequence) {
+      loading.value = false
+    }
   }
 }
 

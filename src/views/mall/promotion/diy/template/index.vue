@@ -1,14 +1,8 @@
 <template>
-  <doc-alert title="【营销】商城装修" url="https://doc.iocoder.cn/mall/diy/" />
-
   <ContentWrap class="mall-surface mall-search">
     <h2 class="mall-page-title">装修模板</h2>
     <!-- 搜索工作栏 -->
-    <el-form
-      :model="queryParams"
-      ref="queryFormRef"
-      label-position="left" data-horizontal-fields
-    >
+    <el-form :model="queryParams" ref="queryFormRef" label-position="left" data-horizontal-fields>
       <el-form-item label="模板名称" prop="name">
         <el-input
           v-model="queryParams.name"
@@ -69,7 +63,7 @@
         </template>
       </el-table-column>
       <el-table-column label="模板名称" align="center" prop="name" min-width="180" />
-      <el-table-column label="是否使用" align="center" prop="used">
+      <el-table-column label="默认模板" align="center" prop="used">
         <template #default="scope">
           <dict-tag :type="DICT_TYPE.INFRA_BOOLEAN_STRING" :value="scope.row.used" />
         </template>
@@ -116,7 +110,7 @@
               @click="handleUse(scope.row)"
               v-hasPermi="['promotion:diy-template:use']"
             >
-              使用
+              设为默认
             </el-button>
             <el-button
               link
@@ -229,10 +223,10 @@ const handleDelete = async (id: number) => {
 const handleUse = async (row: DiyTemplateApi.DiyTemplateVO) => {
   try {
     // 使用模板的二次确认
-    await message.confirm(`是否使用模板“${row.name}”?`)
+    await message.confirm(`将「${row.name}」设为旧入口的默认模板？不会更改已发布的应用。`)
     // 发起删除
     await DiyTemplateApi.useDiyTemplate(row.id!)
-    message.success('使用成功')
+    message.success('已设为默认模板')
     // 刷新列表
     await getList()
   } catch {}

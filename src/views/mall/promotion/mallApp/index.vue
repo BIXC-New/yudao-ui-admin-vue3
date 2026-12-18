@@ -24,18 +24,37 @@
           }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="155">
+      <el-table-column label="操作" :min-width="canOpenDecoration ? 210 : 155">
         <template #default="{ row }">
-          <el-button
-            v-hasPermi="['promotion:mall-app:update']"
-            link
-            type="primary"
-            @click="open(row)"
-            >编辑</el-button
-          >
-          <el-button v-if="canReadPayBinding" link type="primary" @click="payBindingRef?.open(row)"
-            >支付绑定</el-button
-          >
+          <div class="flex flex-wrap items-center gap-12px">
+            <el-button
+              v-hasPermi="['promotion:mall-app:update']"
+              link
+              type="primary"
+              class="!m-0"
+              @click="open(row)"
+            >
+              编辑
+            </el-button>
+            <el-button
+              v-if="canOpenDecoration"
+              link
+              type="primary"
+              class="!m-0"
+              @click="openDecoration(row)"
+            >
+              装修发布
+            </el-button>
+            <el-button
+              v-if="canReadPayBinding"
+              link
+              type="primary"
+              class="!m-0"
+              @click="payBindingRef?.open(row)"
+            >
+              支付绑定
+            </el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -71,11 +90,21 @@
       <el-button type="primary" :loading="saving" @click="save">保存</el-button>
     </template>
   </Dialog>
+  <Dialog v-model="decorationVisible" title="装修发布" :width="560">
+    <MallAppDecorationForm
+      v-if="decorationVisible && decoratingApp && canOpenDecoration"
+      :app="decoratingApp"
+      @published="finishDecoration"
+      @editing="decorationVisible = false"
+    />
+  </Dialog>
   <PayBindingDialog ref="payBindingRef" />
 </template>
 <script setup lang="ts">
 import '@/views/mall/components/mall-surface.css'
 import PayBindingDialog from './PayBindingDialog.vue'
+import MallAppDecorationForm from './decoration/MallAppDecorationForm.vue'
+import { canMergeMallAppPublish, mallDecorationPermission } from '@/utils/mallDecorationAccess'
 import { checkPermi } from '@/utils/permission'
 import type { FormInstance } from 'element-plus'
 import {
@@ -86,11 +115,22 @@ import {
 } from '@/api/mall/promotion/mallApp'
 
 defineOptions({ name: 'MallApplication' })
+const router = useRouter()
+const canReadApps = computed(() => checkPermi([mallDecorationPermission.appQuery]))
+const canOpenDecoration = computed(() =>
+  canMergeMallAppPublish(
+    (name) => router.getRoutes().some((route) => route.name === name && !route.meta.hidden),
+    (permission) => checkPermi([permission])
+  )
+)
 const canReadPayBinding = computed(
   () => checkPermi(['promotion:mall-app:query']) && checkPermi(['pay:app:query'])
 )
 const payBindingRef = ref<InstanceType<typeof PayBindingDialog>>()
 const apps = ref<MallApp[]>([])
+const decorationVisible = ref(false)
+const decoratingAppId = ref<number>()
+const decoratingApp = computed(() => apps.value.find((app) => app.id === decoratingAppId.value))
 const loading = ref(false)
 const saving = ref(false)
 const visible = ref(false)
@@ -99,12 +139,26 @@ const empty = () => ({ id: 0, name: '', appKey: '', miniAppId: '', enabled: true
 const form = ref(empty())
 const message = useMessage()
 const load = async () => {
+  if (!canReadApps.value) {
+    return
+  }
   loading.value = true
   try {
     apps.value = await listMallApps()
   } finally {
     loading.value = false
   }
+}
+const openDecoration = (app: MallApp) => {
+  if (!canOpenDecoration.value) {
+    return
+  }
+  decoratingAppId.value = app.id
+  decorationVisible.value = true
+}
+const finishDecoration = async () => {
+  decorationVisible.value = false
+  await load()
 }
 const open = (row?: MallApp) => {
   form.value = row
@@ -120,14 +174,21 @@ const open = (row?: MallApp) => {
   nextTick(() => formRef.value?.clearValidate())
 }
 const save = async () => {
-  if (saving.value || !formRef.value) return
+  if (saving.value || !formRef.value) {
+    return
+  }
   saving.value = true
   try {
-    if (!(await formRef.value.validate().catch(() => false))) return
+    if (!(await formRef.value.validate().catch(() => false))) {
+      return
+    }
     const { id, ...input } = form.value
     const miniAppId = input.miniAppId || null
-    if (id) await updateMallApp({ id, ...input, miniAppId })
-    else await createMallApp({ ...input, miniAppId, appKey: input.appKey || undefined })
+    if (id) {
+      await updateMallApp({ id, ...input, miniAppId })
+    } else {
+      await createMallApp({ ...input, miniAppId, appKey: input.appKey || undefined })
+    }
     message.success('已保存')
     visible.value = false
     await load()

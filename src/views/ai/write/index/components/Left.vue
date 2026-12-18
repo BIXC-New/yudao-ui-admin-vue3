@@ -11,7 +11,12 @@
         <Icon icon="ep:question-filled" class="mr-4px" />示例
       </el-link>
     </div>
-    <el-form label-position="left" data-horizontal-fields class="min-h-0 flex-1 overflow-y-auto" @submit.prevent>
+    <el-form
+      label-position="left"
+      data-horizontal-fields
+      class="min-h-0 flex-1 overflow-y-auto"
+      @submit.prevent
+    >
       <el-form-item label="场景">
         <Tag :model-value="formData.type" :tags="sceneOptions" @update:model-value="switchScene" />
       </el-form-item>

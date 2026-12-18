@@ -84,7 +84,12 @@
           </el-button>
         </template>
         <el-button
-          v-if="formData.status === TradeOrderStatusEnum.DELIVERED.status && formData.deliveryType === DeliveryTypeEnum.EXPRESS.type && !shipmentInProgress && latestShipment?.status !== 'SHIPPED'"
+          v-if="
+            formData.status === TradeOrderStatusEnum.DELIVERED.status &&
+            formData.deliveryType === DeliveryTypeEnum.EXPRESS.type &&
+            !shipmentInProgress &&
+            latestShipment?.status !== 'SHIPPED'
+          "
           v-hasPermi="['trade:order:update']"
           @click="deliveryFormRef?.open(formData, true)"
         >
@@ -127,7 +132,11 @@
                     :value="row.afterSaleStatus"
                   />
                   <div
-                    v-if="row.deliveryExcluded || (formData.status === TradeOrderStatusEnum.UNDELIVERED.status && row.afterSaleStatus === 20)"
+                    v-if="
+                      row.deliveryExcluded ||
+                      (formData.status === TradeOrderStatusEnum.UNDELIVERED.status &&
+                        row.afterSaleStatus === 20)
+                    "
                     class="text-warning"
                   >
                     不随包裹发货

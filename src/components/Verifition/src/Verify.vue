@@ -112,7 +112,9 @@ export default {
     }
     const closeBox = () => {
       clickShow.value = false
-      if (!props.loginTicket) refresh()
+      if (!props.loginTicket) {
+        refresh()
+      }
     }
     const show = () => {
       if (mode.value == 'pop') {

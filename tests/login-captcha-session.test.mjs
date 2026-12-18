@@ -29,12 +29,21 @@ test('only exact CAPTCHA get/check retain Bearer under the login route', () => {
 })
 
 test('SMS login UI blocks an active session without changing request scene or account recovery API', () => {
-  const sms = readFileSync(new URL('../src/views/Login/components/MobileForm.vue', import.meta.url), 'utf8')
-  const form = readFileSync(new URL('../src/views/Login/components/LoginForm.vue', import.meta.url), 'utf8')
+  const sms = readFileSync(
+    new URL('../src/views/Login/components/MobileForm.vue', import.meta.url),
+    'utf8'
+  )
+  const form = readFileSync(
+    new URL('../src/views/Login/components/LoginForm.vue', import.meta.url),
+    'utf8'
+  )
   const api = readFileSync(new URL('../src/api/login/index.ts', import.meta.url), 'utf8')
   const service = readFileSync(new URL('../src/config/axios/service.ts', import.meta.url), 'utf8')
   assert.match(sms, /scene: 21/)
-  assert.match(sms, /const getSmsCode = async \(\) => \{\s+if \(getAccessToken\(\) \|\| missingTenant\(\)\) return\s+await getTenantId\(\)\s+if \(getAccessToken\(\)/)
+  assert.match(
+    sms,
+    /const getSmsCode = async \(\) => \{\s+if \(getAccessToken\(\) \|\| missingTenant\(\)\)\s*\{\s*return\s*\}\s*await getTenantId\(\)\s+if \(getAccessToken\(\)/
+  )
   assert.match(form, /const getCode = async \(\) => \{\s+if \(authUtil\.getAccessToken\(\)/)
   assert.match(api, /post\(\{ url: '\/system\/auth\/send-sms-code', data \}\)/)
   assert.match(service, /if \(accessToken && shouldSendAccessToken\(config\.url/)

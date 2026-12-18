@@ -29,7 +29,12 @@
           :label="item.name"
         />
       </el-select>
-      <DiyTextEditor v-if="locale !== 'zh-CN'" :record="currentFormData" :locale="locale" @apply="property = $event" />
+      <DiyTextEditor
+        v-if="locale !== 'zh-CN'"
+        :record="currentFormData"
+        :locale="locale"
+        @apply="property = $event"
+      />
       <AppTranslationInput
         :locale="locale"
         v-if="locale !== 'zh-CN' && selectedTemplateItem !== 0"
@@ -95,7 +100,9 @@ const currentFormData = computed(() => records.value[selectedTemplateItem.value]
 const pageTranslations = computed({
   get: () => currentFormData.value?.translations,
   set: (translations: MallTranslations | undefined) => {
-    if (!currentFormData.value) return
+    if (!currentFormData.value) {
+      return
+    }
     currentFormData.value.translations = translations
     modifiedItems[locale.value].add(selectedTemplateItem.value)
   }
@@ -103,7 +110,9 @@ const pageTranslations = computed({
 const property = computed({
   get: () => (currentFormData.value ? getDiyProperty(currentFormData.value, locale.value) : ''),
   set: (value: string) => {
-    if (!currentFormData.value || (locale.value === 'zh-CN' && value === property.value)) return
+    if (!currentFormData.value || (locale.value === 'zh-CN' && value === property.value)) {
+      return
+    }
     setDiyProperty(currentFormData.value, locale.value, value)
     modifiedItems[locale.value].add(selectedTemplateItem.value)
   }
@@ -121,7 +130,9 @@ const submitForm = async () => {
   try {
     for (const index of pendingItems) {
       const record = records.value[index]
-      if (!record?.id) continue
+      if (!record?.id) {
+        continue
+      }
       const update =
         index === 0 ? DiyTemplateApi.updateDiyTemplateProperty : DiyPageApi.updateDiyPageProperty
       await update(getDiyPropertyUpdate(record.id, record, savedLocale))
@@ -153,7 +164,9 @@ onMounted(async () => {
   }
 
   const pageIndex = Number(sessionStorage.getItem(DIY_PAGE_INDEX_KEY))
-  if (templateItems[pageIndex]) selectedTemplateItem.value = pageIndex
+  if (templateItems[pageIndex]) {
+    selectedTemplateItem.value = pageIndex
+  }
   locale.value =
     mallLanguages.find((item) => item.code === sessionStorage.getItem(DIY_LOCALE_KEY))?.code ??
     'zh-CN'

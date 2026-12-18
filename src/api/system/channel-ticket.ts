@@ -2,7 +2,7 @@ import request from '@/config/axios'
 
 export type ChannelAudience = 'WS' | 'SSE' | 'JIMU' | 'BI' | 'UREPORT'
 
-// For reports this is a non-secret SDK marker; authentication is in a host-only HttpOnly cookie.
+// 报表只接收非敏感 SDK 标识，实际认证凭据位于仅限当前主机的 HttpOnly Cookie。
 export const channelTicket = (audience: ChannelAudience) =>
   request.post<string>({
     url: '/system/auth/channel-ticket',
@@ -13,7 +13,9 @@ export const channelTicket = (audience: ChannelAudience) =>
 export const transportUrl = (path: string, socket = false) => {
   const base = import.meta.env.VITE_BASE_URL || window.location.origin
   const url = new URL(base.replace(/\/$/, '') + path, window.location.origin)
-  if (socket) url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+  if (socket) {
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+  }
   return url
 }
 

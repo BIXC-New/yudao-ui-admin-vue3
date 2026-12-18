@@ -184,7 +184,9 @@ const formatAmount = (fen: number, signed = false) =>
   (signed && fen > 0 ? '+' : '') + fenToYuan(fen)
 const metrics = computed(() => {
   const s = summary.value
-  if (!s) return []
+  if (!s) {
+    return []
+  }
   return [
     { title: '支付订单数（笔）', value: s.paidOrderCount },
     { title: '支付人数（去重）', value: s.paidBuyerCount },
@@ -238,7 +240,9 @@ const scope = () =>
 let activeScope = scope()
 const scopeMatches = (requested: string) => !!getAccessToken() && scope() === requested
 const clearIfScopeChanged = () => {
-  if (scopeMatches(activeScope)) return
+  if (scopeMatches(activeScope)) {
+    return
+  }
   ++summaryId
   ++productId
   ++exportId
@@ -285,7 +289,9 @@ const refresh = async () => {
   const params = { startDate, endDate }
   try {
     const result = await getSummary(params)
-    if (id !== summaryId) return
+    if (id !== summaryId) {
+      return
+    }
     if (!scopeMatches(requestedScope)) {
       clearIfScopeChanged()
       return
@@ -294,13 +300,19 @@ const refresh = async () => {
     range = params
     void loadProducts()
   } catch {
-    if (id === summaryId) error.value = '经营报表加载失败，请点击刷新重试'
+    if (id === summaryId) {
+      error.value = '经营报表加载失败，请点击刷新重试'
+    }
   } finally {
-    if (id === summaryId) loading.value = false
+    if (id === summaryId) {
+      loading.value = false
+    }
   }
 }
 const loadProducts = async () => {
-  if (!range) return
+  if (!range) {
+    return
+  }
   const requestedScope = activeScope
   if (!scopeMatches(requestedScope)) {
     clearIfScopeChanged()
@@ -312,7 +324,9 @@ const loadProducts = async () => {
   products.value = []
   try {
     const result = await getProducts({ ...range, pageNo: pageNo.value, pageSize: pageSize.value })
-    if (id !== productId) return
+    if (id !== productId) {
+      return
+    }
     if (!scopeMatches(requestedScope)) {
       clearIfScopeChanged()
       return
@@ -320,13 +334,19 @@ const loadProducts = async () => {
     products.value = result.list
     total.value = result.total
   } catch {
-    if (id === productId) productsFailed.value = true
+    if (id === productId) {
+      productsFailed.value = true
+    }
   } finally {
-    if (id === productId) productsLoading.value = false
+    if (id === productId) {
+      productsLoading.value = false
+    }
   }
 }
 const handleExport = async () => {
-  if (!range || exporting.value) return
+  if (!range || exporting.value) {
+    return
+  }
   const params = range
   const requestedScope = activeScope
   if (!scopeMatches(requestedScope)) {
@@ -337,17 +357,25 @@ const handleExport = async () => {
   exporting.value = true
   try {
     const blob = await exportReport(params)
-    if (range !== params || id !== exportId) return
+    if (range !== params || id !== exportId) {
+      return
+    }
     if (!scopeMatches(requestedScope)) {
       clearIfScopeChanged()
       return
     }
-    if (!(blob instanceof Blob) || !blob.size || /json|text/i.test(blob.type)) throw new Error()
+    if (!(blob instanceof Blob) || !blob.size || /json|text/i.test(blob.type)) {
+      throw new Error()
+    }
     download.excel(blob, `商品经营明细_${params.startDate}_${params.endDate}.xlsx`)
   } catch {
-    if (range === params && id === exportId) message.error('导出失败，请稍后重试')
+    if (range === params && id === exportId) {
+      message.error('导出失败，请稍后重试')
+    }
   } finally {
-    if (id === exportId) exporting.value = false
+    if (id === exportId) {
+      exporting.value = false
+    }
   }
 }
 onMounted(() => {

@@ -113,9 +113,15 @@ let scope = ''
 const canRead = computed(() => checkPermi(['system:paid-quota:query']))
 const canEdit = computed(() => canRead.value && checkPermi(['system:paid-quota:update']))
 const validation = computed(() => {
-  if (!selected.value) return ''
-  if (!/^[1-9]\d*$/.test(draft.value)) return '请输入正整数'
-  if (Number(draft.value) > selected.value.hardLimit) return '不能超过平台上限'
+  if (!selected.value) {
+    return ''
+  }
+  if (!/^[1-9]\d*$/.test(draft.value)) {
+    return '请输入正整数'
+  }
+  if (Number(draft.value) > selected.value.hardLimit) {
+    return '不能超过平台上限'
+  }
   return ''
 })
 const changed = computed(
@@ -129,14 +135,20 @@ const clear = (reason = '') => {
   error.value = reason
 }
 const reload = async () => {
-  if (loading.value || saving.value) return
+  if (loading.value || saving.value) {
+    return
+  }
   clear()
-  if (!canRead.value) return clear('无权查看额度')
+  if (!canRead.value) {
+    return clear('无权查看额度')
+  }
   scope = tenant()
   loading.value = true
   try {
     const data = await listPaidQuotas()
-    if (scope !== tenant() || !canRead.value) return clear('权限或租户已变化，请刷新')
+    if (scope !== tenant() || !canRead.value) {
+      return clear('权限或租户已变化，请刷新')
+    }
     if (
       !Array.isArray(data) ||
       data.some(
@@ -151,8 +163,9 @@ const reload = async () => {
           !Number.isSafeInteger(row.hardLimit) ||
           row.limit > row.hardLimit
       )
-    )
+    ) {
       return clear('额度配置无效，请联系管理员')
+    }
     rows.value = data
   } catch {
     clear('读取额度失败，请刷新重试')
@@ -161,20 +174,30 @@ const reload = async () => {
   }
 }
 const edit = (row: PaidQuota) => {
-  if (loading.value || saving.value || !rows.value.includes(row)) return
-  if (!canEdit.value || scope !== tenant()) return clear('权限或租户已变化，请刷新')
+  if (loading.value || saving.value || !rows.value.includes(row)) {
+    return
+  }
+  if (!canEdit.value || scope !== tenant()) {
+    return clear('权限或租户已变化，请刷新')
+  }
   selected.value = row
   draft.value = String(row.limit)
   visible.value = true
 }
 const save = async () => {
-  if (loading.value || saving.value || !visible.value || !selected.value || !changed.value) return
-  if (!canEdit.value || scope !== tenant()) return clear('权限或租户已变化，请刷新')
+  if (loading.value || saving.value || !visible.value || !selected.value || !changed.value) {
+    return
+  }
+  if (!canEdit.value || scope !== tenant()) {
+    return clear('权限或租户已变化，请刷新')
+  }
   saving.value = true
   const { key, version } = selected.value
   try {
     const ok = await updatePaidQuota({ key, version, limit: Number(draft.value) })
-    if (ok !== true || scope !== tenant()) return clear('无法确认调整结果，请刷新核对')
+    if (ok !== true || scope !== tenant()) {
+      return clear('无法确认调整结果，请刷新核对')
+    }
     message.success('额度已更新')
   } catch {
     return clear('未确认额度变更，请刷新核对后再操作')
