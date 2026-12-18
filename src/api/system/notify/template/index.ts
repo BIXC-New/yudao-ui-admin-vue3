@@ -33,6 +33,12 @@ export const getSimpleNotifyTemplateList = async () => {
   return await request.get({ url: '/system/notify-template/simple-list' })
 }
 
+// 同时满足服务端范围和按钮权限才可编辑；管理页面不根据客户端租户编号猜测平台身份。
+export const getNotifyEditScope = () =>
+  request.get<{ global: boolean; ownTenant: boolean; maySend: boolean }>({
+    url: '/system/notify-template/edit-scope'
+  })
+
 // 查询站内信模板列表
 export const getNotifyTemplatePage = async (params: PageParam) => {
   return await request.get({ url: '/system/notify-template/page', params })

@@ -1,5 +1,6 @@
 import { defineStore, acceptHMRUpdate } from 'pinia'
-import { getCurrentUserId, getRefreshToken } from '@/utils/auth'
+import { getCurrentUserId, getAccessToken } from '@/utils/auth'
+import { socketTicketUrl } from '@/api/system/channel-ticket'
 
 import {
   ImWebSocketMessageType,
@@ -179,6 +180,7 @@ export const useImWebSocketStore = defineStore('imWebSocketStore', {
   state: () => ({
     socket: null as WebSocket | null,
     isConnected: false,
+    ticketGeneration: 0,
     reconnectTimer: null as ReturnType<typeof setTimeout> | null,
     /** 连续重连失败次数；onopen 成功 / disconnect 主动断开后清零，用于指数退避 */
     reconnectAttempts: 0,
@@ -218,11 +220,9 @@ export const useImWebSocketStore = defineStore('imWebSocketStore', {
      *
      * socket 实例即连接 owner，旧连接回调不得进入新连接
      */
-    connect() {
-      // 鉴权用 refreshToken（生命周期更长；access token 过期后服务端会通过 frame 通知重登）
-      const refreshToken = getRefreshToken()
+    async connect() {
       const currentUserId = getCurrentUserId()
-      if (!refreshToken || !currentUserId) {
+      if (!getAccessToken() || !currentUserId) {
         console.warn('[IM WS] 登录信息不完整，跳过连接')
         return
       }
@@ -239,7 +239,20 @@ export const useImWebSocketStore = defineStore('imWebSocketStore', {
       if (existingSocket) {
         this.disconnect()
       }
-      const url = `${this.buildWsUrl()}/infra/ws?token=${refreshToken}`
+      const generation = ++this.ticketGeneration
+      let url: string
+      try {
+        url = await socketTicketUrl('/infra/ws')
+      } catch {
+        if (generation === this.ticketGeneration) this.reconnect()
+        return
+      }
+      if (
+        generation !== this.ticketGeneration ||
+        currentUserId !== getCurrentUserId() ||
+        !getAccessToken()
+      )
+        return
       const socket = new WebSocket(url)
       this.socket = socket
       const isActive = () => this.socket === socket
@@ -1041,6 +1054,7 @@ export const useImWebSocketStore = defineStore('imWebSocketStore', {
 
     /** 主动断开（切换用户 / 退出登录时用）：关 socket + 停心跳 + 取消待重连 */
     disconnect() {
+      this.ticketGeneration++
       if (this.socket) {
         // close() 异步触发 onclose / onerror，回调里会无条件 reconnect；
         // 主动关闭路径必须先全部解绑，否则 onclose 会引发自动重连，CONNECTING 期间的 in-flight message 也可能被老 onmessage 投递到 stale 上下文

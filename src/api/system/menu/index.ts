@@ -19,8 +19,11 @@ export interface MenuVO {
 }
 
 // 查询菜单（精简）列表
-export const getSimpleMenusList = () => {
-  return request.get({ url: '/system/menu/simple-list' })
+export const getSimpleMenusList = (assignable = false) => {
+  return request.get({
+    url: '/system/menu/simple-list',
+    params: assignable ? { assignable: true } : undefined
+  })
 }
 
 // 查询菜单列表

@@ -8,11 +8,7 @@
       />
     </el-form-item>
     <el-form-item :label="t('profile.user.mobile')" prop="mobile">
-      <el-input
-        v-model="formData.mobile"
-        :placeholder="t('common.inputText') + t('profile.user.mobile')"
-        clearable
-      />
+      <el-input :model-value="formData.mobile" readonly />
     </el-form-item>
     <el-form-item :label="t('profile.user.email')" prop="email">
       <el-input
@@ -64,14 +60,6 @@ const rules = reactive<FormRules>({
       message: () => t('profile.rules.truemail'),
       trigger: ['blur', 'change']
     }
-  ],
-  mobile: [
-    { required: true, message: () => t('profile.rules.phone'), trigger: 'blur' },
-    {
-      pattern: /^1[3-9]\d{9}$/,
-      message: () => t('profile.rules.truephone'),
-      trigger: 'blur'
-    }
   ]
 })
 // 表单数据：除可编辑字段外，保留接口返回的其它字段（如 avatar），提交时一并传回
@@ -98,7 +86,8 @@ const submit = () => {
   if (!elForm) return
   elForm.validate(async (valid) => {
     if (valid) {
-      const data = formData.value as UserProfileUpdateReqVO
+      const { nickname, email, sex, avatar } = formData.value
+      const data: UserProfileUpdateReqVO = { nickname, email, sex, avatar }
       await updateUserProfile(data)
       message.success(t('common.updateSuccess'))
       const profile = await init()

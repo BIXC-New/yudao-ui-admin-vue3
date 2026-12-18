@@ -60,6 +60,7 @@
         <el-button
           type="primary"
           plain
+          v-if="editScope.global"
           @click="openForm('create')"
           v-hasPermi="['system:notify-template:create']"
         >
@@ -69,6 +70,7 @@
           type="danger"
           plain
           :disabled="checkedIds.length === 0"
+          v-if="editScope.global"
           @click="handleDeleteBatch"
           v-hasPermi="['system:notify-template:delete']"
         >
@@ -122,17 +124,28 @@
         width="180"
         :formatter="dateFormatter"
       />
-      <el-table-column label="操作" align="center" width="210" fixed="right">
+      <el-table-column label="操作" align="center" width="244" fixed="right">
         <template #default="scope">
           <el-button
             link
             type="primary"
+            v-if="editScope.global"
             @click="openForm('update', scope.row.id)"
             v-hasPermi="['system:notify-template:update']"
           >
             修改
           </el-button>
           <el-button
+            v-if="editScope.ownTenant"
+            v-hasPermi="['system:notify-template:recipient-update']"
+            link
+            type="primary"
+            @click="recipientFormRef?.open(scope.row.id)"
+          >
+            接收角色
+          </el-button>
+          <el-button
+            v-if="editScope.maySend"
             link
             type="primary"
             @click="openSendForm(scope.row)"
@@ -143,6 +156,7 @@
           <el-button
             link
             type="danger"
+            v-if="editScope.global"
             @click="handleDelete(scope.row.id)"
             v-hasPermi="['system:notify-template:delete']"
           >
@@ -164,12 +178,16 @@
   <NotifyTemplateForm ref="formRef" @success="getList" />
   <!-- 表单弹窗：测试发送 -->
   <NotifyTemplateSendForm ref="sendFormRef" />
+  <NotifyRecipientForm ref="recipientFormRef" />
 </template>
 <script lang="ts" setup>
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
+import { getSessionEpoch } from '@/store/modules/user'
+import { getTenantId, getVisitTenantId } from '@/utils/auth'
 import * as NotifyTemplateApi from '@/api/system/notify/template'
 import NotifyTemplateForm from './NotifyTemplateForm.vue'
+import NotifyRecipientForm from './NotifyRecipientForm.vue'
 import NotifyTemplateSendForm from './NotifyTemplateSendForm.vue'
 
 defineOptions({ name: 'NotifySmsTemplate' })
@@ -178,6 +196,11 @@ const message = useMessage() // 消息弹窗
 const { t } = useI18n() // 国际化
 
 const loading = ref(false) // 列表的加载中
+const emptyScope = () => ({ global: false, ownTenant: false, maySend: false })
+const editScope = ref(emptyScope())
+const currentScope = () => JSON.stringify([getSessionEpoch(), getTenantId(), getVisitTenantId()])
+let sequence = 0
+const recipientFormRef = ref<InstanceType<typeof NotifyRecipientForm>>()
 const total = ref(0) // 列表的总页数
 const list = ref<NotifyTemplateApi.NotifyTemplateVO[]>([]) // 列表的数据
 const queryParams = reactive({
@@ -192,13 +215,23 @@ const queryFormRef = ref() // 搜索的表单
 
 /** 查询列表 */
 const getList = async () => {
+  const request = ++sequence
+  const scope = currentScope()
+  editScope.value = emptyScope()
+  list.value = []
+  total.value = 0
   loading.value = true
   try {
-    const data = await NotifyTemplateApi.getNotifyTemplatePage(queryParams)
+    const [data, allowed] = await Promise.all([
+      NotifyTemplateApi.getNotifyTemplatePage(queryParams),
+      NotifyTemplateApi.getNotifyEditScope()
+    ])
+    if (request !== sequence || scope !== currentScope()) return
+    editScope.value = allowed
     list.value = data.list
     total.value = data.total
   } finally {
-    loading.value = false
+    if (request === sequence) loading.value = false
   }
 }
 
@@ -255,7 +288,7 @@ const handleDeleteBatch = async () => {
 /** 发送站内信按钮 */
 const sendFormRef = ref() // 表单 Ref
 const openSendForm = (row: NotifyTemplateApi.NotifyTemplateVO) => {
-  sendFormRef.value.open(row.id)
+  sendFormRef.value.open(row.id, editScope.value.ownTenant)
 }
 
 /** 初始化 **/

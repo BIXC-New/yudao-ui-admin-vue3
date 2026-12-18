@@ -20,6 +20,7 @@
         </el-form-item>
         <el-form-item label="微信 APPID" label-width="180px" prop="config.appId">
           <el-input
+            :disabled="!canRotate"
             v-model="formData.config.appId"
             :style="{ width: '100%' }"
             clearable
@@ -35,7 +36,11 @@
           </a>
         </el-form-item>
         <el-form-item label="商户号" label-width="180px" prop="config.mchId">
-          <el-input v-model="formData.config.mchId" :style="{ width: '100%' }" />
+          <el-input
+            :disabled="!canRotate"
+            v-model="formData.config.mchId"
+            :style="{ width: '100%' }"
+          />
         </el-form-item>
 
         <el-form-item label-width="180px">
@@ -55,14 +60,21 @@
           </el-radio-group>
         </el-form-item>
         <el-form-item label="API 版本" label-width="180px" prop="config.apiVersion">
-          <el-radio-group v-model="formData.config.apiVersion">
+          <el-radio-group :disabled="!canRotate" v-model="formData.config.apiVersion">
             <el-radio value="v2">v2</el-radio>
             <el-radio value="v3">v3</el-radio>
           </el-radio-group>
         </el-form-item>
         <div v-if="formData.config.apiVersion === 'v2'">
           <el-form-item label="商户密钥" label-width="180px" prop="config.mchKey">
-            <el-input v-model="formData.config.mchKey" clearable placeholder="请输入商户密钥" />
+            <el-input
+              :disabled="!canRotate"
+              type="password"
+              autocomplete="new-password"
+              v-model="formData.config.mchKey"
+              clearable
+              :placeholder="stored.mchKey ? '已配置，留空保留' : '请输入商户密钥'"
+            />
           </el-form-item>
           <el-form-item
             label="apiclient_cert.p12 证书"
@@ -70,17 +82,18 @@
             prop="config.keyContent"
           >
             <el-input
-              v-model="formData.config.keyContent"
-              :autosize="{ minRows: 2, maxRows: 4 }"
+              :disabled="!canRotate"
+              :model-value="formData.config.keyContent ? '已选择新文件' : ''"
               :style="{ width: '100%' }"
-              placeholder="请上传 apiclient_cert.p12 证书"
+              :placeholder="
+                stored.keyContent ? '已配置，留空保留' : '请上传 apiclient_cert.p12 证书'
+              "
               readonly
-              type="textarea"
-              :rows="2"
             />
           </el-form-item>
           <el-form-item label="" label-width="180px">
             <el-upload
+              :disabled="!canRotate"
               :before-upload="p12FileBeforeUpload"
               :http-request="keyContentUpload"
               :limit="1"
@@ -97,9 +110,12 @@
         <div v-if="formData.config.apiVersion === 'v3'">
           <el-form-item label="API V3 密钥" label-width="180px" prop="config.apiV3Key">
             <el-input
+              :disabled="!canRotate"
+              type="password"
+              autocomplete="new-password"
               v-model="formData.config.apiV3Key"
               clearable
-              placeholder="请输入 API V3 密钥"
+              :placeholder="stored.apiV3Key ? '已配置，留空保留' : '请输入 API V3 密钥'"
             />
           </el-form-item>
           <el-form-item
@@ -108,17 +124,18 @@
             prop="config.privateKeyContent"
           >
             <el-input
-              v-model="formData.config.privateKeyContent"
-              :autosize="{ minRows: 2, maxRows: 4 }"
+              :disabled="!canRotate"
+              :model-value="formData.config.privateKeyContent ? '已选择新文件' : ''"
               :style="{ width: '100%' }"
-              placeholder="请上传 apiclient_key.pem 证书"
+              :placeholder="
+                stored.privateKeyContent ? '已配置，留空保留' : '请上传 apiclient_key.pem 证书'
+              "
               readonly
-              type="textarea"
-              :rows="2"
             />
           </el-form-item>
           <el-form-item label="" label-width="180px" prop="privateKeyContentFile">
             <el-upload
+              :disabled="!canRotate"
               ref="privateKeyContentFile"
               :before-upload="pemFileBeforeUpload"
               :http-request="privateKeyContentUpload"
@@ -134,6 +151,7 @@
           </el-form-item>
           <el-form-item label="证书序列号" label-width="180px" prop="config.certSerialNo">
             <el-input
+              :disabled="!canRotate"
               v-model="formData.config.certSerialNo"
               clearable
               placeholder="请输入证书序列号"
@@ -153,17 +171,18 @@
             prop="config.publicKeyContent"
           >
             <el-input
-              v-model="formData.config.publicKeyContent"
-              :autosize="{ minRows: 2, maxRows: 4 }"
+              :disabled="!canRotate"
+              :model-value="formData.config.publicKeyContent ? '已选择新文件' : ''"
               :style="{ width: '100%' }"
-              placeholder="请上传 public_key.pem 证书"
+              :placeholder="
+                stored.publicKeyContent ? '已配置，留空保留' : '请上传 public_key.pem 证书'
+              "
               readonly
-              type="textarea"
-              :rows="2"
             />
           </el-form-item>
           <el-form-item label="" label-width="180px" prop="publicKeyContentFile">
             <el-upload
+              :disabled="!canRotate"
               ref="publicKeyContentFile"
               :before-upload="pemFileBeforeUpload"
               :http-request="publicKeyContentUpload"
@@ -178,7 +197,12 @@
             </el-upload>
           </el-form-item>
           <el-form-item label="公钥 ID" label-width="180px" prop="config.publicKeyId">
-            <el-input v-model="formData.config.publicKeyId" clearable placeholder="请输入公钥 ID" />
+            <el-input
+              :disabled="!canRotate"
+              v-model="formData.config.publicKeyId"
+              clearable
+              placeholder="请输入公钥 ID"
+            />
           </el-form-item>
           <el-form-item label-width="180px">
             <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012153196" target="_blank">
@@ -201,6 +225,8 @@
 import { CommonStatusEnum } from '@/utils/constants'
 import { DICT_TYPE, getDictOptions } from '@/utils/dict'
 import * as ChannelApi from '@/api/pay/channel'
+import { checkPermi } from '@/utils/permission'
+import { readChannelMetadata } from './channelCredentialForm'
 
 defineOptions({ name: 'WeixinChannelForm' })
 
@@ -229,23 +255,37 @@ const formData = ref<any>({
     publicKeyId: ''
   }
 })
-const formRules = {
+const stored = ref<Record<string, boolean>>({})
+const canRotate = computed(
+  () => !formData.value.id || checkPermi(['pay:channel:rotate-credential'])
+)
+const formRules = computed(() => ({
   feeRate: [{ required: true, message: '请输入渠道费率', trigger: 'blur' }],
   status: [{ required: true, message: '渠道状态不能为空', trigger: 'blur' }],
   'config.mchId': [{ required: true, message: '请传入商户号', trigger: 'blur' }],
   'config.appId': [{ required: true, message: '请输入公众号APPID', trigger: 'blur' }],
   'config.apiVersion': [{ required: true, message: 'API版本不能为空', trigger: 'blur' }],
-  'config.mchKey': [{ required: true, message: '请输入商户密钥', trigger: 'blur' }],
+  'config.mchKey': [{ required: !stored.value.mchKey, message: '请输入商户密钥', trigger: 'blur' }],
   'config.keyContent': [
-    { required: true, message: '请上传 apiclient_cert.p12 证书', trigger: 'blur' }
+    {
+      required: !stored.value.keyContent,
+      message: '请上传 apiclient_cert.p12 证书',
+      trigger: 'blur'
+    }
   ],
   'config.privateKeyContent': [
-    { required: true, message: '请上传 apiclient_key.pem 证书', trigger: 'blur' }
+    {
+      required: !stored.value.privateKeyContent,
+      message: '请上传 apiclient_key.pem 证书',
+      trigger: 'blur'
+    }
   ],
   'config.certSerialNo': [{ required: true, message: '请输入证书序列号', trigger: 'blur' }],
   'config.publicKeyId': [{ required: true, message: '请输入公钥 ID', trigger: 'blur' }],
-  'config.apiV3Key': [{ required: true, message: '请上传 api V3 密钥值', trigger: 'blur' }]
-}
+  'config.apiV3Key': [
+    { required: !stored.value.apiV3Key, message: '请上传 api V3 密钥值', trigger: 'blur' }
+  ]
+}))
 const formRef = ref() // 表单 Ref
 
 /** 打开弹窗 */
@@ -257,8 +297,13 @@ const open = async (appId, code) => {
   try {
     const data = await ChannelApi.getChannel(appId, code)
     if (data && data.id) {
-      formData.value = data
-      formData.value.config = JSON.parse(data.config)
+      const { metadata, stored: flags } = readChannelMetadata('weixin', data.config)
+      formData.value = {
+        ...formData.value,
+        ...data,
+        config: { ...formData.value.config, ...metadata }
+      }
+      stored.value = flags
     }
     dialogTitle.value = !formData.value.id ? '创建支付渠道' : '编辑支付渠道'
   } finally {
@@ -271,7 +316,7 @@ defineExpose({ open }) // 提供 open 方法，用于打开弹窗
 const emit = defineEmits(['success']) // 定义 success 事件，用于操作成功后的回调
 const submitForm = async () => {
   // 校验表单
-  if (!formRef) return
+  if (!formRef.value) return
   const valid = await formRef.value.validate()
   if (!valid) return
   // 提交请求
@@ -296,6 +341,7 @@ const submitForm = async () => {
 
 /** 重置表单 */
 const resetForm = (appId, code) => {
+  stored.value = {}
   formData.value = {
     appId: appId,
     code: code,
@@ -335,11 +381,11 @@ const fileBeforeUpload = (file, fileAccept) => {
 }
 
 const p12FileBeforeUpload = (file) => {
-  fileBeforeUpload(file, '.p12')
+  return fileBeforeUpload(file, '.p12')
 }
 
 const pemFileBeforeUpload = (file) => {
-  fileBeforeUpload(file, '.pem')
+  return fileBeforeUpload(file, '.pem')
 }
 
 /**

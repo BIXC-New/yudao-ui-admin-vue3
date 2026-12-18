@@ -21,6 +21,7 @@ export interface FileConfigVO {
   id: number
   name: string
   storage?: number
+  credentialsConfigured: boolean
   master: boolean
   visible: boolean
   config: FileClientConfig
@@ -65,5 +66,5 @@ export const deleteFileConfigList = (ids: number[]) => {
 
 // 测试文件配置
 export const testFileConfig = (id: number) => {
-  return request.get({ url: '/infra/file-config/test?id=' + id })
+  return request.post({ url: '/infra/file-config/test?id=' + id })
 }

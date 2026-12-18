@@ -112,7 +112,14 @@
           >
             主配置
           </el-button>
-          <el-button link type="primary" @click="handleTest(scope.row.id)"> 测试 </el-button>
+          <el-button
+            link
+            type="primary"
+            v-hasPermi="['infra:file-config:update']"
+            @click="handleTest(scope.row.id)"
+          >
+            测试
+          </el-button>
           <el-button
             link
             type="danger"
@@ -236,7 +243,7 @@ const handleTest = async (id) => {
   try {
     const response = await FileConfigApi.testFileConfig(id)
     await message.confirm('是否要访问该文件？', '测试上传成功')
-    window.open(response, '_blank')
+    window.open(response, '_blank', 'noopener,noreferrer')
   } catch {}
 }
 

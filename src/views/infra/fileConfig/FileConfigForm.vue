@@ -1,5 +1,5 @@
 <template>
-  <Dialog v-model="dialogVisible" :title="dialogTitle">
+  <Dialog v-model="dialogVisible" :title="dialogTitle" @closed="resetForm">
     <el-form
       ref="formRef"
       v-loading="formLoading"
@@ -55,14 +55,24 @@
         label="用户名"
         prop="config.username"
       >
-        <el-input v-model="formData.config.username" placeholder="请输入密码" />
+        <el-input
+          v-model="formData.config.username"
+          type="password"
+          autocomplete="new-password"
+          :placeholder="secretHint('用户名')"
+        />
       </el-form-item>
       <el-form-item
         v-if="formData.storage >= 11 && formData.storage <= 12"
         label="密码"
         prop="config.password"
       >
-        <el-input v-model="formData.config.password" placeholder="请输入密码" />
+        <el-input
+          v-model="formData.config.password"
+          type="password"
+          autocomplete="new-password"
+          :placeholder="secretHint('密码')"
+        />
       </el-form-item>
       <el-form-item v-if="formData.storage === 11" label="连接模式" prop="config.mode">
         <el-radio-group v-model="formData.config.mode">
@@ -77,11 +87,21 @@
       <el-form-item v-if="formData.storage === 20" label="存储 bucket" prop="config.bucket">
         <el-input v-model="formData.config.bucket" placeholder="请输入 bucket" />
       </el-form-item>
-      <el-form-item v-if="formData.storage === 20" label="accessKey" prop="config.accessKey">
-        <el-input v-model="formData.config.accessKey" placeholder="请输入 accessKey" />
+      <el-form-item v-if="formData.storage === 20" label="访问密钥 ID" prop="config.accessKey">
+        <el-input
+          v-model="formData.config.accessKey"
+          type="password"
+          autocomplete="new-password"
+          :placeholder="secretHint('访问密钥 ID')"
+        />
       </el-form-item>
-      <el-form-item v-if="formData.storage === 20" label="accessSecret" prop="config.accessSecret">
-        <el-input v-model="formData.config.accessSecret" placeholder="请输入 accessSecret" />
+      <el-form-item v-if="formData.storage === 20" label="访问密钥" prop="config.accessSecret">
+        <el-input
+          v-model="formData.config.accessSecret"
+          type="password"
+          autocomplete="new-password"
+          :placeholder="secretHint('访问密钥')"
+        />
       </el-form-item>
       <el-form-item
         v-if="formData.storage === 20"
@@ -140,30 +160,35 @@ const formData = ref({
   id: undefined,
   name: '',
   storage: 0,
+  credentialsConfigured: false,
   remark: '',
   config: {} as FileConfigApi.FileClientConfig
 })
-const formRules = reactive<FormRules>({
+const replacing = computed(() => Boolean(formData.value.id && formData.value.credentialsConfigured))
+const secretHint = (label: string) => (replacing.value ? '已配置，留空保留' : '请输入' + label)
+const formRules = computed<FormRules>(() => ({
   name: [{ required: true, message: '配置名不能为空', trigger: 'blur' }],
   storage: [{ required: true, message: '存储器不能为空', trigger: 'change' }],
   config: {
     basePath: [{ required: true, message: '基础路径不能为空', trigger: 'blur' }],
     host: [{ required: true, message: '主机地址不能为空', trigger: 'blur' }],
     port: [{ required: true, message: '主机端口不能为空', trigger: 'blur' }],
-    username: [{ required: true, message: '用户名不能为空', trigger: 'blur' }],
-    password: [{ required: true, message: '密码不能为空', trigger: 'blur' }],
+    username: [{ required: !replacing.value, message: '用户名不能为空', trigger: 'blur' }],
+    password: [{ required: !replacing.value, message: '密码不能为空', trigger: 'blur' }],
     mode: [{ required: true, message: '连接模式不能为空', trigger: 'change' }],
     endpoint: [{ required: true, message: '节点地址不能为空', trigger: 'blur' }],
     bucket: [{ required: true, message: '存储 bucket 不能为空', trigger: 'blur' }],
-    accessKey: [{ required: true, message: 'accessKey 不能为空', trigger: 'blur' }],
-    accessSecret: [{ required: true, message: 'accessSecret 不能为空', trigger: 'blur' }],
+    accessKey: [{ required: !replacing.value, message: 'accessKey 不能为空', trigger: 'blur' }],
+    accessSecret: [
+      { required: !replacing.value, message: 'accessSecret 不能为空', trigger: 'blur' }
+    ],
     enablePathStyleAccess: [
       { required: true, message: '是否 PathStyle 访问不能为空', trigger: 'change' }
     ],
     enablePublicAccess: [{ required: true, message: '公开访问设置不能为空', trigger: 'change' }],
     domain: [{ required: true, message: '自定义域名不能为空', trigger: 'blur' }]
   } as FormRules
-})
+}))
 const formRef = ref() // 表单 Ref
 
 /** 打开弹窗 */
@@ -194,7 +219,8 @@ const submitForm = async () => {
   // 提交请求
   formLoading.value = true
   try {
-    const data = formData.value as unknown as FileConfigApi.FileConfigVO
+    const { id, storage, name, remark, config } = formData.value
+    const data = { id, storage, name, remark, config } as unknown as FileConfigApi.FileConfigVO
     if (formType.value === 'create') {
       await FileConfigApi.createFileConfig(data)
       message.success(t('common.createSuccess'))
@@ -204,6 +230,7 @@ const submitForm = async () => {
     }
     dialogVisible.value = false
     // 发送操作成功的事件
+    resetForm()
     emit('success')
   } finally {
     formLoading.value = false
@@ -216,6 +243,7 @@ const resetForm = () => {
     id: undefined,
     name: '',
     storage: undefined!,
+    credentialsConfigured: false,
     remark: '',
     config: {} as FileConfigApi.FileClientConfig
   }

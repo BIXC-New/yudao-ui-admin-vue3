@@ -146,8 +146,8 @@
 </template>
 <script lang="ts" setup>
 import { formatDate } from '@/utils/formatTime'
-import { useWebSocket } from '@vueuse/core'
-import { getRefreshToken } from '@/utils/auth'
+import { useTicketSocket } from '@/hooks/web/useTicketSocket'
+import { transportUrl } from '@/api/system/channel-ticket'
 import * as UserApi from '@/api/system/user'
 
 defineOptions({ name: 'InfraWebSocket' })
@@ -165,22 +165,8 @@ const DIRECTION_META = {
 
 const message = useMessage() // 消息弹窗
 
-const refreshToken = getRefreshToken() || '' // 使用 refreshToken 的原因：WebSocket 无法方便的刷新访问令牌
-const server =
-  (import.meta.env.VITE_BASE_URL + '/infra/ws').replace('http', 'ws') + '?token=' + refreshToken // WebSocket 服务地址
-/** 展示用的服务地址：令牌只保留首尾 4 位 */
-const maskedServer = computed(() => {
-  const token = refreshToken || ''
-  const masked = token.length > 8 ? `${token.slice(0, 4)}****${token.slice(-4)}` : '****'
-  return token ? server.replace(token, masked) : server
-})
-
-/** 发起 WebSocket 连接 */
-const { status, data, send, close, open } = useWebSocket(refreshToken ? server : undefined, {
-  immediate: !!refreshToken,
-  autoReconnect: !!refreshToken,
-  heartbeat: true
-})
+const maskedServer = computed(() => transportUrl('/infra/ws', true).toString())
+const { status, data, send, close, open } = useTicketSocket()
 const isOpen = computed(() => status.value === 'OPEN') // WebSocket 连接是否打开
 
 /** 连接状态的展示：文案、标签颜色、圆点颜色、操作提示 */
@@ -348,6 +334,7 @@ const handleClose = () => {
 /** 初始化 **/
 const userList = ref<UserApi.UserVO[]>([]) // 用户列表
 onMounted(async () => {
+  open()
   timer = setInterval(() => (now.value = Date.now()), 1000)
   // 获取用户列表
   userList.value = await UserApi.getSimpleUserList()

@@ -112,7 +112,7 @@ const formRules = reactive({
 const formRef = ref() // 表单 Ref
 const userOption = ref<UserApi.UserVO[]>([])
 
-const open = async (id: number) => {
+const open = async (id: number, tenantRoleScope = true) => {
   dialogVisible.value = true
   const version = ++openVersion
   openedScope = currentScope()
@@ -126,7 +126,7 @@ const open = async (id: number) => {
   try {
     const [data, configuredRoleIds] = await Promise.all([
       NotifyTemplateApi.getNotifyTemplate(id),
-      NotifyTemplateApi.getNotifyRecipientRoles(id)
+      tenantRoleScope ? NotifyTemplateApi.getNotifyRecipientRoles(id) : []
     ])
     if (
       version !== openVersion ||
@@ -149,7 +149,7 @@ const open = async (id: number) => {
     )
     recipientRoleIds.value = configuredRoleIds
     if (recipientRoleIds.value.length) {
-      const roles = checkPermi(['system:notify-template:update'])
+      const roles = checkPermi(['system:notify-template:recipient-update'])
         ? await NotifyTemplateApi.getNotifyRecipientRoleOptions().catch(() => [])
         : []
       if (version !== openVersion || openedScope !== currentScope() || !dialogVisible.value) return

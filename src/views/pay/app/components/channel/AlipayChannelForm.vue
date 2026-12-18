@@ -14,7 +14,12 @@
           </el-input>
         </el-form-item>
         <el-form-item label="开放平台 APPID" label-width="180px" prop="config.appId">
-          <el-input v-model="formData.config.appId" clearable placeholder="请输入开放平台 APPID" />
+          <el-input
+            :disabled="!canRotate"
+            v-model="formData.config.appId"
+            clearable
+            placeholder="请输入开放平台 APPID"
+          />
         </el-form-item>
         <el-form-item label="渠道状态" label-width="180px" prop="status">
           <el-radio-group v-model="formData.status">
@@ -28,7 +33,7 @@
           </el-radio-group>
         </el-form-item>
         <el-form-item label="网关地址" label-width="180px" prop="config.serverUrl">
-          <el-radio-group v-model="formData.config.serverUrl">
+          <el-radio-group :disabled="!canRotate" v-model="formData.config.serverUrl">
             <el-radio value="https://openapi.alipay.com/gateway.do">线上环境</el-radio>
             <el-radio value="https://openapi-sandbox.dl.alipaydev.com/gateway.do">
               沙箱环境
@@ -36,12 +41,12 @@
           </el-radio-group>
         </el-form-item>
         <el-form-item label="算法类型" label-width="180px" prop="config.signType">
-          <el-radio-group v-model="formData.config.signType">
+          <el-radio-group :disabled="!canRotate" v-model="formData.config.signType">
             <el-radio key="RSA2" value="RSA2">RSA2</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="公钥类型" label-width="180px" prop="config.mode">
-          <el-radio-group v-model="formData.config.mode">
+          <el-radio-group :disabled="!canRotate" v-model="formData.config.mode">
             <el-radio key="公钥模式" :value="1">公钥模式</el-radio>
             <el-radio key="证书模式" :value="2">证书模式</el-radio>
           </el-radio-group>
@@ -49,48 +54,51 @@
         <div v-if="formData.config.mode === 1">
           <el-form-item label="应用私钥" label-width="180px" prop="config.privateKey">
             <el-input
+              :disabled="!canRotate"
+              type="password"
+              autocomplete="new-password"
               v-model="formData.config.privateKey"
-              :autosize="{ minRows: 8, maxRows: 8 }"
               :style="{ width: '100%' }"
               clearable
-              placeholder="请输入应用私钥"
-              type="textarea"
+              :placeholder="stored.privateKey ? '已配置，留空保留' : '请输入应用私钥'"
             />
           </el-form-item>
           <el-form-item label="支付宝公钥" label-width="180px" prop="config.alipayPublicKey">
             <el-input
+              :disabled="!canRotate"
+              type="password"
+              autocomplete="new-password"
               v-model="formData.config.alipayPublicKey"
-              :autosize="{ minRows: 8, maxRows: 8 }"
               :style="{ width: '100%' }"
               clearable
-              placeholder="请输入支付宝公钥"
-              type="textarea"
+              :placeholder="stored.alipayPublicKey ? '已配置，留空保留' : '请输入支付宝公钥'"
             />
           </el-form-item>
         </div>
         <div v-if="formData.config.mode === 2">
           <el-form-item label="应用私钥" label-width="180px" prop="config.privateKey">
             <el-input
+              :disabled="!canRotate"
+              type="password"
+              autocomplete="new-password"
               v-model="formData.config.privateKey"
-              :autosize="{ minRows: 8, maxRows: 8 }"
               :style="{ width: '100%' }"
               clearable
-              placeholder="请输入应用私钥"
-              type="textarea"
+              :placeholder="stored.privateKey ? '已配置，留空保留' : '请输入应用私钥'"
             />
           </el-form-item>
           <el-form-item label="商户公钥应用证书" label-width="180px" prop="config.appCertContent">
             <el-input
-              v-model="formData.config.appCertContent"
-              :autosize="{ minRows: 8, maxRows: 8 }"
+              :disabled="!canRotate"
+              :model-value="formData.config.appCertContent ? '已选择新文件' : ''"
               :style="{ width: '100%' }"
-              placeholder="请上传商户公钥应用证书"
+              :placeholder="stored.appCertContent ? '已配置，留空保留' : '请上传商户公钥应用证书'"
               readonly
-              type="textarea"
             />
           </el-form-item>
           <el-form-item label="" label-width="180px">
             <el-upload
+              :disabled="!canRotate"
               ref="privateKeyContentFile"
               :accept="fileAccept"
               :before-upload="fileBeforeUpload"
@@ -110,16 +118,18 @@
             prop="config.alipayPublicCertContent"
           >
             <el-input
-              v-model="formData.config.alipayPublicCertContent"
-              :autosize="{ minRows: 8, maxRows: 8 }"
+              :disabled="!canRotate"
+              :model-value="formData.config.alipayPublicCertContent ? '已选择新文件' : ''"
               :style="{ width: '100%' }"
-              placeholder="请上传支付宝公钥证书"
+              :placeholder="
+                stored.alipayPublicCertContent ? '已配置，留空保留' : '请上传支付宝公钥证书'
+              "
               readonly
-              type="textarea"
             />
           </el-form-item>
           <el-form-item label="" label-width="180px">
             <el-upload
+              :disabled="!canRotate"
               ref="privateCertContentFile"
               :accept="fileAccept"
               :before-upload="fileBeforeUpload"
@@ -135,16 +145,16 @@
           </el-form-item>
           <el-form-item label="根证书" label-width="180px" prop="config.rootCertContent">
             <el-input
-              v-model="formData.config.rootCertContent"
-              :autosize="{ minRows: 8, maxRows: 8 }"
+              :disabled="!canRotate"
+              :model-value="formData.config.rootCertContent ? '已选择新文件' : ''"
               :style="{ width: '100%' }"
-              placeholder="请上传根证书"
+              :placeholder="stored.rootCertContent ? '已配置，留空保留' : '请上传根证书'"
               readonly
-              type="textarea"
             />
           </el-form-item>
           <el-form-item label="" label-width="180px">
             <el-upload
+              :disabled="!canRotate"
               ref="privateCertContentFile"
               :accept="fileAccept"
               :before-upload="fileBeforeUpload"
@@ -161,7 +171,7 @@
         </div>
 
         <el-form-item label="接口内容加密方式" label-width="180px" prop="config.encryptType">
-          <el-radio-group v-model="formData.config.encryptType">
+          <el-radio-group :disabled="!canRotate" v-model="formData.config.encryptType">
             <el-radio key="NONE" label="">无加密</el-radio>
             <el-radio key="AES" label="AES">AES</el-radio>
           </el-radio-group>
@@ -169,9 +179,12 @@
         <div v-if="formData.config.encryptType === 'AES'">
           <el-form-item label="接口内容加密密钥" label-width="180px" prop="config.encryptKey">
             <el-input
+              :disabled="!canRotate"
+              type="password"
+              autocomplete="new-password"
               v-model="formData.config.encryptKey"
               clearable
-              placeholder="请输入接口内容加密密钥"
+              :placeholder="stored.encryptKey ? '已配置，留空保留' : '请输入接口内容加密密钥'"
             />
           </el-form-item>
         </div>
@@ -191,6 +204,8 @@
 import { CommonStatusEnum } from '@/utils/constants'
 import { DICT_TYPE, getDictOptions } from '@/utils/dict'
 import * as ChannelApi from '@/api/pay/channel'
+import { checkPermi } from '@/utils/permission'
+import { readChannelMetadata } from './channelCredentialForm'
 import type { UploadRequestHandler, UploadRequestOptions } from 'element-plus'
 
 defineOptions({ name: 'AlipayChannelForm' })
@@ -221,24 +236,40 @@ const formData = ref<any>({
     encryptKey: ''
   }
 })
-const formRules = {
+const stored = ref<Record<string, boolean>>({})
+const canRotate = computed(
+  () => !formData.value.id || checkPermi(['pay:channel:rotate-credential'])
+)
+const formRules = computed(() => ({
   feeRate: [{ required: true, message: '请输入渠道费率', trigger: 'blur' }],
   status: [{ required: true, message: '渠道状态不能为空', trigger: 'blur' }],
   'config.appId': [{ required: true, message: '请输入开放平台上创建的应用的 ID', trigger: 'blur' }],
   'config.serverUrl': [{ required: true, message: '请传入网关地址', trigger: 'blur' }],
   'config.signType': [{ required: true, message: '请传入签名算法类型', trigger: 'blur' }],
   'config.mode': [{ required: true, message: '公钥类型不能为空', trigger: 'blur' }],
-  'config.privateKey': [{ required: true, message: '请输入商户私钥', trigger: 'blur' }],
+  'config.privateKey': [
+    { required: !stored.value.privateKey, message: '请输入商户私钥', trigger: 'blur' }
+  ],
   'config.alipayPublicKey': [
-    { required: true, message: '请输入支付宝公钥字符串', trigger: 'blur' }
+    { required: !stored.value.alipayPublicKey, message: '请输入支付宝公钥字符串', trigger: 'blur' }
   ],
-  'config.appCertContent': [{ required: true, message: '请上传商户公钥应用证书', trigger: 'blur' }],
+  'config.appCertContent': [
+    { required: !stored.value.appCertContent, message: '请上传商户公钥应用证书', trigger: 'blur' }
+  ],
   'config.alipayPublicCertContent': [
-    { required: true, message: '请上传支付宝公钥证书', trigger: 'blur' }
+    {
+      required: !stored.value.alipayPublicCertContent,
+      message: '请上传支付宝公钥证书',
+      trigger: 'blur'
+    }
   ],
-  'config.rootCertContent': [{ required: true, message: '请上传指定根证书', trigger: 'blur' }],
-  'config.encryptKey': [{ required: true, message: '请输入接口内容加密密钥', trigger: 'blur' }]
-}
+  'config.rootCertContent': [
+    { required: !stored.value.rootCertContent, message: '请上传指定根证书', trigger: 'blur' }
+  ],
+  'config.encryptKey': [
+    { required: !stored.value.encryptKey, message: '请输入接口内容加密密钥', trigger: 'blur' }
+  ]
+}))
 const fileAccept = '.crt'
 const formRef = ref() // 表单 Ref
 
@@ -251,8 +282,13 @@ const open = async (appId, code) => {
   try {
     const data = await ChannelApi.getChannel(appId, code)
     if (data && data.id) {
-      formData.value = data
-      formData.value.config = JSON.parse(data.config)
+      const { metadata, stored: flags } = readChannelMetadata('alipay', data.config)
+      formData.value = {
+        ...formData.value,
+        ...data,
+        config: { ...formData.value.config, ...metadata }
+      }
+      stored.value = flags
     }
     dialogTitle.value = !formData.value.id ? '创建支付渠道' : '编辑支付渠道'
   } finally {
@@ -265,7 +301,7 @@ defineExpose({ open }) // 提供 open 方法，用于打开弹窗
 const emit = defineEmits(['success']) // 定义 success 事件，用于操作成功后的回调
 const submitForm = async () => {
   // 校验表单
-  if (!formRef) return
+  if (!formRef.value) return
   const valid = await formRef.value.validate()
   if (!valid) return
   // 提交请求
@@ -290,6 +326,7 @@ const submitForm = async () => {
 
 /** 重置表单 */
 const resetForm = (appId, code) => {
+  stored.value = {}
   formData.value = {
     appId: appId,
     code: code,

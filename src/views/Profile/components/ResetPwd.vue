@@ -20,6 +20,7 @@
 <script lang="ts" setup>
 import type { FormInstance, FormRules } from 'element-plus'
 
+import { useUserStore } from '@/store/modules/user'
 import { InputPassword } from '@/components/InputPassword'
 import { updateUserPassword } from '@/api/system/user/profile'
 
@@ -27,6 +28,8 @@ defineOptions({ name: 'ResetPwd' })
 
 const { t } = useI18n()
 const message = useMessage()
+const userStore = useUserStore()
+const router = useRouter()
 const formRef = ref<FormInstance>()
 const password = reactive({
   oldPassword: '',
@@ -67,7 +70,9 @@ const submit = async (formEl: FormInstance | undefined) => {
     const pending = updateUserPassword(password.oldPassword, password.newPassword)
     formEl.resetFields()
     await pending
+    userStore.clearSession()
     message.success(t('common.updateSuccess'))
+    await router.replace('/login')
   } finally {
     saving.value = false
   }

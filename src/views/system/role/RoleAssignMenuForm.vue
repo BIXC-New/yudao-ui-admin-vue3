@@ -80,7 +80,7 @@ const open = async (row: RoleApi.RoleVO) => {
   formLoading.value = true
   try {
     // 加载 Menu 列表。注意，必须放在前面，不然下面 setChecked 没数据节点
-    menuOptions.value = handleTree(await MenuApi.getSimpleMenusList())
+    menuOptions.value = handleTree(await MenuApi.getSimpleMenusList(true))
     formData.menuIds = await PermissionApi.getRoleMenuList(row.id)
     // 设置选中
     formData.menuIds.forEach((menuId: number) => {

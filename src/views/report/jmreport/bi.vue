@@ -2,14 +2,26 @@
   <doc-alert title="积木仪表盘" url="https://doc.iocoder.cn/report/jimu/" />
 
   <ContentWrap :bodyStyle="{ padding: '0px' }" class="!mb-0">
-    <IFrame :src="src" />
+    <IFrame v-if="src" :src="src" />
   </ContentWrap>
 </template>
 <script lang="ts" setup>
-import { getRefreshToken } from '@/utils/auth'
+import { useReportGrant } from '@/hooks/web/useReportGrant'
+import { transportUrl } from '@/api/system/channel-ticket'
 
 defineOptions({ name: 'JimuBI' })
 
-// 使用 getRefreshToken() 方法，而不使用 getAccessToken() 方法的原因：积木报表无法方便的刷新访问令牌
-const src = ref(import.meta.env.VITE_BASE_URL + '/drag/list?token=' + getRefreshToken())
+const src = ref('')
+const grant = useReportGrant()
+onMounted(() =>
+  grant.start('BI', (marker) => {
+    if (!marker) {
+      src.value = ''
+      return
+    }
+    const url = transportUrl('/drag/list')
+    url.searchParams.set('token', marker)
+    src.value = url.toString()
+  })
+)
 </script>

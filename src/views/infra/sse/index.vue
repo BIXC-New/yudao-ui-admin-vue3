@@ -144,7 +144,8 @@
 </template>
 
 <script lang="ts" setup>
-import { getRefreshToken } from '@/utils/auth'
+import { getAccessToken } from '@/utils/auth'
+import { channelTicket, transportUrl } from '@/api/system/channel-ticket'
 import * as SseApi from '@/api/infra/sse'
 import * as UserApi from '@/api/system/user'
 
@@ -186,17 +187,9 @@ const getClientId = () => {
 }
 const clientId = getClientId()
 
-const refreshToken = getRefreshToken() || '' // 与 WebSocket 一样使用 refreshToken：EventSource 无法方便的刷新访问令牌
-const server = computed(
-  () =>
-    `${import.meta.env.VITE_BASE_URL}${ssePath.value}/connect?clientId=${clientId}&token=${encodeURIComponent(refreshToken)}`
-)
-/** 展示用的服务地址：令牌只保留首尾 4 位 */
-const maskedServer = computed(() => {
-  const token = refreshToken || ''
-  const masked = token.length > 8 ? `${token.slice(0, 4)}****${token.slice(-4)}` : '****'
-  return server.value.replace(encodeURIComponent(token), masked)
-})
+const maskedServer = computed(() => transportUrl(ssePath.value + '/connect').toString())
+let generation = 0
+let reconnectTimer: ReturnType<typeof setTimeout> | undefined
 
 /** 连接状态的展示：文案、标签颜色、圆点颜色、操作提示 */
 const statusMeta = computed(() => {
@@ -356,6 +349,8 @@ const handleBusinessEvent = (event: MessageEvent) => {
 /** 关闭本地的 EventSource，停止自动重连 */
 const source = shallowRef<EventSource>()
 const closeSource = () => {
+  generation++
+  clearTimeout(reconnectTimer)
   source.value?.close()
   source.value = undefined
   status.value = 'CLOSED'
@@ -364,12 +359,25 @@ const closeSource = () => {
 }
 
 /** 开启连接 */
-const connect = () => {
-  if (!refreshToken) return
+const connect = async (reconnecting: boolean | Event = false) => {
+  if (!getAccessToken()) return
   closeSource()
-  reconnectCount.value = 0
-  status.value = 'CONNECTING'
-  const eventSource = new EventSource(server.value)
+  const owner = generation
+  if (reconnecting !== true) reconnectCount.value = 0
+  status.value = reconnecting === true ? 'RECONNECTING' : 'CONNECTING'
+  const url = transportUrl(ssePath.value + '/connect')
+  url.searchParams.set('clientId', clientId)
+  try {
+    url.searchParams.set('ticket', await channelTicket('SSE'))
+  } catch {
+    if (owner === generation) {
+      closeSource()
+      append('error', '连接授权失败，请检查登录状态')
+    }
+    return
+  }
+  if (owner !== generation || !getAccessToken()) return
+  const eventSource = new EventSource(url.toString())
   source.value = eventSource
   eventSource.onopen = () => {
     if (status.value === 'RECONNECTING') {
@@ -388,12 +396,11 @@ const connect = () => {
     if (source.value !== eventSource) {
       return
     }
-    // 非 200 响应（例如说令牌失效、SSE 未开启）时，浏览器不会再重连
-    if (eventSource.readyState === EventSource.CLOSED) {
-      closeSource()
-      append('error', '连接失败，请检查登录状态，或确认已配置 yudao.sse.enable=true')
-      return
-    }
+    // Native EventSource would replay a spent ticket. Close it and mint a new one after backoff.
+    eventSource.close()
+    reconnectTimer = setTimeout(() => {
+      if (owner === generation) void connect(true)
+    }, retryInterval.value)
     status.value = 'RECONNECTING'
     openedAt.value = undefined
     append('error', `连接中断，EventSource 将在 ${retryInterval.value / 1000}s 后自动重连`)
