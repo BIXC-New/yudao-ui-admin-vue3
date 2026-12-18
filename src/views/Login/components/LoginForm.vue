@@ -5,8 +5,7 @@
     :model="loginData.loginForm"
     :rules="LoginRules"
     class="login-form"
-    label-position="left"
-    data-horizontal-fields
+    label-position="left" data-horizontal-fields
     label-width="120px"
     size="large"
   >
@@ -83,6 +82,7 @@
         </el-form-item>
       </el-col>
       <Verify
+        v-if="captchaMounted"
         login-ticket
         ref="verify"
         :captchaType="captchaType"
@@ -136,6 +136,7 @@ import { useIcon } from '@/hooks/web/useIcon'
 import * as authUtil from '@/utils/auth'
 import { buildSocialRedirectUri } from '@/utils/social'
 import * as LoginApi from '@/api/login'
+import { imageCaptchaSatisfied } from '@/api/login/imageCaptchaPolicy'
 import {
   getCaptchaSize,
   LoginStateEnum,
@@ -158,6 +159,7 @@ const { currentRoute, push, resolve } = useRouter()
 const redirect = ref<string>('')
 const loginLoading = ref(false)
 const verify = ref()
+const captchaMounted = ref(false)
 const captchaSize = getCaptchaSize()
 const captchaType = ref('blockPuzzle') // blockPuzzle 滑块 clickWord 点击文字 pictureWord 文字验证码
 
@@ -168,6 +170,8 @@ const loginPassword = ref('')
 watch(getShow, (visible) => {
   if (!visible) {
     loginPassword.value = ''
+    captchaAccount = undefined
+    captchaMounted.value = false
   }
 })
 const LoginRules = {
@@ -203,41 +207,39 @@ const socialList = [
 // 不复用 loginLoading，避免社交登录失败未复位 loginLoading 时阻塞账号登录
 let loginPending = false
 const missingTenant = () => {
-  if (loginData.tenantEnable !== 'true' || loginData.loginForm.tenantName?.trim()) {
-    return false
-  }
+  if (loginData.tenantEnable !== 'true' || loginData.loginForm.tenantName?.trim()) return false
   message.warning(t('login.tenantNamePlaceholder'))
   return true
 }
 
 // 先验证表单并确定租户，再申请该租户的一次性密码登录凭证。
 let captchaOpening = false
-let captchaAccount: { tenantName: string; username: string; tenantId: unknown } | undefined
+let captchaAccount: { tenantName: string; username: string; tenantId: unknown; required: boolean } | undefined
 const getCode = async () => {
-  if (authUtil.getAccessToken() || missingTenant()) {
-    return
-  }
-  if (loginPending || captchaOpening) {
-    return
-  }
+  if (authUtil.getAccessToken() || missingTenant()) return
+  if (loginPending || captchaOpening) return
   captchaOpening = true
   try {
     const valid = await validForm().catch(() => false)
-    if (!valid || !getShow.value) {
-      return
-    }
+    if (!valid || !getShow.value) return
     const { tenantName, username } = loginData.loginForm
     await getTenantId()
-    if (
-      authUtil.getAccessToken() ||
-      !getShow.value ||
-      tenantName !== loginData.loginForm.tenantName ||
-      username !== loginData.loginForm.username
-    ) {
+    if (authUtil.getAccessToken() || !getShow.value || tenantName !== loginData.loginForm.tenantName ||
+      username !== loginData.loginForm.username) return
+    const tenantId = authUtil.getTenantId()
+    const stillCurrent = () => getShow.value && !authUtil.getAccessToken() &&
+      tenantName === loginData.loginForm.tenantName && username === loginData.loginForm.username &&
+      tenantId === authUtil.getTenantId()
+    const required = await LoginApi.getImageCaptchaRequired()
+    if (!stillCurrent()) return
+    captchaAccount = { tenantName, username, tenantId, required }
+    captchaMounted.value = required
+    if (!required) {
+      await handleLogin({})
       return
     }
-    captchaAccount = { tenantName, username, tenantId: authUtil.getTenantId() }
-    verify.value?.show()
+    await nextTick()
+    if (stillCurrent()) verify.value?.show()
   } finally {
     captchaOpening = false
   }
@@ -250,9 +252,7 @@ const getTenantId = async () => {
 }
 // 扫码登录与账号登录一样，先确定租户。
 const handleQrcodeLogin = async () => {
-  if (missingTenant()) {
-    return
-  }
+  if (missingTenant()) return
   await getTenantId()
   setLoginState(LoginStateEnum.QR_CODE)
 }
@@ -282,38 +282,29 @@ const getTenantByWebsite = async () => {
 const loading = ref() // ElLoading.service 返回的实例
 // 登录
 const handleLogin = async ({ captchaVerification }: { captchaVerification?: string }) => {
-  if (authUtil.getAccessToken() || loginPending || !captchaVerification || !captchaAccount) {
-    return
-  }
+  if (authUtil.getAccessToken() || loginPending || !captchaAccount ||
+    !imageCaptchaSatisfied(captchaAccount.required, captchaVerification)) return
   const verifiedAccount = captchaAccount
   captchaAccount = undefined
-  if (
-    verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
+  if (verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
     verifiedAccount.tenantId !== authUtil.getTenantId() ||
-    verifiedAccount.username !== loginData.loginForm.username
-  ) {
-    return
-  }
+    verifiedAccount.username !== loginData.loginForm.username) return
   loginPending = true
   loginLoading.value = true
   try {
     const data = await validForm().catch(() => false)
-    if (
-      authUtil.getAccessToken() ||
-      !data ||
-      !loginPassword.value ||
-      !getShow.value ||
+    if (authUtil.getAccessToken() || !data || !loginPassword.value || !getShow.value ||
+      verifiedAccount.tenantId !== authUtil.getTenantId() ||
       verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
-      verifiedAccount.username !== loginData.loginForm.username
-    ) {
+      verifiedAccount.username !== loginData.loginForm.username) {
       return
     }
     const loginDataLoginForm = { ...loginData.loginForm }
     const pending = LoginApi.login({
       username: loginDataLoginForm.username,
       password: loginPassword.value,
-      captchaVerification
-    })
+      ...(verifiedAccount.required ? { captchaVerification } : {})
+    }, verifiedAccount.required)
     loginPassword.value = ''
     const res = await pending
     if (!res) {
@@ -352,9 +343,7 @@ const handleLogin = async ({ captchaVerification }: { captchaVerification?: stri
 
 // 社交登录
 const doSocialLogin = async (type: number) => {
-  if (missingTenant()) {
-    return
-  }
+  if (missingTenant()) return
   if (type === 0) {
     message.error('此方式未配置')
   } else {

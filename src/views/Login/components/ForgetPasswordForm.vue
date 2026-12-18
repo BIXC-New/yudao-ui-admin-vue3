@@ -5,8 +5,7 @@
     :model="resetPasswordData"
     :rules="rules"
     class="login-form"
-    label-position="left"
-    data-horizontal-fields
+    label-position="left" data-horizontal-fields
     label-width="120px"
     size="large"
   >
@@ -40,7 +39,7 @@
       </el-col>
       <Verify
         ref="verify"
-        v-if="resetPasswordData.captchaEnable === 'true'"
+        v-if="captchaMounted"
         :captchaType="captchaType"
         :imgSize="captchaSize"
         mode="pop"
@@ -120,6 +119,7 @@ import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { useIcon } from '@/hooks/web/useIcon'
 
 import { sendSmsCode, smsResetPassword } from '@/api/login'
+import { imageCaptchaSatisfied } from '@/api/login/imageCaptchaPolicy'
 import LoginFormTitle from './LoginFormTitle.vue'
 import { getCaptchaSize, LoginStateEnum, useFormValid, useLoginState } from './useLogin'
 import { ElLoading } from 'element-plus'
@@ -127,6 +127,7 @@ import * as authUtil from '@/utils/auth'
 import * as LoginApi from '@/api/login'
 defineOptions({ name: 'ForgetPasswordForm' })
 const verify = ref()
+const captchaMounted = ref(false)
 
 const { t } = useI18n()
 const message = useMessage()
@@ -169,7 +170,6 @@ const rules = {
 }
 
 const resetPasswordData = reactive({
-  captchaEnable: import.meta.env.VITE_APP_CAPTCHA_ENABLE,
   tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE,
   tenantName: '',
   username: '',
@@ -187,6 +187,8 @@ const clearCredentials = () => {
 watch(getShow, (visible) => {
   if (!visible) {
     clearCredentials()
+    captchaMounted.value = false
+    smsAccount = undefined
   }
 })
 const smsVO = reactive({
@@ -199,23 +201,39 @@ const mobileCodeTimer = ref(0)
 const redirect = ref<string>('')
 
 // 获取验证码
+let openingSms = false
+let smsAccount: { mobile: string; tenantName: string; tenantId: unknown; required: boolean } | undefined
 const getCode = async () => {
-  // 情况一，未开启：则直接发送验证码
-  if (resetPasswordData.captchaEnable === 'false') {
-    await getSmsCode({})
-  } else {
-    // 情况二，已开启：则展示验证码；只有完成验证码的情况，才进行发送验证码
-    // 弹出验证码
-    verify.value.show()
+  if (openingSms || !getShow.value || mobileCodeTimer.value > 0) return
+  openingSms = true
+  try {
+    const { mobile, tenantName } = resetPasswordData
+    if (resetPasswordData.tenantEnable === 'true') await getTenantId()
+    const tenantId = authUtil.getTenantId()
+    const required = await LoginApi.getImageCaptchaRequired()
+    if (!getShow.value || mobile !== resetPasswordData.mobile || tenantName !== resetPasswordData.tenantName ||
+      tenantId !== authUtil.getTenantId()) return
+    smsAccount = { mobile, tenantName, tenantId, required }
+    captchaMounted.value = required
+    if (!required) {
+      await getSmsCode({})
+      return
+    }
+    await nextTick()
+    if (getShow.value) verify.value?.show()
+  } finally {
+    openingSms = false
   }
 }
 
-const getSmsCode = async (params) => {
-  if (resetPasswordData.tenantEnable === 'true') {
-    await getTenantId()
-  }
-  smsVO.captchaVerification = params.captchaVerification
-  smsVO.mobile = resetPasswordData.mobile
+const getSmsCode = async ({ captchaVerification }: { captchaVerification?: string }) => {
+  const account = smsAccount
+  smsAccount = undefined
+  if (!getShow.value || !account || account.mobile !== resetPasswordData.mobile ||
+    account.tenantName !== resetPasswordData.tenantName || account.tenantId !== authUtil.getTenantId() ||
+    !imageCaptchaSatisfied(account.required, captchaVerification)) return
+  smsVO.captchaVerification = account.required ? captchaVerification! : ''
+  smsVO.mobile = account.mobile
   await sendSmsCode(smsVO).then(async () => {
     message.success(t('login.SmsSendMsg'))
     // 设置倒计时
@@ -251,19 +269,13 @@ const getTenantId = async () => {
 
 // 重置密码
 const resetPassword = async () => {
-  if (loginLoading.value) {
-    return
-  }
+  if (loginLoading.value) return
   const data = await validForm().catch(() => false)
-  if (!data || !getShow.value || loginLoading.value) {
-    return
-  }
+  if (!data || !getShow.value || loginLoading.value) return
   loginLoading.value = true
   await getTenantId()
     .then(() => {
-      if (!getShow.value) {
-        throw new Error('Reset cancelled')
-      }
+      if (!getShow.value) throw new Error('Reset cancelled')
       const { mobile, password, code } = resetPasswordData
       clearCredentials()
       return smsResetPassword({ mobile, password, code })

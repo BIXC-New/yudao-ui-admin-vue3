@@ -51,8 +51,7 @@
               :model="loginData.loginForm"
               :rules="LoginRules"
               class="login-form"
-              label-position="left"
-              data-horizontal-fields
+              label-position="left" data-horizontal-fields
               label-width="120px"
               size="large"
             >
@@ -132,6 +131,7 @@
                   </el-form-item>
                 </el-col>
                 <Verify
+                  v-if="captchaMounted"
                   login-ticket
                   ref="verify"
                   :captchaType="captchaType"
@@ -163,6 +163,7 @@ import { useAppStore } from '@/store/modules/app'
 import { useIcon } from '@/hooks/web/useIcon'
 
 import * as LoginApi from '@/api/login'
+import { imageCaptchaSatisfied } from '@/api/login/imageCaptchaPolicy'
 import * as authUtil from '@/utils/auth'
 import { ThemeSwitch } from '@/layout/components/ThemeSwitch'
 import { LocaleDropdown } from '@/layout/components/LocaleDropdown'
@@ -192,6 +193,7 @@ const { getLoginState } = useLoginState()
 const { push } = useRouter()
 const loginLoading = ref(false)
 const verify = ref()
+const captchaMounted = ref(false)
 const captchaSize = getCaptchaSize()
 const captchaType = ref('blockPuzzle') // blockPuzzle 滑块 clickWord 点击文字 pictureWord 文字验证码
 
@@ -202,6 +204,8 @@ const loginPassword = ref('')
 watch(getShow, (visible) => {
   if (!visible) {
     loginPassword.value = ''
+    captchaAccount = undefined
+    captchaMounted.value = false
   }
 })
 const LoginRules = {
@@ -232,28 +236,31 @@ const loginData = reactive({
 let loginPending = false
 // 先验证表单并确定租户，再申请该租户的一次性密码登录凭证。
 let captchaOpening = false
-let captchaAccount: { tenantName: string; username: string; tenantId: unknown } | undefined
+let captchaAccount: { tenantName: string; username: string; tenantId: unknown; required: boolean } | undefined
 const getCode = async () => {
-  if (loginPending || captchaOpening) {
-    return
-  }
+  if (authUtil.getAccessToken() || loginPending || captchaOpening) return
   captchaOpening = true
   try {
     const valid = await validForm().catch(() => false)
-    if (!valid || !getShow.value) {
-      return
-    }
+    if (!valid || !getShow.value) return
     const { tenantName, username } = loginData.loginForm
     await getTenantId()
-    if (
-      !getShow.value ||
-      tenantName !== loginData.loginForm.tenantName ||
-      username !== loginData.loginForm.username
-    ) {
+    if (authUtil.getAccessToken() || !getShow.value || tenantName !== loginData.loginForm.tenantName ||
+      username !== loginData.loginForm.username) return
+    const tenantId = authUtil.getTenantId()
+    const stillCurrent = () => getShow.value && !authUtil.getAccessToken() &&
+      tenantName === loginData.loginForm.tenantName && username === loginData.loginForm.username &&
+      tenantId === authUtil.getTenantId()
+    const required = await LoginApi.getImageCaptchaRequired()
+    if (!stillCurrent()) return
+    captchaAccount = { tenantName, username, tenantId, required }
+    captchaMounted.value = required
+    if (!required) {
+      await handleLogin({})
       return
     }
-    captchaAccount = { tenantName, username, tenantId: authUtil.getTenantId() }
-    verify.value?.show()
+    await nextTick()
+    if (stillCurrent()) verify.value?.show()
   } finally {
     captchaOpening = false
   }
@@ -312,29 +319,21 @@ const tryLogin = async () => {
 
 // 登录
 const handleLogin = async ({ captchaVerification }: { captchaVerification?: string }) => {
-  if (loginPending || !captchaVerification || !captchaAccount) {
-    return
-  }
+  if (authUtil.getAccessToken() || loginPending || !captchaAccount ||
+    !imageCaptchaSatisfied(captchaAccount.required, captchaVerification)) return
   const verifiedAccount = captchaAccount
   captchaAccount = undefined
-  if (
-    verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
+  if (verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
     verifiedAccount.tenantId !== authUtil.getTenantId() ||
-    verifiedAccount.username !== loginData.loginForm.username
-  ) {
-    return
-  }
+    verifiedAccount.username !== loginData.loginForm.username) return
   loginPending = true
   loginLoading.value = true
   try {
     const data = await validForm().catch(() => false)
-    if (
-      !data ||
-      !loginPassword.value ||
-      !getShow.value ||
+    if (authUtil.getAccessToken() || !data || !loginPassword.value || !getShow.value ||
+      verifiedAccount.tenantId !== authUtil.getTenantId() ||
       verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
-      verifiedAccount.username !== loginData.loginForm.username
-    ) {
+      verifiedAccount.username !== loginData.loginForm.username) {
       return
     }
 
@@ -345,12 +344,12 @@ const handleLogin = async ({ captchaVerification }: { captchaVerification?: stri
       // 账号密码登录
       username: loginDataLoginForm.username,
       password: loginPassword.value,
-      captchaVerification,
+      ...(verifiedAccount.required ? { captchaVerification } : {}),
       // 社交登录
       socialCode,
       socialState,
       socialType
-    })
+    }, verifiedAccount.required)
     loginPassword.value = ''
     const res = await pending
     if (!res) {

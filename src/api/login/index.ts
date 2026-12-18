@@ -1,6 +1,7 @@
 import request from '@/config/axios'
 import { credentialPaths, loginCaptchaPaths } from './passwordProtocol'
 import { passwordRequest } from './passwordRequest'
+import { imageCaptchaSatisfied, readImageCaptchaPolicy } from './imageCaptchaPolicy'
 import type { TokenType, UserLoginVO } from './types'
 
 export enum AuthQrcodeStatusEnum {
@@ -31,8 +32,14 @@ export interface SmsLoginVO {
 }
 
 // 登录
-export const login = (data: UserLoginVO) => {
-  if (!data.captchaVerification?.trim()) {
+export const getImageCaptchaRequired = () =>
+  readImageCaptchaPolicy(() => request.get<unknown>({
+    url: '/system/auth/login-captcha/policy',
+    headers: { isToken: false, isVisitTenant: false }
+  }))
+
+export const login = (data: UserLoginVO, captchaRequired = true) => {
+  if (!imageCaptchaSatisfied(captchaRequired, data.captchaVerification)) {
     return Promise.reject(new Error('Login verification required'))
   }
   return passwordRequest(credentialPaths.login, data.username, data)
