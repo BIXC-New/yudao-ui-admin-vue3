@@ -124,6 +124,7 @@
   </el-form>
 </template>
 <script lang="ts" setup>
+import { required } from '@/utils/formRules'
 import { DEFAULT_LOGIN_TENANT } from '@/utils/brand'
 import { ElLoading } from 'element-plus'
 import LoginFormTitle from './LoginFormTitle.vue'

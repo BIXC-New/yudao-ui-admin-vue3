@@ -113,6 +113,7 @@
   </el-form>
 </template>
 <script lang="ts" setup>
+import { required } from '@/utils/formRules'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 
 import { useIcon } from '@/hooks/web/useIcon'

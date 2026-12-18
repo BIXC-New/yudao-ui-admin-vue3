@@ -86,6 +86,7 @@
   </el-form>
 </template>
 <script lang="ts" setup>
+import { required } from '@/utils/formRules'
 import { DEFAULT_LOGIN_TENANT } from '@/utils/brand'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 
