@@ -183,6 +183,112 @@ test('unavailable original payment app stays named and cannot submit', async () 
   assert.deepEqual(f.writes, [])
 })
 
+test('enabled payment apps and channels are displayed with the reason they cannot be bound', async () => {
+  const enabled = ['alipay_pc', 'alipay_wap', 'wallet']
+  const choices = [
+    {
+      id: 8,
+      name: '商城应用',
+      selectable: true,
+      channelCodes: enabled,
+      channels: [
+        ...enabled.map((code) => ({ code, selectable: true })),
+        { code: 'wx_lite', selectable: false, issue: 'WECHAT_MINI_NOT_READY' },
+        { code: 'wx_pub', selectable: false, issue: 'NOT_SUPPORTED_BY_MALL' },
+        { code: 'wx_app', selectable: false, issue: 'NOT_SUPPORTED_BY_MALL' },
+        { code: 'alipay_app', selectable: false, issue: 'CHANNEL_DISABLED' }
+      ]
+    },
+    {
+      id: 9,
+      name: '会员钱包',
+      selectable: false,
+      issue: 'MALL_CALLBACK_MISMATCH',
+      channelCodes: [],
+      channels: [{ code: 'wallet', selectable: false, issue: 'MALL_CALLBACK_MISMATCH' }]
+    },
+    {
+      id: 10,
+      name: '示例应用',
+      selectable: false,
+      issue: 'NO_ENABLED_CHANNEL',
+      channelCodes: [],
+      channels: []
+    },
+    {
+      id: 11,
+      name: 'test',
+      selectable: false,
+      issue: 'NO_ENABLED_CHANNEL',
+      channelCodes: [],
+      channels: []
+    }
+  ]
+  const f = fixture({ choices })
+  await f.open()
+  assert.equal(f.vm.options.value.length, 4)
+  assert.match(f.vm.payAppLabel(choices[1]), /会员钱包.*退款回调/)
+  assert.match(f.vm.payAppLabel(choices[2]), /示例应用.*未启用/)
+  f.vm.changePayApp(9)
+  assert.equal(f.vm.payAppId.value, undefined)
+  f.vm.changePayApp(8)
+  assert.deepEqual(f.vm.displayChannels.value, [...enabled, 'wx_lite', 'wx_pub', 'wx_app'])
+  assert.match(f.vm.channelLabel('wx_lite'), /小程序 AppID 或商户配置未就绪/)
+  await f.open({ ...storefront, miniAppId: null })
+  f.vm.changePayApp(8)
+  assert.match(f.vm.channelLabel('wx_lite'), /商城应用未填写小程序 AppID/)
+  assert.equal(f.vm.displayChannels.value.includes('alipay_app'), false)
+  assert.match(f.vm.channelLabel('wx_pub'), /商城尚未接入/)
+  assert.equal(f.vm.channelDisabled('wx_app'), true)
+  assert.equal(f.vm.channelDisabled('wallet'), false)
+  f.vm.channelCodes.value = ['wallet', 'wx_lite']
+  await f.vm.save(false)
+  assert.deepEqual(f.writes, [])
+  f.vm.channelCodes.value = ['wallet', 'alipay_pc']
+  await f.vm.save(false)
+  assert.deepEqual(f.writes, [{ appId: 7, payAppId: 8, channelCodes: ['wallet', 'alipay_pc'] }])
+  assert.match(dialog.template.content, /:disabled="item.selectable === false"/)
+  assert.match(dialog.template.content, /:disabled="channelDisabled\(code\)"/)
+})
+
+test('a previously available channel is removable and its stopped app still has a read-only name', async () => {
+  const f = fixture({
+    binding: {
+      appId: 7,
+      payAppId: 8,
+      payAppName: '原商城应用',
+      channelCodes: ['wallet', 'wx_pub']
+    },
+    choices: [
+      {
+        id: 8,
+        name: '原商城应用',
+        selectable: true,
+        channelCodes: ['wallet'],
+        channels: [
+          { code: 'wallet', selectable: true },
+          { code: 'wx_pub', selectable: false, issue: 'NOT_SUPPORTED_BY_MALL' }
+        ]
+      }
+    ]
+  })
+  await f.open()
+  assert.equal(f.vm.valid.value, false)
+  assert.equal(f.vm.channelDisabled('wx_pub'), false)
+  f.vm.channelCodes.value = ['wallet']
+  assert.equal(f.vm.channelDisabled('wx_pub'), true)
+  assert.equal(f.vm.valid.value, true)
+
+  const stopped = fixture({
+    binding: { appId: 7, payAppId: 8, payAppName: '原商城应用', channelCodes: ['wallet'] },
+    choices: []
+  })
+  await stopped.open()
+  assert.match(stopped.vm.unavailableLabel.value, /原商城应用.*已停用/)
+  await stopped.vm.save(false)
+  assert.deepEqual(stopped.writes, [])
+})
+
 test('read and update both require the matching mall and payment permissions', async () => {
   for (const fail of [
     'promotion:mall-app:query',

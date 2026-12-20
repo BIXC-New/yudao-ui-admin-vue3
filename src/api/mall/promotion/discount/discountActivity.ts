@@ -7,7 +7,9 @@ export interface DiscountActivityVO {
   id?: number
   spuId?: number
   name?: string
-  newcomerEnabled?: boolean // 新人任选一件活动
+  newcomerEnabled?: boolean // 任选一件活动，沿用已有接口字段
+  newcomerAllowed?: boolean // 尚未完成首购的用户是否可见并参与
+  returningAllowed?: boolean // 已完成首购的用户是否可见并参与
   showOnHome?: boolean // 在所属应用的首页活动组件中展示
   mallAppId?: number // 商城应用编号
   landingPageKey?: string // 该应用下已发布的独立页面标识
@@ -18,6 +20,11 @@ export interface DiscountActivityVO {
   endTime?: Date
   products?: DiscountProductVO[]
 }
+export interface DiscountActivityFeatures {
+  newcomerPolicy: boolean
+  normalHomeDisplay: boolean
+}
+
 // 限时折扣相关 属性
 export interface DiscountProductVO {
   spuId: number
@@ -48,17 +55,24 @@ export const getDiscountActivityPage = async (params) => {
 
 // 查询限时折扣活动详情
 export const getDiscountActivity = async (id: number) => {
-  return await request.get({ url: '/promotion/discount-activity/get?id=' + id })
+  return await request.get<DiscountActivityVO>({ url: '/promotion/discount-activity/get?id=' + id })
 }
+
+/** 部分旧服务未支持新规则；不能向它提交会被忽略的配置。 */
+export const getDiscountActivityFeatures = () =>
+  request.get<DiscountActivityFeatures>({
+    url: '/promotion/discount-activity/newcomer-policy',
+    deferReadError: true
+  })
 
 // 新增限时折扣活动
 export const createDiscountActivity = async (data: DiscountActivitySaveVO) => {
-  return await request.post({ url: '/promotion/discount-activity/create', data })
+  return await request.post<number>({ url: '/promotion/discount-activity/create', data })
 }
 
 // 修改限时折扣活动
 export const updateDiscountActivity = async (data: DiscountActivitySaveVO) => {
-  return await request.put({ url: '/promotion/discount-activity/update', data })
+  return await request.put<boolean>({ url: '/promotion/discount-activity/update', data })
 }
 
 /** 单独变更首页展示，不覆盖商品、价格或并发编辑的活动详情。 */
@@ -66,6 +80,20 @@ export const updateDiscountActivityShowOnHome = (id: number, showOnHome: boolean
   request.put<boolean>({
     url: '/promotion/discount-activity/update-show-on-home',
     data: { id, showOnHome }
+  })
+
+type ParticipantPolicyChange =
+  | { newcomerAllowed: boolean; returningAllowed?: boolean }
+  | { newcomerAllowed?: boolean; returningAllowed: boolean }
+
+/** 只写明示的人群字段，不覆盖另一人群、页面、商品或价格。 */
+export const updateDiscountActivityParticipantPolicy = (
+  id: number,
+  policy: ParticipantPolicyChange
+) =>
+  request.put<boolean>({
+    url: '/promotion/discount-activity/update-participant-policy',
+    data: { id, ...policy }
   })
 
 // 关闭限时折扣活动

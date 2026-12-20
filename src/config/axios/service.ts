@@ -242,6 +242,9 @@ service.interceptors.response.use(
     const msg = uploadPermissionDenied
       ? t('common.fileUploadPermissionDenied')
       : data.msg || errorCode[code] || errorCode['default']
+    if (handlesOwnReadError(config) && code !== 401 && code !== 0 && code !== 200) {
+      return Promise.reject(deferredReadError(code))
+    }
     if (ignoreMsgs.indexOf(msg) !== -1) {
       // 如果是忽略的错误码，直接返回 msg 异常
       return Promise.reject(msg)
@@ -376,6 +379,9 @@ service.interceptors.response.use(
     ) {
       return Promise.reject(error)
     }
+    if (handlesOwnReadError(error.config) && error.response?.status !== 401) {
+      return Promise.reject(deferredReadError(error.response?.status))
+    }
     let { message } = error
     const { t } = useI18n()
     if (message === 'Network Error') {
@@ -389,6 +395,13 @@ service.interceptors.response.use(
     return Promise.reject(error)
   }
 )
+
+// 独立详情区块可自行显示读取错误。仅调用方显式开启的 GET 使用，不改变登录续期或其它请求。
+const handlesOwnReadError = (
+  config?: InternalAxiosRequestConfig & { deferReadError?: boolean }
+) => config?.method === 'get' && config.deferReadError === true
+const deferredReadError = (status?: number) =>
+  Object.assign(new Error('Read request failed'), { status })
 
 const refreshToken = async () => {
   if (!isSecureTransport(window.location.href, base_url, __AUTH_LOCAL_DEV__)) {

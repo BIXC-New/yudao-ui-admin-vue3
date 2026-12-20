@@ -38,16 +38,40 @@ export const updateMallAppPage = (data: Omit<MallAppPage, 'published'>) =>
 export const publishMallAppPage = (id: number) =>
   request.put({ url: pages + '/publish', data: { id } })
 
-export type MallAppPayBinding = {
+export type MallAppPayBindingInput = {
   appId: number
   payAppId: number | null
   channelCodes: string[]
+}
+
+export type MallAppPayBinding = MallAppPayBindingInput & {
+  payAppName?: string | null
+}
+
+export type MallPayOptionIssue =
+  | 'MALL_CALLBACK_MISMATCH'
+  | 'NO_ENABLED_CHANNEL'
+  | 'NO_USABLE_CHANNEL'
+  | 'CHANNEL_DISABLED'
+  | 'DUPLICATE_CHANNEL'
+  | 'NOT_SUPPORTED_BY_MALL'
+  | 'ALIPAY_CONFIG_NOT_READY'
+  | 'WECHAT_APP_REQUIRED'
+  | 'WECHAT_MINI_NOT_READY'
+
+export type MallPayChannelOption = {
+  code: string
+  selectable: boolean
+  issue?: MallPayOptionIssue | null
 }
 
 export type MallPayAppOption = {
   id: number
   name: string
   channelCodes: string[]
+  selectable?: boolean
+  issue?: MallPayOptionIssue | null
+  channels?: MallPayChannelOption[]
 }
 
 const payBinding = '/trade/mall-app/pay-binding'
@@ -55,5 +79,9 @@ export const getMallAppPayBinding = (appId: number) =>
   request.get<MallAppPayBinding>({ url: payBinding + '/get', params: { appId } })
 export const getMallPayAppOptions = (appId: number) =>
   request.get<MallPayAppOption[]>({ url: payBinding + '/options', params: { appId } })
-export const updateMallAppPayBinding = ({ appId, payAppId, channelCodes }: MallAppPayBinding) =>
+export const updateMallAppPayBinding = ({
+  appId,
+  payAppId,
+  channelCodes
+}: MallAppPayBindingInput) =>
   request.put<boolean>({ url: payBinding + '/update', data: { appId, payAppId, channelCodes } })

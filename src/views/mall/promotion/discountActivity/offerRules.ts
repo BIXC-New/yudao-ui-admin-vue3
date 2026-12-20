@@ -15,6 +15,15 @@ export function selectableOfferApps(apps: MallApp[]) {
   return apps.filter((app) => app.enabled && app.published)
 }
 
+/** 行内开启普通活动首页前应已有应用和页面；页面实际可用性由后端重新校验。 */
+export function hasOfferPlacement(row: { mallAppId?: number; landingPageKey?: string }) {
+  return (
+    /^[1-9]\d{0,18}$/.test(String(row.mallAppId ?? '')) &&
+    typeof row.landingPageKey === 'string' &&
+    /^[a-z0-9][a-z0-9-]{0,63}$/.test(row.landingPageKey)
+  )
+}
+
 /** 表单使用元，保存使用分。商品选择的是候选池，结算金额及最终资格由服务端校验。 */
 export function newcomerPriceInFen(value: unknown): number | undefined {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {

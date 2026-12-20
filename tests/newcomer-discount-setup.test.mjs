@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import ts from 'typescript'
 import {
+  hasOfferPlacement,
   newcomerCandidateIds,
   newcomerPriceInFen,
   selectableOfferApps,
@@ -90,10 +92,10 @@ test('同一个活动组件同时属于首页模板与独立页面，快照没�
   assert.doesNotMatch(form, /activityIds?|spuIds?|skuIds?|landingPageKey|imgUrl/)
 })
 
-test('活动类型和应用在修改时锁定，首页展示可编辑；普通折扣走原价差/折扣路径', () => {
+test('活动类型和任选应用在修改时锁定；普通折扣支持配置首页且保持原结算价格规则', () => {
   const form = read(base + 'DiscountActivityForm.vue')
-  assert.match(form, /:lock-app="formType === 'update'"/)
-  assert.match(form, /:disabled="formType === 'update'"/)
+  assert.match(form, /:lock-app="formType === 'update' && formData\.newcomerEnabled"/)
+  assert.match(form, /newcomerEnabled: props\.newcomerEnabled/)
   assert.match(form, /v-model="formData.showOnHome"/)
   assert.match(form, /discountPercent: convertToInteger\(item.discountPercent\)/)
   assert.match(form, /Number\(sku.price\) < price/)
@@ -101,4 +103,125 @@ test('活动类型和应用在修改时锁定，首页展示可编辑；普通�
   assert.match(scope, /current === revision/)
   assert.match(scope, /tenant\(\) === sourceTenant/)
   assert.match(scope, /page.appId === appId.value && page.pageKey === pageKey.value/)
+})
+
+test('普通折扣行内启用首页要求已有应用和页面，不接收外链', () => {
+  assert.equal(hasOfferPlacement({ mallAppId: 10, landingPageKey: 'pricing-deal' }), true)
+  for (const row of [
+    {},
+    { mallAppId: 0, landingPageKey: 'pricing-deal' },
+    { mallAppId: 10, landingPageKey: 'https://example.invalid' },
+    { mallAppId: 10, landingPageKey: 'deals?next=123' }
+  ]) {
+    assert.equal(hasOfferPlacement(row), false)
+  }
+})
+
+test('人群写入留存显式 false，不携带另一人群字段；首页展示走独立写入', async () => {
+  const source = read('src/api/mall/promotion/discount/discountActivity.ts')
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: {
+      esModuleInterop: false,
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022
+    }
+  }).outputText
+  const exports = {}
+  const calls = []
+  const require = (key) => {
+    assert.equal(key, '@/config/axios')
+    return {
+      default: {
+        get(options) {
+          calls.push(['GET', options])
+          return { newcomerPolicy: true, normalHomeDisplay: true }
+        },
+        put(options) {
+          calls.push(['PUT', options])
+          return true
+        }
+      }
+    }
+  }
+  new Function('exports', 'require', compiled)(exports, require)
+  assert.deepEqual(await exports.getDiscountActivityFeatures(), {
+    newcomerPolicy: true,
+    normalHomeDisplay: true
+  })
+  assert.equal(
+    await exports.updateDiscountActivityParticipantPolicy(71, { newcomerAllowed: false }),
+    true
+  )
+  assert.equal(
+    await exports.updateDiscountActivityParticipantPolicy(72, { returningAllowed: false }),
+    true
+  )
+  assert.equal(await exports.updateDiscountActivityShowOnHome(73, false), true)
+  assert.deepEqual(calls, [
+    ['GET', { url: '/promotion/discount-activity/newcomer-policy', deferReadError: true }],
+    [
+      'PUT',
+      {
+        url: '/promotion/discount-activity/update-participant-policy',
+        data: { id: 71, newcomerAllowed: false }
+      }
+    ],
+    [
+      'PUT',
+      {
+        url: '/promotion/discount-activity/update-participant-policy',
+        data: { id: 72, returningAllowed: false }
+      }
+    ],
+    [
+      'PUT',
+      {
+        url: '/promotion/discount-activity/update-show-on-home',
+        data: { id: 73, showOnHome: false }
+      }
+    ]
+  ])
+})
+
+test('两类活动共用三种开关；旧服务缺少规则时不会显示为设置成功', () => {
+  const form = read(base + 'DiscountActivityForm.vue')
+  assert.match(form, /props\.newcomerEnabled \? '任选一件' : '限时折扣'/)
+  assert.doesNotMatch(form, /v-model="formData\.newcomerEnabled"/)
+  assert.doesNotMatch(form, /新人任选一件/)
+  assert.match(form, /newcomerAllowed: true,\s*returningAllowed: true,\s*showOnHome: false/)
+  assert.match(form, /typeof original\.value\?\.\[field\] === 'boolean'/)
+  assert.match(form, /dialogVisible && \(formData\.newcomerEnabled \|\| formData\.showOnHome\)/)
+  assert.match(
+    form,
+    /verifyParticipants\.every\(\(field\) => saved\?\.\[field\] === data\[field\]\)/
+  )
+  assert.match(form, /未确认活动开关/)
+  const table = read(base + 'DiscountActivityList.vue')
+  assert.match(table, /label="参与人群"/)
+  assert.match(table, /row\.showOnHome === true \|\|/)
+  assert.match(table, /features\.value\.normalHomeDisplay && hasOfferPlacement\(row\)/)
+  assert.match(table, /updated !== true/)
+})
+
+test('任选一件与普通限时折扣各自进入固定类型菜单，直接用服务端分流分页', () => {
+  const normal = read(base + 'index.vue')
+  const pickOne = read(base + 'pickOne.vue')
+  const list = read(base + 'DiscountActivityList.vue')
+  const form = read(base + 'DiscountActivityForm.vue')
+  assert.match(normal, /<DiscountActivityList :newcomer-enabled="false"/)
+  assert.match(normal, /name: 'DiscountActivity'/)
+  assert.match(pickOne, /<DiscountActivityList :newcomer-enabled="true"/)
+  assert.match(pickOne, /name: 'PromotionPickOneActivity'/)
+  assert.match(
+    list,
+    /getDiscountActivityPage\(\{\s*\.\.\.queryParams,\s*newcomerEnabled: props\.newcomerEnabled/
+  )
+  assert.match(list, /total\.value = data\.total/)
+  assert.doesNotMatch(list, /data\.list\.filter|label="活动规则"/)
+  assert.match(list, /\(row\.newcomerEnabled === true\) !== props\.newcomerEnabled/)
+  assert.match(
+    form,
+    /\(data\.newcomerEnabled === true\) !== props\.newcomerEnabled \|\| data\.status !== 0/
+  )
+  assert.equal(form.match(/newcomerEnabled: props\.newcomerEnabled/g).length, 2)
 })

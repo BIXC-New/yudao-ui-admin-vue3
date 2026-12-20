@@ -38,9 +38,10 @@
           }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" :min-width="canOpenDecoration ? 210 : 155">
+      <el-table-column label="操作" :min-width="actionColumnWidth">
         <template #default="{ row }">
-          <div class="flex flex-wrap items-center gap-12px">
+          <div class="flex flex-wrap items-center gap-x-10px gap-y-4px">
+            <el-button link type="primary" class="!m-0" @click="openDetails(row)">查看</el-button>
             <el-button
               v-hasPermi="['promotion:mall-app:update']"
               link
@@ -115,10 +116,12 @@
       @editing="decorationVisible = false"
     />
   </Dialog>
+  <MallAppDetailDrawer ref="detailDrawerRef" />
   <PayBindingDialog ref="payBindingRef" />
 </template>
 <script setup lang="ts">
 import '@/views/mall/components/mall-surface.css'
+import MallAppDetailDrawer from './MallAppDetailDrawer.vue'
 import PayBindingDialog from './PayBindingDialog.vue'
 import MallAppDecorationForm from './decoration/MallAppDecorationForm.vue'
 import { canMergeMallAppPublish, mallDecorationPermission } from '@/utils/mallDecorationAccess'
@@ -144,6 +147,10 @@ const canOpenDecoration = computed(() =>
 const canReadPayBinding = computed(
   () => checkPermi(['promotion:mall-app:query']) && checkPermi(['pay:app:query'])
 )
+const actionColumnWidth = computed(
+  () => 106 + (canOpenDecoration.value ? 66 : 0) + (canReadPayBinding.value ? 66 : 0)
+)
+const detailDrawerRef = ref<InstanceType<typeof MallAppDetailDrawer>>()
 const payBindingRef = ref<InstanceType<typeof PayBindingDialog>>()
 const apps = ref<MallApp[]>([])
 const decorationVisible = ref(false)
@@ -184,6 +191,11 @@ const load = async () => {
     }
   } finally {
     loading.value = false
+  }
+}
+const openDetails = (app: MallApp) => {
+  if (canReadApps.value && listedTenant === String(getVisitTenantId() ?? getTenantId())) {
+    detailDrawerRef.value?.open(app)
   }
 }
 const openDecoration = (app: MallApp) => {
