@@ -4,11 +4,7 @@
   <ContentWrap class="mall-surface mall-search">
     <h2 class="mall-page-title">限时折扣</h2>
     <!-- 搜索工作栏 -->
-    <el-form
-      :model="queryParams"
-      ref="queryFormRef"
-      label-position="left" data-horizontal-fields
-    >
+    <el-form :model="queryParams" ref="queryFormRef" label-position="left" data-horizontal-fields>
       <el-form-item label="活动名称" prop="name">
         <el-input
           v-model="queryParams.name"
@@ -69,17 +65,29 @@
           ~ {{ formatDate(scope.row.endTime, 'YYYY-MM-DD') }}
         </template>
       </el-table-column>
-      <!--      <el-table-column label="商品图片" prop="spuName" min-width="80">-->
-      <!--        <template #default="scope">-->
-      <!--          <el-image-->
-      <!--            :src="scope.row.picUrl"-->
-      <!--            class="h-40px w-40px"-->
-      <!--            :preview-src-list="[scope.row.picUrl]"-->
-      <!--            preview-teleported-->
-      <!--          />-->
-      <!--        </template>-->
-      <!--      </el-table-column>-->
-      <!--      <el-table-column label="商品标题" prop="spuName" min-width="300" />-->
+      <el-table-column label="活动规则" min-width="142">
+        <template #default="{ row }">{{
+          row.newcomerEnabled ? '新人任选一件' : '普通限时折扣'
+        }}</template>
+      </el-table-column>
+      <el-table-column label="活动价" align="right" width="100">
+        <template #default="{ row }">{{
+          row.newcomerEnabled ? '¥' + fenToYuan(row.fixedPrice) : '—'
+        }}</template>
+      </el-table-column>
+      <el-table-column label="首页展示" align="center" width="100">
+        <template #default="{ row }">
+          <el-switch
+            v-if="row.newcomerEnabled"
+            :model-value="row.showOnHome === true"
+            :disabled="row.status !== 0 || !checkPermi(['promotion:discount-activity:update'])"
+            :loading="updatingHome.has(row.id)"
+            :aria-label="row.name + '首页展示'"
+            @change="(value) => changeHomeVisibility(row, value === true)"
+          />
+          <span v-else>—</span>
+        </template>
+      </el-table-column>
       <el-table-column label="活动状态" align="center" prop="status" min-width="100">
         <template #default="scope">
           <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.status" />
@@ -97,6 +105,7 @@
           <el-button
             link
             type="primary"
+            v-if="scope.row.status === 0"
             @click="openForm('update', scope.row.id)"
             v-hasPermi="['promotion:discount-activity:update']"
           >
@@ -139,6 +148,9 @@
 import '@/views/mall/components/mall-surface.css'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
+import { fenToYuan } from '@/utils'
+import { getTenantId, getVisitTenantId } from '@/utils/auth'
+import { checkPermi } from '@/utils/permission'
 import * as DiscountActivity from '@/api/mall/promotion/discount/discountActivity'
 import DiscountActivityForm from './DiscountActivityForm.vue'
 import { formatDate } from '@/utils/formatTime'
@@ -150,7 +162,8 @@ const { t } = useI18n() // 国际化
 
 const loading = ref(true) // 列表的加载中
 const total = ref(0) // 列表的总页数
-const list = ref([]) // 列表的数据
+const list = ref<DiscountActivity.DiscountActivityVO[]>([]) // 列表的数据
+const updatingHome = reactive(new Set<number>())
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
@@ -188,6 +201,33 @@ const resetQuery = () => {
 const formRef = ref()
 const openForm = (type: string, id?: number) => {
   formRef.value.open(type, id)
+}
+
+/** 只保存首页开关，成功后才改变行内状态。 */
+const changeHomeVisibility = async (row: DiscountActivity.DiscountActivityVO, visible: boolean) => {
+  const id = row.id
+  if (
+    !id ||
+    !row.newcomerEnabled ||
+    row.status !== 0 ||
+    updatingHome.has(id) ||
+    !checkPermi(['promotion:discount-activity:update'])
+  ) {
+    return
+  }
+  const tenant = getVisitTenantId() ?? getTenantId()
+  updatingHome.add(id)
+  try {
+    await DiscountActivity.updateDiscountActivityShowOnHome(id, visible)
+    if (tenant === (getVisitTenantId() ?? getTenantId()) && list.value.includes(row)) {
+      row.showOnHome = visible
+      message.success(visible ? '已开启首页展示' : '已关闭首页展示')
+    }
+  } catch {
+    // 请求失败时保留服务端上一次成功返回的值；具体错误由请求层统一提示。
+  } finally {
+    updatingHome.delete(id)
+  }
 }
 
 /** 关闭按钮操作 */

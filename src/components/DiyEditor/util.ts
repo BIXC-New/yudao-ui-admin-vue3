@@ -117,6 +117,7 @@ export const PAGE_LIBS = [
     components: [
       'PromotionCombination',
       'PromotionSeckill',
+      'PromotionDiscountActivity',
       'PromotionPoint',
       'CouponCard',
       'PromotionArticle'

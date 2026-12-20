@@ -11,6 +11,8 @@
       :model="formData"
       :rules="rules"
       label-width="auto"
+      label-position="left"
+      data-horizontal-fields
       @submit.prevent
     >
       <el-row :gutter="20" class="!mx-0">
@@ -23,6 +25,51 @@
             />
           </el-form-item>
         </el-col>
+        <el-col :span="24">
+          <el-form-item label="活动规则">
+            <el-radio-group
+              v-model="formData.newcomerEnabled"
+              :disabled="formType === 'update'"
+              aria-label="活动规则"
+            >
+              <el-radio-button :value="false">普通限时折扣</el-radio-button>
+              <el-radio-button :value="true">新人任选一件</el-radio-button>
+            </el-radio-group>
+          </el-form-item>
+        </el-col>
+        <template v-if="formData.newcomerEnabled && dialogVisible">
+          <DiscountPlacementFields
+            ref="placementRef"
+            v-model:app-id="formData.mallAppId"
+            v-model:page-key="formData.landingPageKey"
+            :lock-app="formType === 'update'"
+          />
+          <el-col v-bind="colProps">
+            <el-form-item
+              label="统一活动价"
+              prop="fixedPriceYuan"
+              :rules="[required('请输入活动价')]"
+            >
+              <el-input-number
+                v-model="formData.fixedPriceYuan"
+                :min="0.01"
+                :max="21474836.47"
+                :precision="2"
+                :step="0.1"
+                controls-position="right"
+                class="!w-full"
+                aria-label="统一活动价（元）"
+              >
+                <template #suffix>元</template>
+              </el-input-number>
+            </el-form-item>
+          </el-col>
+          <el-col v-bind="colProps">
+            <el-form-item label="首页展示" prop="showOnHome">
+              <el-switch v-model="formData.showOnHome" aria-label="首页展示" />
+            </el-form-item>
+          </el-col>
+        </template>
         <el-col v-bind="colProps">
           <el-form-item label="活动开始时间" prop="startTime">
             <el-date-picker
@@ -30,7 +77,7 @@
               class="!w-full"
               clearable
               :placeholder="t('common.selectText') + '活动开始时间'"
-              type="date"
+              type="datetime"
               value-format="x"
             />
           </el-form-item>
@@ -42,14 +89,14 @@
               class="!w-full"
               clearable
               :placeholder="t('common.selectText') + '活动结束时间'"
-              type="date"
+              type="datetime"
               value-format="x"
             />
           </el-form-item>
         </el-col>
         <el-col :span="24">
-          <el-form-item label="活动商品" prop="spuId">
-            <!-- 先选择 -->
+          <el-form-item label="活动商品">
+            <!-- 候选商品可以逐个加入；新人活动使用同一个活动价。 -->
             <el-button :disabled="formLoading" @click="spuSelectRef.open()">选择商品</el-button>
             <SpuAndSkuList
               ref="spuAndSkuListRef"
@@ -59,7 +106,22 @@
               :spu-property-list-p="spuPropertyList"
               @delete="deleteSpu"
             >
-              <el-table-column align="center" label="优惠金额" min-width="168">
+              <el-table-column
+                v-if="formData.newcomerEnabled"
+                align="center"
+                label="活动成交价"
+                min-width="110"
+              >
+                <template #default>{{
+                  formData.fixedPriceYuan == null ? '—' : '¥' + formData.fixedPriceYuan.toFixed(2)
+                }}</template>
+              </el-table-column>
+              <el-table-column
+                v-if="!formData.newcomerEnabled"
+                align="center"
+                label="优惠金额（元）"
+                min-width="168"
+              >
                 <template #default="{ row }">
                   <el-input-number
                     v-model="row.productConfig.discountPrice"
@@ -72,7 +134,12 @@
                   />
                 </template>
               </el-table-column>
-              <el-table-column align="center" label="折扣百分比(%)" min-width="168">
+              <el-table-column
+                v-if="!formData.newcomerEnabled"
+                align="center"
+                label="折扣百分比(%)"
+                min-width="168"
+              >
                 <template #default="{ row }">
                   <el-input-number
                     v-model="row.productConfig.discountPercent"
@@ -122,11 +189,21 @@ import TranslationPanel from '@/views/mall/components/TranslationPanel.vue'
 import AppTranslationInput from '@/views/mall/components/AppTranslationInput.vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import { SpuAndSkuList, SpuProperty, SpuSelect } from '../components'
-import { cloneDeep, debounce } from 'lodash-es'
+import { cloneDeep } from 'lodash-es'
+import { useValidator } from '@/hooks/web/useValidator'
+import { getTenantId, getVisitTenantId } from '@/utils/auth'
+import DiscountPlacementFields from './DiscountPlacementFields.vue'
+import { newcomerCandidateIds, newcomerPriceInFen } from './offerRules'
 import * as DiscountActivityApi from '@/api/mall/promotion/discount/discountActivity'
 import * as ProductSpuApi from '@/api/mall/product/spu'
 import { getPropertyList, RuleConfig } from '@/views/mall/product/spu/components'
-import { convertToInteger, erpCalculatePercentage, fenToYuan, yuanToFen } from '@/utils'
+import {
+  convertToInteger,
+  erpCalculatePercentage,
+  fenToYuan,
+  fenToYuanNumber,
+  yuanToFen
+} from '@/utils'
 import { PromotionDiscountTypeEnum } from '@/utils/constants'
 
 defineOptions({ name: 'PromotionDiscountActivityForm' })
@@ -134,6 +211,10 @@ defineOptions({ name: 'PromotionDiscountActivityForm' })
 const { t } = useI18n() // 国际化
 const message = useMessage() // 消息弹窗
 
+const { required } = useValidator()
+const placementRef = ref<InstanceType<typeof DiscountPlacementFields>>()
+const tenant = () => String(getVisitTenantId() ?? getTenantId())
+let sourceTenant = ''
 const dialogVisible = ref(false) // 弹窗的是否展示
 const dialogTitle = ref('') // 弹窗的标题
 const formLoading = ref(false) // 表单的加载中：1）修改时的数据加载；2）提交的按钮禁用
@@ -148,34 +229,43 @@ const createFormData = (): Recordable => ({
   name: '',
   startTime: '',
   endTime: '',
-  spuId: '',
+  newcomerEnabled: false,
+  showOnHome: false,
+  mallAppId: undefined,
+  landingPageKey: '',
+  fixedPriceYuan: 1,
   remark: ''
 })
 const formData = ref<Recordable>(createFormData())
 // 表单校验
 const rules = reactive<FormRules>({
-  name: [required],
-  startTime: [required],
-  endTime: [required],
-  discountType: [required]
+  name: [required('请输入活动名称')],
+  startTime: [required('请选择开始时间')],
+  endTime: [required('请选择结束时间')]
 })
 // ================= 商品选择相关 =================
 
 const spuSelectRef = ref() // 商品和属性选择 Ref
 const spuAndSkuListRef = ref() // sku 限时折扣  配置组件Ref
-const ruleConfig: RuleConfig[] = [
-  {
-    name: 'productConfig.discountPrice',
-    rule: (arg) => arg > 0,
-    message: '商品优惠金额不能为 0 ！！！'
-  }
-]
+const ruleConfig = computed<RuleConfig[]>(() =>
+  formData.value.newcomerEnabled
+    ? []
+    : [
+        {
+          name: 'productConfig.discountPrice',
+          rule: (arg) => arg > 0,
+          message: '商品优惠金额须大于零'
+        }
+      ]
+)
 const spuList = ref<DiscountActivityApi.SpuExtension[]>([]) // 选择的 spu
 const spuPropertyList = ref<SpuProperty<DiscountActivityApi.SpuExtension>[]>([])
 const spuIds = ref<number[]>([])
 const selectSpu = async (spuId: number, skuIds: number[]) => {
   // 加载或保存期间不处理新的选择；商品详情加载完成前保持加载，不可提交，多个商品逐个加入
-  if (formLoading.value) return
+  if (formLoading.value) {
+    return
+  }
   formLoading.value = true
   try {
     await getSpuDetails(spuId, skuIds)
@@ -199,17 +289,19 @@ const getSpuDetails = async (
     }
     return
   }
-  spuIds.value.push(spuId)
   const res = (await ProductSpuApi.getSpuDetailList([spuId])) as DiscountActivityApi.SpuExtension[]
-  if (res.length == 0) {
+  if (!res.length || sourceTenant !== tenant()) {
     return
   }
-  //spuList.value = []
-  // 因为只能选择一个
   const spu = res[0]
   const selectSkus =
     typeof skuIds === 'undefined' ? spu?.skus : spu?.skus?.filter((sku) => skuIds.includes(sku.id!))
-  selectSkus?.forEach((sku) => {
+  if (!selectSkus?.length) {
+    message.warning('该商品没有可用的候选规格')
+    return
+  }
+  spuIds.value.push(spuId)
+  selectSkus.forEach((sku) => {
     let config: DiscountActivityApi.DiscountProductVO = {
       skuId: sku.id!,
       spuId: spu.id!,
@@ -220,10 +312,12 @@ const getSpuDetails = async (
     if (typeof products !== 'undefined') {
       const product = products.find((item) => item.skuId === sku.id)
       if (product) {
-        product.discountPercent = fenToYuan(product.discountPercent) as any
-        product.discountPrice = fenToYuan(product.discountPrice) as any
+        config = {
+          ...product,
+          discountPercent: fenToYuanNumber(product.discountPercent || 0),
+          discountPrice: fenToYuanNumber(product.discountPrice || 0)
+        }
       }
-      config = product || config
     }
     sku.productConfig = config
   })
@@ -241,7 +335,10 @@ const getSpuDetails = async (
 /** 打开弹窗 */
 const open = async (type: string, id?: number) => {
   // 上一次的加载或保存未结束时不重新打开，避免旧请求的结果写入新表单
-  if (formLoading.value) return
+  if (formLoading.value) {
+    return
+  }
+  sourceTenant = tenant()
   dialogVisible.value = true
   dialogTitle.value = t('action.' + type)
   formType.value = type
@@ -253,17 +350,19 @@ const open = async (type: string, id?: number) => {
       const data = (await DiscountActivityApi.getDiscountActivity(
         id
       )) as DiscountActivityApi.DiscountActivityVO
-      for (let productsKey in data.products) {
-        const supId = data.products[productsKey].spuId
-        await getSpuDetails(
-          supId!,
-          data.products?.map((sku) => sku.skuId),
-          data.products,
-          'load'
-        )
+      if (sourceTenant !== tenant() || !dialogVisible.value) {
+        return
       }
-      // 合并接口返回的全部字段（与原表单 setValues 一致：隔离接口对象）
-      Object.assign(formData.value, cloneDeep(data))
+      const products = data.products || []
+      Object.assign(formData.value, cloneDeep(data), {
+        newcomerEnabled: data.newcomerEnabled === true,
+        showOnHome: data.showOnHome === true,
+        fixedPriceYuan: data.fixedPrice ? fenToYuanNumber(data.fixedPrice) : 1
+      })
+      for (const spuId of new Set(products.map((item) => item.spuId))) {
+        const skus = products.filter((item) => item.spuId === spuId).map((item) => item.skuId)
+        await getSpuDetails(spuId, skus, products, 'load')
+      }
     } finally {
       formLoading.value = false
     }
@@ -274,26 +373,73 @@ defineExpose({ open }) // 提供 open 方法，用于打开弹窗
 /** 提交表单 */
 const emit = defineEmits(['success']) // 定义 success 事件，用于操作成功后的回调
 const submitForm = async () => {
-  if (!formRef.value || formLoading.value) return
+  if (!formRef.value || formLoading.value || sourceTenant !== tenant()) {
+    return
+  }
   // 校验与提交期间保持加载，不可重复提交、选择商品或重新打开
   formLoading.value = true
   try {
     // 校验表单
-    const valid = await formRef.value.validate()
+    const valid = await formRef.value.validate().catch(() => false)
     // 校验期间已关闭弹窗：不再提交
-    if (!valid || !dialogVisible.value) return
+    if (!valid || !dialogVisible.value || sourceTenant !== tenant()) {
+      return
+    }
+    if (!String(formData.value.name || '').trim()) {
+      message.warning('请输入活动名称')
+      return
+    }
+    if (Number(formData.value.endTime) <= Number(formData.value.startTime)) {
+      message.warning('结束时间须晚于开始时间')
+      return
+    }
     if (spuList.value.length === 0) {
       message.warning('请选择商品')
       return
     }
-    // 获取折扣商品配置
-    const products = cloneDeep(spuAndSkuListRef.value.getSkuConfigs('productConfig'))
-    products.forEach((item: DiscountActivityApi.DiscountProductVO) => {
-      item.discountPercent = convertToInteger(item.discountPercent)
-      item.discountPrice = convertToInteger(item.discountPrice)
-    })
-    const data = cloneDeep(formData.value) as DiscountActivityApi.DiscountActivityVO
-    data.products = products
+    const row = formData.value
+    const configs: DiscountActivityApi.DiscountProductVO[] =
+      spuAndSkuListRef.value.getSkuConfigs('productConfig')
+    const data: DiscountActivityApi.DiscountActivitySaveVO = {
+      id: row.id,
+      name: row.name.trim(),
+      remark: row.remark,
+      startTime: row.startTime,
+      endTime: row.endTime,
+      translations: row.translations,
+      newcomerEnabled: row.newcomerEnabled === true,
+      showOnHome: false,
+      products: []
+    }
+    if (data.newcomerEnabled) {
+      const price = newcomerPriceInFen(row.fixedPriceYuan)
+      if (!placementRef.value?.isValid()) {
+        message.warning('请选择当前商城应用下已发布的独立页面')
+        return
+      }
+      if (
+        !price ||
+        spuList.value.some((spu) => spu.skus.some((sku) => Number(sku.price) < price))
+      ) {
+        message.warning('活动价须大于零，且不能高于任一候选规格的售价')
+        return
+      }
+      Object.assign(data, {
+        fixedPrice: price,
+        mallAppId: row.mallAppId,
+        landingPageKey: row.landingPageKey,
+        showOnHome: row.showOnHome === true,
+        products: newcomerCandidateIds(configs)
+      })
+    } else {
+      data.products = configs.map((item) => ({
+        spuId: item.spuId,
+        skuId: item.skuId,
+        discountType: item.discountType,
+        discountPrice: convertToInteger(item.discountPrice),
+        discountPercent: convertToInteger(item.discountPercent)
+      }))
+    }
     // 真正提交
     if (formType.value === 'create') {
       await DiscountActivityApi.createDiscountActivity(data)
@@ -311,7 +457,7 @@ const submitForm = async () => {
 }
 
 /** 处理 sku 优惠金额变动 */
-const handleSkuDiscountPriceChange = debounce((row: any) => {
+const handleSkuDiscountPriceChange = (row: any) => {
   // 校验边界
   if (row.productConfig.discountPrice <= 0) {
     return
@@ -324,9 +470,9 @@ const handleSkuDiscountPriceChange = debounce((row: any) => {
     row.price - yuanToFen(row.productConfig.discountPrice),
     row.price
   )
-}, 200)
+}
 /** 处理 sku 优惠折扣变动 */
-const handleSkuDiscountPercentChange = debounce((row: any) => {
+const handleSkuDiscountPercentChange = (row: any) => {
   // 校验边界
   if (row.productConfig.discountPercent <= 0 || row.productConfig.discountPercent >= 100) {
     return
@@ -338,7 +484,7 @@ const handleSkuDiscountPercentChange = debounce((row: any) => {
   row.productConfig.discountPrice = fenToYuan(
     row.price - row.price * (row.productConfig.discountPercent / 100.0 || 0)
   )
-}, 200)
+}
 
 /** 重置表单 */
 const resetForm = async () => {
@@ -348,7 +494,7 @@ const resetForm = async () => {
   // 每次打开使用全新的初始数据，不带上一次编辑对象的字段（如 id）
   formData.value = createFormData()
   await nextTick()
-  formRef.value?.resetFields()
+  formRef.value?.clearValidate()
 }
 
 /**

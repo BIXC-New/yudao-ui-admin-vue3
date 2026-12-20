@@ -7,6 +7,11 @@ export interface DiscountActivityVO {
   id?: number
   spuId?: number
   name?: string
+  newcomerEnabled?: boolean // 新人任选一件活动
+  showOnHome?: boolean // 在所属应用的首页活动组件中展示
+  mallAppId?: number // 商城应用编号
+  landingPageKey?: string // 该应用下已发布的独立页面标识
+  fixedPrice?: number // 各候选 SKU 共用的活动成交单价（分）
   status?: number
   remark?: string
   startTime?: Date
@@ -20,6 +25,11 @@ export interface DiscountProductVO {
   discountType: number
   discountPercent: number
   discountPrice: number
+}
+
+// 新人活动只提交候选商品标识，由后端设置统一固定价。
+export type DiscountActivitySaveVO = Omit<DiscountActivityVO, 'products'> & {
+  products: Array<DiscountProductVO | Pick<DiscountProductVO, 'spuId' | 'skuId'>>
 }
 
 // 扩展 Sku 配置
@@ -42,14 +52,21 @@ export const getDiscountActivity = async (id: number) => {
 }
 
 // 新增限时折扣活动
-export const createDiscountActivity = async (data: DiscountActivityVO) => {
+export const createDiscountActivity = async (data: DiscountActivitySaveVO) => {
   return await request.post({ url: '/promotion/discount-activity/create', data })
 }
 
 // 修改限时折扣活动
-export const updateDiscountActivity = async (data: DiscountActivityVO) => {
+export const updateDiscountActivity = async (data: DiscountActivitySaveVO) => {
   return await request.put({ url: '/promotion/discount-activity/update', data })
 }
+
+/** 单独变更首页展示，不覆盖商品、价格或并发编辑的活动详情。 */
+export const updateDiscountActivityShowOnHome = (id: number, showOnHome: boolean) =>
+  request.put<boolean>({
+    url: '/promotion/discount-activity/update-show-on-home',
+    data: { id, showOnHome }
+  })
 
 // 关闭限时折扣活动
 export const closeDiscountActivity = async (id: number) => {
