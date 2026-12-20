@@ -167,26 +167,45 @@
   <ContentWrap class="mall-surface">
     <!-- 添加 row-key="id" 解决列数据中的 table#header 数据不刷新的问题  -->
     <el-table v-loading="loading" :data="list" row-key="id">
-      <!-- 子表八列共 1250px，窄屏使用外层表格同步滚动表头和订单行。 -->
-      <OrderTableColumn min-width="1274" :list="list" :pick-up-store-list="pickUpStoreList">
+      <!-- 商品子表保留 1090px 加单元格留白，操作列由实际滚动的外层表格固定。 -->
+      <OrderTableColumn
+        external-actions
+        min-width="1114"
+        :list="list"
+        :pick-up-store-list="pickUpStoreList"
+      />
+      <el-table-column align="center" fixed="right" label="操作" width="160">
         <template #default="{ row }">
-          <div class="flex items-center justify-center">
+          <div class="order-row-actions">
             <el-button
               v-hasPermi="['trade:order:query']"
+              class="order-row-actions__button"
               link
               type="primary"
               @click="openDetail(row.id)"
             >
-              <Icon icon="ep:notification" />
               详情
             </el-button>
             <el-dropdown
               v-hasPermi="['trade:order:update']"
+              trigger="click"
+              placement="bottom-end"
+              teleported
               @command="(command) => handleCommand(command, row)"
             >
-              <el-button link type="primary">
-                <Icon icon="ep:d-arrow-right" />
+              <el-button
+                aria-label="更多订单操作"
+                class="order-row-actions__button"
+                link
+                type="primary"
+              >
                 更多
+                <Icon
+                  aria-hidden="true"
+                  class="order-row-actions__chevron"
+                  icon="ep:arrow-down"
+                  :size="12"
+                />
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
@@ -210,7 +229,7 @@
             </el-dropdown>
           </div>
         </template>
-      </OrderTableColumn>
+      </el-table-column>
     </el-table>
     <!-- 分页 -->
     <Pagination
@@ -360,3 +379,24 @@ onMounted(async () => {
   deliveryExpressList.value = await DeliveryExpressApi.getSimpleDeliveryExpressList()
 })
 </script>
+
+<style lang="scss" scoped>
+.order-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+
+  &__button {
+    min-height: 28px;
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+  }
+
+  &__chevron {
+    margin-inline-start: 4px;
+  }
+}
+</style>

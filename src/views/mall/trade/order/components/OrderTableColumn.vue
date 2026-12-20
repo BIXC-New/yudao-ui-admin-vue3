@@ -23,7 +23,11 @@
         <div :style="{ width: orderTableHeadWidthList[6] + 'px' }" class="flex justify-center">
           订单状态
         </div>
-        <div :style="{ width: orderTableHeadWidthList[7] + 'px' }" class="flex justify-center">
+        <div
+          v-if="!externalActions"
+          :style="{ width: orderTableHeadWidthList[7] + 'px' }"
+          class="flex justify-center"
+        >
           操作
         </div>
       </div>
@@ -156,7 +160,13 @@
             <dict-tag :type="DICT_TYPE.TRADE_ORDER_STATUS" :value="scope.row.status" />
           </template>
         </el-table-column>
-        <el-table-column align="center" fixed="right" label="操作" width="160">
+        <el-table-column
+          v-if="!externalActions"
+          align="center"
+          fixed="right"
+          label="操作"
+          width="160"
+        >
           <template #default>
             <slot :row="scope.row"></slot>
           </template>
@@ -182,12 +192,13 @@ defineOptions({ name: 'OrderTableColumn' })
 const props = defineProps<{
   list: OrderVO[]
   pickUpStoreList: DeliveryPickUpStoreVO[]
+  externalActions?: boolean
 }>()
 
 const headerStyle = ({ row, columnIndex }: any) => {
-  // 表头第一行第一列占 8
+  // 使用外层操作列时，订单摘要只横跨七个商品子列。
   if (columnIndex === 0) {
-    row[columnIndex].colSpan = 8
+    row[columnIndex].colSpan = props.externalActions ? 7 : 8
   } else {
     // 其余的不要
     row[columnIndex].colSpan = 0
