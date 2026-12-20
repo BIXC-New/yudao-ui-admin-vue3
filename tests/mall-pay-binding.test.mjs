@@ -27,25 +27,52 @@ function load(source, modules, globals = {}) {
   return exports
 }
 
-async function setup({
-  miniAppId = 'wxSynthetic',
-  channels = ['wallet', 'wx_lite'],
-  selected = []
+const channelEnums = load(read('utils/constants.ts'), {})
+const defaultChoices = [
+  {
+    id: 8,
+    name: '商城收款',
+    channelCodes: ['wallet', 'wx_lite', 'alipay_pc', 'alipay_wap', 'alipay_app']
+  },
+  { id: 9, name: '其他收款', channelCodes: ['wallet'] }
+]
+const storefront = { id: 7, name: '暮雪商城', miniAppId: 'wxSynthetic' }
+
+function deferred() {
+  let resolve
+  const promise = new Promise((done) => {
+    resolve = done
+  })
+  return { promise, resolve }
+}
+
+function fixture({
+  binding = { appId: 7, payAppId: null, channelCodes: [] },
+  choices = defaultChoices,
+  getBinding = () => binding,
+  getChoices = () => choices,
+  confirm = () => {},
+  deny = []
 } = {}) {
   const writes = []
+  const reads = []
+  const denied = vue.ref(new Set(deny))
   let tenant = 1
   const api = load(read('api/mall/promotion/mallApp/index.ts'), {
     '@/config/axios': {
       default: {
         get({ url, params }) {
-          assert.deepEqual(params, { appId: 7 })
-          if (url.endsWith('/options')) {
-            return [{ id: 8, channelCodes: channels, name: '测试' }]
+          reads.push({ url, params })
+          if (url === '/trade/mall-app/pay-binding/options') {
+            return getChoices(params.appId)
           }
-          return { appId: 7, payAppId: selected.length ? 8 : null, channelCodes: selected }
+          assert.equal(url, '/trade/mall-app/pay-binding/get')
+          return getBinding(params.appId)
         },
-        put({ data }) {
+        put({ url, data }) {
+          assert.equal(url, '/trade/mall-app/pay-binding/update')
           writes.push(data)
+          return true
         }
       }
     }
@@ -54,55 +81,170 @@ async function setup({
     script,
     {
       vue,
-      '@/utils/permission': { checkPermi: () => true },
+      '@/utils/constants': channelEnums,
+      '@/utils/permission': {
+        checkPermi: (required) => required.every((p) => !denied.value.has(p))
+      },
       '@/utils/auth': { getTenantId: () => tenant, getVisitTenantId: () => null },
       '@/api/mall/promotion/mallApp': api
     },
-    { ref: vue.ref, computed: vue.computed, useMessage: () => ({ success() {}, confirm() {} }) }
+    { ref: vue.ref, computed: vue.computed, useMessage: () => ({ success() {}, confirm }) }
   )
   const vm = component.default.setup({}, { expose() {} })
-  await vm.open({ id: 7, name: '测试', miniAppId })
-  assert.equal(vm.ready.value, true)
-  vm.payAppId.value = 8
   return {
     vm,
     writes,
+    reads,
+    denied,
+    open: (app = storefront) => vm.open(app),
     switchTenant() {
       tenant++
     }
   }
 }
 
-test('offers only a single compatible channel and submits no credentials', async () => {
-  assert.doesNotMatch(dialog.template.content, /\bmultiple\b/)
-  for (const code of ['wx_lite', 'wallet']) {
-    const { vm, writes } = await setup()
-    vm.channelCode.value = code
-    await vm.save(false)
-    assert.deepEqual(writes, [{ appId: 7, payAppId: 8, channelCodes: [code] }])
+test('one payment application permits multiple explicit channels in a single metadata-only request', async () => {
+  const selects = dialog.template.content.match(/<el-select\b[^>]*>/g)
+  assert.equal(selects.length, 2)
+  assert.doesNotMatch(selects[0], /\bmultiple\b/)
+  assert.match(selects[1], /\bmultiple\b/)
+  const f = fixture()
+  await f.open()
+  assert.deepEqual(
+    f.reads.map((r) => r.params),
+    [{ appId: 7 }, { appId: 7 }]
+  )
+  f.vm.changePayApp(8)
+  assert.equal(f.vm.valid.value, false)
+  assert.deepEqual(f.vm.channelCodes.value, [])
+  assert.deepEqual(f.vm.available.value, defaultChoices[0].channelCodes)
+  assert.equal(f.vm.channelLabel('alipay_pc'), channelEnums.PayChannelEnum.ALIPAY_PC.name)
+  f.vm.channelCodes.value = ['wallet', 'wx_lite', 'alipay_wap']
+  assert.equal(f.vm.valid.value, true)
+  await f.vm.save(false)
+  assert.deepEqual(f.writes, [
+    { appId: 7, payAppId: 8, channelCodes: ['wallet', 'wx_lite', 'alipay_wap'] }
+  ])
+})
+
+test('existing one-channel and multi-channel bindings round trip without silently selecting new channels', async () => {
+  for (const selected of [['wallet'], ['wallet', 'wx_lite', 'alipay_pc']]) {
+    const f = fixture({ binding: { appId: 7, payAppId: 8, channelCodes: selected } })
+    await f.open()
+    f.vm.changePayApp(8)
+    assert.deepEqual(f.vm.channelCodes.value, selected)
+    await f.vm.save(false)
+    assert.deepEqual(f.writes, [{ appId: 7, payAppId: 8, channelCodes: [...selected] }])
   }
 })
 
-test('missing AppID, incompatible choices and stale bindings cannot authorize payment', async () => {
-  for (const cfg of [
-    { miniAppId: '' },
-    { channels: ['wallet', 'wx_pub'], selected: ['wx_lite'] }
+test('switching payment app clears the previous selection even when both apps have wallet', async () => {
+  const f = fixture({ binding: { appId: 7, payAppId: 8, channelCodes: ['wallet', 'wx_lite'] } })
+  await f.open()
+  f.vm.changePayApp(9)
+  assert.deepEqual(f.vm.available.value, ['wallet'])
+  assert.deepEqual(f.vm.channelCodes.value, [])
+  await f.vm.save(false)
+  assert.deepEqual(f.writes, [])
+  f.vm.channelCodes.value = ['wallet']
+  await f.vm.save(false)
+  assert.deepEqual(f.writes, [{ appId: 7, payAppId: 9, channelCodes: ['wallet'] }])
+})
+
+test('only server-authorized recognized channels can be selected; expired and unknown bindings stay visible until removed', async () => {
+  const f = fixture({
+    binding: { appId: 7, payAppId: 8, channelCodes: ['wallet', 'wx_lite', 'retired'] },
+    choices: [{ id: 8, name: '商城收款', channelCodes: ['wallet', 'wallet', 'unknown_new'] }]
+  })
+  await f.open()
+  assert.deepEqual(f.vm.available.value, ['wallet'])
+  assert.deepEqual(f.vm.displayChannels.value, ['wallet', 'wx_lite', 'retired'])
+  assert.match(f.vm.channelLabel('retired'), /不可用/)
+  await f.vm.save(false)
+  assert.deepEqual(f.writes, [])
+  f.vm.channelCodes.value = ['wallet']
+  assert.deepEqual(f.vm.displayChannels.value, ['wallet'])
+  for (const invalid of [[], ['wallet', 'mock'], ['alipay_app'], ['wallet', 'wallet']]) {
+    f.vm.channelCodes.value = invalid
+    await f.vm.save(false)
+  }
+  assert.deepEqual(f.writes, [])
+  f.vm.channelCodes.value = ['wallet']
+  await f.vm.save(false)
+  assert.deepEqual(f.writes, [{ appId: 7, payAppId: 8, channelCodes: ['wallet'] }])
+})
+
+test('unavailable original payment app stays named and cannot submit', async () => {
+  const f = fixture({ binding: { appId: 7, payAppId: 40, channelCodes: ['wallet'] } })
+  await f.open()
+  assert.equal(f.vm.unavailable.value, 40)
+  assert.equal(f.vm.valid.value, false)
+  await f.vm.save(false)
+  assert.deepEqual(f.writes, [])
+})
+
+test('read and update both require the matching mall and payment permissions', async () => {
+  for (const fail of [
+    'promotion:mall-app:query',
+    'pay:app:query',
+    'promotion:mall-app:update',
+    'pay:app:update'
   ]) {
-    const { vm, writes } = await setup(cfg)
-    assert.deepEqual(vm.available.value, ['wallet'])
-    vm.channelCode.value = 'wx_lite'
-    await vm.save(false)
-    assert.deepEqual(writes, [])
+    const f = fixture({
+      deny: [fail],
+      binding: { appId: 7, payAppId: 8, channelCodes: ['wallet'] }
+    })
+    await f.open()
+    assert.equal(f.vm.ready.value, fail.endsWith(':update'))
+    assert.equal(f.reads.length, fail.endsWith(':update') ? 2 : 0)
+    await f.vm.save(false)
+    await f.vm.save(true)
+    assert.deepEqual(f.writes, [])
   }
 })
 
-test('unbind is explicit and a tenant change prevents submission', async () => {
-  const { vm, writes, switchTenant } = await setup({ selected: ['wx_lite'] })
-  switchTenant()
-  await vm.save(true)
-  await vm.save(false)
-  assert.deepEqual(writes, [])
-  const other = await setup({ selected: ['wx_lite'] })
-  await other.vm.save(true)
-  assert.deepEqual(other.writes, [{ appId: 7, payAppId: null, channelCodes: [] }])
+test('tenant change and permission revocation while confirming unbind block requests', async () => {
+  for (const action of ['switch', 'revoke', 'confirm', 'cancel']) {
+    const confirmation = deferred()
+    const f = fixture({
+      binding: { appId: 7, payAppId: 8, channelCodes: ['wallet', 'wx_lite'] },
+      confirm:
+        action === 'cancel' ? () => Promise.reject(new Error('cancel')) : () => confirmation.promise
+    })
+    await f.open()
+    const wait = f.vm.save(true)
+    if (action === 'switch') {
+      f.switchTenant()
+    } else if (action === 'revoke') {
+      f.denied.value.add('pay:app:update')
+    }
+    confirmation.resolve()
+    await wait
+    assert.deepEqual(
+      f.writes,
+      action === 'confirm' ? [{ appId: 7, payAppId: null, channelCodes: [] }] : []
+    )
+  }
+})
+
+test('out-of-order and stale-tenant reads never replace the current binding', async () => {
+  const first = deferred()
+  const f = fixture({
+    getBinding: (id) =>
+      id === 7 ? first.promise : { appId: id, payAppId: 9, channelCodes: ['wallet'] }
+  })
+  const old = f.open()
+  await f.open({ ...storefront, id: 20 })
+  first.resolve({ appId: 7, payAppId: 8, channelCodes: ['alipay_wap'] })
+  await old
+  assert.equal(f.vm.original.value.appId, 20)
+  assert.deepEqual(f.vm.channelCodes.value, ['wallet'])
+  const waiting = deferred()
+  const stale = fixture({ getBinding: () => waiting.promise })
+  const read = stale.open()
+  stale.switchTenant()
+  waiting.resolve({ appId: 7, payAppId: 8, channelCodes: ['wallet'] })
+  await read
+  assert.equal(stale.vm.ready.value, false)
+  assert.deepEqual(stale.vm.channelCodes.value, [])
 })

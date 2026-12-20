@@ -7,9 +7,9 @@
       data-horizontal-fields
       @submit.prevent="save(false)"
     >
-      <el-form-item label="商城应用"
-        ><span class="break-all">{{ label }}</span></el-form-item
-      >
+      <el-form-item label="商城应用">
+        <span class="break-all">{{ label }}</span>
+      </el-form-item>
       <el-form-item v-if="ready" label="绑定状态">
         <el-tag :type="original?.payAppId == null ? 'info' : 'success'">
           {{ original?.payAppId == null ? '未绑定' : '已绑定' }}
@@ -18,12 +18,13 @@
       <el-alert v-if="failed" type="error" title="无法读取支付绑定" :closable="false" />
       <el-form-item v-if="ready" label="支付应用">
         <el-select
-          v-model="payAppId"
+          :model-value="payAppId"
+          aria-label="支付应用"
           :disabled="!canUpdate || saving"
           filterable
           placeholder="选择支付应用"
           class="w-full"
-          @change="channelCode = undefined"
+          @update:model-value="changePayApp"
         >
           <el-option v-for="item in options" :key="item.id" :label="item.name" :value="item.id" />
           <el-option
@@ -36,17 +37,19 @@
       </el-form-item>
       <el-form-item v-if="ready" label="支付渠道">
         <el-select
-          v-model="channelCode"
+          v-model="channelCodes"
+          multiple
+          aria-label="支付渠道"
           :disabled="!canUpdate || saving || !option"
-          placeholder="选择支付渠道"
+          :placeholder="option ? '选择支付渠道（可多选）' : '先选择支付应用'"
+          no-data-text="此支付应用暂无可用渠道"
           class="w-full"
         >
           <el-option
             v-for="code in displayChannels"
             :key="code"
-            :label="formatChannel(code) + (available.includes(code) ? '' : '（不可用）')"
+            :label="channelLabel(code)"
             :value="code"
-            :disabled="!available.includes(code)"
           />
         </el-select>
       </el-form-item>
@@ -73,6 +76,7 @@
   </Dialog>
 </template>
 <script setup lang="ts">
+import { PayChannelEnum } from '@/utils/constants'
 import { checkPermi } from '@/utils/permission'
 import { getTenantId, getVisitTenantId } from '@/utils/auth'
 import {
@@ -95,8 +99,7 @@ const label = ref('')
 const original = ref<MallAppPayBinding>()
 const options = ref<MallPayAppOption[]>([])
 const payAppId = ref<number>()
-const channelCode = ref<string>()
-const miniAppId = ref('')
+const channelCodes = ref<string[]>([])
 const canRead = computed(
   () => checkPermi(['promotion:mall-app:query']) && checkPermi(['pay:app:query'])
 )
@@ -109,18 +112,30 @@ const option = computed(() =>
 const unavailable = computed(() =>
   option.value ? undefined : (original.value?.payAppId ?? undefined)
 )
-// 候选渠道由后端按租户、商城 AppID 和商户过滤，不单凭 AppID 推断支付渠道。
+// 支付应用负责商户配置，服务端按租户、商城应用和启用状态返回可选渠道。
+const channelNames = new Map(Object.values(PayChannelEnum).map(({ code, name }) => [code, name]))
 const available = computed(() =>
-  (option.value?.channelCodes ?? []).filter(
-    (code) => code === 'wallet' || (code === 'wx_lite' && !!miniAppId.value)
-  )
+  [...new Set(option.value?.channelCodes ?? [])].filter((code) => channelNames.has(code))
 )
-const displayChannels = computed(() => [
-  ...new Set([...available.value, ...(channelCode.value ? [channelCode.value] : [])])
-])
-const valid = computed(() => !!channelCode.value && available.value.includes(channelCode.value))
-const formatChannel = (code: string) =>
-  code === 'wx_lite' ? '微信小程序支付' : code === 'wallet' ? '钱包' : '未知渠道'
+// 保留已绑定但失效的渠道；管理员可以明确移除它，移除后不能再从候选中选回。
+const displayChannels = computed(() => [...new Set([...available.value, ...channelCodes.value])])
+const channelLabel = (code: string) => {
+  const name = channelNames.get(code) ?? code
+  return available.value.includes(code) ? name : name + '（不可用）'
+}
+const valid = computed(
+  () =>
+    !!option.value &&
+    channelCodes.value.length > 0 &&
+    channelCodes.value.length === new Set(channelCodes.value).size &&
+    channelCodes.value.every((code) => available.value.includes(code))
+)
+const changePayApp = (id: number) => {
+  if (String(payAppId.value) !== String(id)) {
+    payAppId.value = id
+    channelCodes.value = []
+  }
+}
 const tenant = () => JSON.stringify([getTenantId(), getVisitTenantId()])
 let scope = ''
 let seq = 0
@@ -130,13 +145,13 @@ const open = async (app: MallApp) => {
   }
   visible.value = true
   loading.value = true
+  saving.value = false
   ready.value = false
   failed.value = false
   label.value = app.name
   original.value = undefined
   options.value = []
-  channelCode.value = undefined
-  miniAppId.value = app.miniAppId?.trim() ?? ''
+  channelCodes.value = []
   payAppId.value = undefined
   scope = tenant()
   const current = ++seq
@@ -157,10 +172,10 @@ const open = async (app: MallApp) => {
       choices.find((item) => String(item.id) === String(binding.payAppId))?.id ??
       binding.payAppId ??
       undefined
-    channelCode.value = binding.channelCodes.length === 1 ? binding.channelCodes[0] : undefined
+    channelCodes.value = [...binding.channelCodes]
     ready.value = true
   } catch {
-    if (current === seq && visible.value) {
+    if (current === seq && visible.value && scope === tenant() && canRead.value) {
       failed.value = true
     }
   } finally {
@@ -180,7 +195,7 @@ const save = async (unbind: boolean) => {
   const input = {
     appId: original.value.appId,
     payAppId: unbind ? null : option.value!.id,
-    channelCodes: unbind ? [] : [channelCode.value!]
+    channelCodes: unbind ? [] : [...channelCodes.value]
   }
   saving.value = true
   try {
@@ -201,7 +216,9 @@ const save = async (unbind: boolean) => {
     message.success(unbind ? '已解除绑定' : '支付绑定已保存')
     visible.value = false
   } finally {
-    saving.value = false
+    if (current === seq) {
+      saving.value = false
+    }
   }
 }
 defineExpose({ open })
