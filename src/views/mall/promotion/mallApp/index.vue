@@ -2,12 +2,26 @@
   <ContentWrap class="mall-surface">
     <div class="flex flex-wrap items-center justify-between gap-12px mb-16px">
       <h2 class="mall-page-title">商城应用</h2>
-      <el-button v-hasPermi="['promotion:mall-app:create']" type="primary" @click="open()">
-        新建应用
-      </el-button>
+      <div class="flex flex-wrap items-center gap-12px">
+        <el-button
+          v-if="canCreateDefault"
+          v-hasPermi="['promotion:mall-app:create']"
+          @click="openDefault"
+        >
+          创建默认应用
+        </el-button>
+        <el-button v-hasPermi="['promotion:mall-app:create']" type="primary" @click="open()">
+          新建应用
+        </el-button>
+      </div>
     </div>
     <el-table v-loading="loading" :data="apps" row-key="id" empty-text="暂无应用">
-      <el-table-column prop="name" label="应用名称" min-width="145" />
+      <el-table-column prop="name" label="应用名称" min-width="165">
+        <template #default="{ row }">
+          <span>{{ row.name }}</span>
+          <el-tag v-if="row.appKey === defaultAppKey" class="ml-8px" size="small">默认入口</el-tag>
+        </template>
+      </el-table-column>
       <el-table-column prop="appKey" label="应用标识" min-width="145" />
       <el-table-column prop="miniAppId" label="微信 AppID" min-width="185" />
       <el-table-column label="状态" width="90">
@@ -78,7 +92,10 @@
         label="应用标识"
         prop="appKey"
         :rules="[{ pattern: /^[a-z0-9-]+$/, message: '使用小写字母、数字和中划线' }]"
-        ><el-input v-model.trim="form.appKey" :readonly="!!form.id" maxlength="48"
+        ><el-input
+          v-model.trim="form.appKey"
+          :readonly="!!form.id || creatingDefault"
+          maxlength="48"
       /></el-form-item>
       <el-form-item label="微信 AppID"
         ><el-input v-model.trim="form.miniAppId" maxlength="32"
@@ -106,6 +123,7 @@ import PayBindingDialog from './PayBindingDialog.vue'
 import MallAppDecorationForm from './decoration/MallAppDecorationForm.vue'
 import { canMergeMallAppPublish, mallDecorationPermission } from '@/utils/mallDecorationAccess'
 import { checkPermi } from '@/utils/permission'
+import { getTenantId, getVisitTenantId } from '@/utils/auth'
 import type { FormInstance } from 'element-plus'
 import {
   createMallApp,
@@ -131,6 +149,12 @@ const apps = ref<MallApp[]>([])
 const decorationVisible = ref(false)
 const decoratingAppId = ref<number>()
 const decoratingApp = computed(() => apps.value.find((app) => app.id === decoratingAppId.value))
+let listedTenant = ''
+const defaultAppKey = ref('')
+const creatingDefault = ref(false)
+const canCreateDefault = computed(
+  () => defaultAppKey.value && !apps.value.some((app) => app.appKey === defaultAppKey.value)
+)
 const loading = ref(false)
 const saving = ref(false)
 const visible = ref(false)
@@ -144,7 +168,20 @@ const load = async () => {
   }
   loading.value = true
   try {
-    apps.value = await listMallApps()
+    defaultAppKey.value = ''
+    const currentTenant = String(getVisitTenantId() ?? getTenantId())
+    if (listedTenant !== currentTenant) {
+      apps.value = []
+      listedTenant = currentTenant
+    }
+    const result = await listMallApps()
+    if (currentTenant !== String(getVisitTenantId() ?? getTenantId())) {
+      return
+    }
+    apps.value = result
+    if (/^[1-9]\d{0,18}$/.test(currentTenant)) {
+      defaultAppKey.value = 'mx-default-' + currentTenant
+    }
   } finally {
     loading.value = false
   }
@@ -160,7 +197,17 @@ const finishDecoration = async () => {
   decorationVisible.value = false
   await load()
 }
+const openDefault = () => {
+  if (!canCreateDefault.value) {
+    return
+  }
+  open()
+  creatingDefault.value = true
+  form.value.name = '默认商城'
+  form.value.appKey = defaultAppKey.value
+}
 const open = (row?: MallApp) => {
+  creatingDefault.value = false
   form.value = row
     ? {
         id: row.id,

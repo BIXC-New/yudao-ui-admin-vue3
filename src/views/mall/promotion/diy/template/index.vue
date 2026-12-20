@@ -63,11 +63,6 @@
         </template>
       </el-table-column>
       <el-table-column label="模板名称" align="center" prop="name" min-width="180" />
-      <el-table-column label="默认模板" align="center" prop="used">
-        <template #default="scope">
-          <dict-tag :type="DICT_TYPE.INFRA_BOOLEAN_STRING" :value="scope.row.used" />
-        </template>
-      </el-table-column>
       <el-table-column label="备注" align="center" prop="remark" min-width="180" />
       <el-table-column
         label="创建时间"
@@ -76,7 +71,7 @@
         :formatter="dateFormatter"
         width="180px"
       />
-      <el-table-column label="操作" align="center" width="260">
+      <el-table-column label="操作" align="center" width="210">
         <template #default="scope">
           <el-button
             link
@@ -103,24 +98,14 @@
             v-hasPermi="['promotion:diy-template:query']"
             >下载</el-button
           >
-          <template v-if="!scope.row.used">
-            <el-button
-              link
-              type="primary"
-              @click="handleUse(scope.row)"
-              v-hasPermi="['promotion:diy-template:use']"
-            >
-              设为默认
-            </el-button>
-            <el-button
-              link
-              type="danger"
-              @click="handleDelete(scope.row.id)"
-              v-hasPermi="['promotion:diy-template:delete']"
-            >
-              删除
-            </el-button>
-          </template>
+          <el-button
+            link
+            type="danger"
+            @click="handleDelete(scope.row.id)"
+            v-hasPermi="['promotion:diy-template:delete']"
+          >
+            删除
+          </el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -145,7 +130,6 @@ import download from '@/utils/download'
 import { dateFormatter } from '@/utils/formatTime'
 import * as DiyTemplateApi from '@/api/mall/promotion/diy/template'
 import DiyTemplateForm from './DiyTemplateForm.vue'
-import { DICT_TYPE } from '@/utils/dict'
 
 /** 装修模板 */
 defineOptions({ name: 'DiyTemplate' })
@@ -156,7 +140,9 @@ const { t } = useI18n() // 国际化
 const importRef = ref()
 const downloadingId = ref<number>()
 const handleDownload = async (row: DiyTemplateApi.DiyTemplateVO) => {
-  if (!row.id || downloadingId.value !== undefined) return
+  if (!row.id || downloadingId.value !== undefined) {
+    return
+  }
   downloadingId.value = row.id
   try {
     const data = await DiyTemplateApi.exportDiyTemplate(row.id)
@@ -214,19 +200,6 @@ const handleDelete = async (id: number) => {
     // 发起删除
     await DiyTemplateApi.deleteDiyTemplate(id)
     message.success(t('common.delSuccess'))
-    // 刷新列表
-    await getList()
-  } catch {}
-}
-
-/** 使用模板 */
-const handleUse = async (row: DiyTemplateApi.DiyTemplateVO) => {
-  try {
-    // 使用模板的二次确认
-    await message.confirm(`将「${row.name}」设为旧入口的默认模板？不会更改已发布的应用。`)
-    // 发起删除
-    await DiyTemplateApi.useDiyTemplate(row.id!)
-    message.success('已设为默认模板')
     // 刷新列表
     await getList()
   } catch {}

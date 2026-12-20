@@ -69,7 +69,7 @@ export const APP_LINK_GROUP_LIST = [
         path: '/pages/index/search'
       },
       {
-        name: '自定义页面',
+        name: '已发布页面',
         path: '/pages/index/page',
         type: APP_LINK_TYPE_ENUM.DIY_PAGE_DETAIL
       },

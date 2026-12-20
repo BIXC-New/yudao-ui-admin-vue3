@@ -34,6 +34,7 @@
             <el-button
               class="m-b-8px m-r-8px m-l-0px!"
               :type="isSameLink(appLink.path, activeAppLink.path) ? 'primary' : 'default'"
+              :disabled="appLink.type === APP_LINK_TYPE_ENUM.DIY_PAGE_DETAIL && !canReadPages"
               @click="handleAppLinkSelected(appLink)"
             >
               {{ appLink.name }}
@@ -44,10 +45,11 @@
     </div>
     <!-- 底部对话框操作按钮 -->
     <template #footer>
-      <el-button type="primary" @click="handleSubmit">确 定</el-button>
+      <el-button type="primary" :disabled="!canSubmit" @click="handleSubmit">确 定</el-button>
       <el-button @click="dialogVisible = false">取 消</el-button>
     </template>
   </Dialog>
+  <PublishedPageSelect ref="publishedPageRef" @select="handlePageSelected" />
   <Dialog v-model="detailSelectDialog.visible" title="" width="50%">
     <el-form class="min-h-200px">
       <el-form-item
@@ -71,6 +73,9 @@ import { ButtonInstance, ScrollbarInstance } from 'element-plus'
 import { split } from 'lodash-es'
 import ProductCategorySelect from '@/views/mall/product/category/components/ProductCategorySelect.vue'
 import { getUrlValue } from '@/utils'
+import { checkPermi } from '@/utils/permission'
+import { mallDecorationPermission } from '@/utils/mallDecorationAccess'
+import PublishedPageSelect from './PublishedPageSelect.vue'
 
 // APP 链接选择弹框
 defineOptions({ name: 'AppLinkSelectDialog' })
@@ -103,8 +108,29 @@ const open = (link: string) => {
 }
 defineExpose({ open })
 
+const publishedPageRef = ref<InstanceType<typeof PublishedPageSelect>>()
+const canReadPages = computed(
+  () =>
+    checkPermi([mallDecorationPermission.appQuery]) &&
+    checkPermi([mallDecorationPermission.pagePublishQuery])
+)
+const handlePageSelected = (pageKey: string) => {
+  // 使用相对当前商城应用的页面标识，不把来源应用绑定在可复用的模板上。
+  activeAppLink.value = {
+    name: '已发布页面',
+    path: '/pages/index/page?pageKey=' + encodeURIComponent(pageKey),
+    type: APP_LINK_TYPE_ENUM.DIY_PAGE_DETAIL
+  }
+}
+
 // 处理 APP 链接选中
 const handleAppLinkSelected = (appLink: AppLink) => {
+  if (appLink.type === APP_LINK_TYPE_ENUM.DIY_PAGE_DETAIL) {
+    if (canReadPages.value) {
+      void publishedPageRef.value?.open()
+    }
+    return
+  }
   // 只有不同链接时才更新（避免重复触发）
   if (!isSameLink(appLink.path, activeAppLink.value.path)) {
     // 如果新链接的 path 为空，则沿用当前 activeAppLink 的 path
@@ -129,7 +155,18 @@ const emit = defineEmits<{
   change: [link: string]
   appLinkChange: [appLink: AppLink]
 }>()
+const canSubmit = computed(() => {
+  const link = activeAppLink.value
+  return (
+    !!link.path &&
+    (link.type !== APP_LINK_TYPE_ENUM.DIY_PAGE_DETAIL ||
+      /^\/pages\/index\/page\?pageKey=[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(link.path))
+  )
+})
 const handleSubmit = () => {
+  if (!canSubmit.value) {
+    return
+  }
   dialogVisible.value = false
   emit('change', activeAppLink.value.path)
   emit('appLinkChange', activeAppLink.value)

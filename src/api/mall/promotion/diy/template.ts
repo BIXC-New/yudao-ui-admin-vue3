@@ -4,8 +4,6 @@ import type { DiyProperty, DiyPropertyUpdate } from './localization'
 
 export interface DiyTemplateVO extends DiyProperty {
   name: string
-  used: boolean
-  usedTime?: Date
   remark: string
   previewPicUrls: string[]
 }
@@ -37,11 +35,6 @@ export const updateDiyTemplate = async (data: DiyTemplateVO) => {
 // 删除装修模板
 export const deleteDiyTemplate = async (id: number) => {
   return await request.delete({ url: `/promotion/diy-template/delete?id=` + id })
-}
-
-// 使用装修模板
-export const useDiyTemplate = async (id: number) => {
-  return await request.put({ url: `/promotion/diy-template/use?id=` + id })
 }
 
 // 获得装修模板属性

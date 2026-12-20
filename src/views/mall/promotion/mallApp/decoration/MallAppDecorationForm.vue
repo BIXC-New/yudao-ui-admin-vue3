@@ -111,7 +111,11 @@ const edit = () => {
     return
   }
   emit('editing')
-  void router.push({ name: 'DiyTemplateDecorate', params: { id: templateId.value } })
+  void router.push({
+    name: 'DiyTemplateDecorate',
+    params: { id: templateId.value },
+    query: { mallAppId: props.app.id }
+  })
 }
 
 const publish = async () => {
