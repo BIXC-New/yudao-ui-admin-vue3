@@ -20,11 +20,12 @@ const labels = ['已领取', '已使用', '已失效', '领券中心']
 <style scoped>
 .account-preview {
   display: flex;
-  justify-content: space-around;
-  padding: 22px 0;
   min-height: 80px;
+  padding: 22px 0;
   box-sizing: border-box;
+  justify-content: space-around;
 }
+
 .account-preview > div {
   display: flex;
   align-items: center;
@@ -32,8 +33,9 @@ const labels = ['已领取', '已使用', '已失效', '领券中心']
   flex-direction: column;
   font-size: 11px;
 }
+
 .account-preview img {
-  height: 24px;
   width: 24px;
+  height: 24px;
 }
 </style>

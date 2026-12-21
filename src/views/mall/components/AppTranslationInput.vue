@@ -105,6 +105,7 @@ const localizedText = computed({
 .standalone > .target {
   display: contents;
 }
+
 .translation-pair {
   display: grid;
   width: 100%;
@@ -113,9 +114,11 @@ const localizedText = computed({
   gap: 16px;
   line-height: 24px;
 }
+
 .translation-pair > div {
   min-width: 0;
 }
+
 .caption {
   display: flex;
   align-items: center;
@@ -124,70 +127,84 @@ const localizedText = computed({
   font-size: 13px;
   color: var(--el-text-color-regular);
 }
+
 .caption span {
-  padding-inline: 6px;
-  border-radius: 4px;
-  background: var(--el-fill-color);
   font-size: 12px;
   line-height: 20px;
+  background: var(--el-fill-color);
+  border-radius: 4px;
+  padding-inline: 6px;
 }
+
 .preview {
-  box-sizing: border-box;
   min-height: 40px;
   padding: 8px 12px;
-  background: var(--el-fill-color-light);
-  border-radius: 8px;
+  font-size: 14px;
   color: var(--el-text-color-primary);
   white-space: pre-wrap;
+  background: var(--el-fill-color-light);
+  border-radius: 8px;
+  box-sizing: border-box;
   overflow-wrap: anywhere;
-  font-size: 14px;
 }
+
 .preview img {
   display: block;
   max-width: 100%;
   max-height: 150px;
   object-fit: contain;
 }
+
 .rich {
   max-height: 320px;
   overflow: auto;
   white-space: normal;
 }
+
 .rich:focus-visible {
   outline: 2px solid var(--el-color-primary);
 }
+
 .excerpt :deep(*) {
   margin: 0;
   font: inherit;
 }
+
 .excerpt :deep(p + p) {
   margin-top: 8px;
 }
+
 .empty,
 .excerpt:empty::before {
   color: var(--el-text-color-regular);
 }
+
 .excerpt:empty::before {
   content: '无可预览的文字';
 }
+
 .translation-pair :deep(.el-input__wrapper),
 .translation-pair :deep(.el-textarea__inner) {
-  box-sizing: border-box;
   min-height: 40px;
   border-radius: 8px;
+  box-sizing: border-box;
 }
+
 .translation-pair :deep(.el-textarea__inner) {
   padding: 8px 12px;
   line-height: 24px;
 }
+
 .translation-pair :deep(.el-textarea.is-show-word-limit .el-textarea__inner) {
   padding-bottom: 24px;
 }
+
 @container translation-panel (max-width: 520px) {
   .translation-pair {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
+
   .rich {
     max-height: 192px;
   }

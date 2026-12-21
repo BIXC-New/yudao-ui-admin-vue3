@@ -36,13 +36,7 @@ import { useAppStore } from '@/store/modules/app'
 import { ThemeSwitch } from '@/layout/components/ThemeSwitch'
 import { LocaleDropdown } from '@/layout/components/LocaleDropdown'
 
-import {
-  LoginForm,
-  MobileForm,
-  QrCodeForm,
-  SSOLoginVue,
-  ForgetPasswordForm
-} from './components'
+import { LoginForm, MobileForm, QrCodeForm, SSOLoginVue, ForgetPasswordForm } from './components'
 import { LoginStateEnum, useLoginState } from './components/useLogin'
 
 defineOptions({ name: 'Login' })
@@ -87,10 +81,10 @@ const prefixCls = getPrefixCls('login')
 }
 
 .login-visual {
+  color: white;
   background:
     linear-gradient(180deg, #081b3955, transparent 58%),
     #203553 url('@/assets/imgs/muxue-login-hero.webp') center 66% / cover;
-  color: white;
 }
 
 .visual-copy {
@@ -98,13 +92,13 @@ const prefixCls = getPrefixCls('login')
 
   .kicker {
     display: flex;
-    align-items: center;
-    gap: 14px;
-    color: #fdddb4;
     font:
       600 12px/1.5 system-ui,
       sans-serif;
     letter-spacing: 0.21em;
+    color: #fdddb4;
+    align-items: center;
+    gap: 14px;
   }
 
   img {
@@ -148,11 +142,11 @@ const prefixCls = getPrefixCls('login')
   margin: auto;
 
   :deep(h2) {
-    color: inherit;
     font-size: 30px;
     font-weight: 650;
-    text-align: left;
     line-height: 1.4;
+    color: inherit;
+    text-align: left;
   }
 
   :deep(.el-input__wrapper) {
@@ -168,10 +162,10 @@ const prefixCls = getPrefixCls('login')
   }
 
   :deep(.el-button) {
-    padding-inline: 6px;
-    border-radius: 10px;
-    white-space: normal;
     line-height: 1.25;
+    white-space: normal;
+    border-radius: 10px;
+    padding-inline: 6px;
   }
 
   :deep(.sign-in) {
@@ -186,16 +180,16 @@ const prefixCls = getPrefixCls('login')
   }
 
   :deep(.el-divider__text) {
-    padding-inline: 12px;
-    white-space: nowrap;
     color: var(--el-text-color-secondary);
+    white-space: nowrap;
     background-color: #fbfcfe;
+    padding-inline: 12px;
   }
 
   :deep(.anticon) {
     padding: 5px;
-    border-radius: 50%;
     color: var(--login-tool-color) !important;
+    border-radius: 50%;
 
     &:hover {
       background: #65a7e429;
@@ -214,12 +208,12 @@ const prefixCls = getPrefixCls('login')
   }
 
   .login-visual {
-    background-position:
-      center,
-      center 74%;
     background-image:
       linear-gradient(90deg, #0f2545ed, #102b4c55 70%, transparent),
       url('@/assets/imgs/muxue-login-hero.webp');
+    background-position:
+      center,
+      center 74%;
   }
 
   .visual-copy {
@@ -229,14 +223,17 @@ const prefixCls = getPrefixCls('login')
       width: 32px;
       border-radius: 9px;
     }
+
     .kicker {
       font-size: 10px;
       gap: 10px;
     }
+
     h1 {
       margin: 14px 0 0;
       font-size: 30px;
     }
+
     p {
       display: none;
     }
@@ -253,9 +250,11 @@ const prefixCls = getPrefixCls('login')
   .form-card :deep(h2) {
     font-size: 24px;
   }
+
   .form-card :deep(.el-button:not(.sign-in)) {
     font-size: 13px;
   }
+
   .form-card :deep(.el-checkbox__label),
   .form-card :deep(.el-link) {
     font-size: 13px;

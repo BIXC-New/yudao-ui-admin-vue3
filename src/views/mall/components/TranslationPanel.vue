@@ -45,15 +45,16 @@ watch(locale, (value) => sessionStorage.setItem(storageKey, value))
 </script>
 <style scoped>
 .translation-panel {
-  container: translation-panel / inline-size;
-  min-width: 0;
   width: 100%;
-  margin-block: 24px 16px;
-  text-align: left;
+  min-width: 0;
   font-size: 14px;
   line-height: 24px;
   color: var(--el-text-color-primary);
+  text-align: left;
+  container: translation-panel / inline-size;
+  margin-block: 24px 16px;
 }
+
 header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -62,63 +63,77 @@ header {
   padding-block: 16px;
   border-block: 1px solid var(--el-border-color-lighter);
 }
+
 .heading,
 .target {
   display: flex;
   align-items: center;
   gap: 8px;
 }
+
 .heading svg {
   color: var(--el-color-primary);
 }
+
 .heading h3 {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
   line-height: 24px;
 }
+
 .target {
   grid-column: 2;
   min-width: 0;
 }
+
 .target span {
   flex: none;
   font-size: 13px;
 }
+
 .translation-language {
   width: 184px;
   min-width: 0;
 }
+
 .translation-language :deep(.el-select__wrapper) {
   min-height: 40px;
   border-radius: 8px;
 }
+
 .fields {
   display: grid;
   gap: 24px;
   grid-template-columns: minmax(0, 1fr);
   padding-top: 24px;
 }
+
 .fields :deep(.el-form-item) {
-  margin: 0;
   min-width: 0;
+  margin: 0;
 }
+
 .fields :deep(.el-form-item__label) {
-  color: var(--el-text-color-primary);
   font-weight: 600;
+  color: var(--el-text-color-primary);
 }
+
 .fields :deep(.el-form-item__content) {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
 @container translation-panel (max-width: 520px) {
   header {
     grid-template-columns: minmax(0, 1fr);
   }
+
   .target {
     grid-area: auto;
     margin-top: 8px;
   }
+
   .translation-language {
     flex: 1;
   }
@@ -133,10 +148,12 @@ header {
   max-height: calc(100vh - 32px);
   max-height: calc(100dvh - 32px);
 }
+
 .mall-translation-dialog > .el-dialog__header,
 .mall-translation-dialog > .el-dialog__footer {
   flex: none;
 }
+
 .mall-translation-dialog > .el-dialog__body {
   min-height: 0;
   overflow: auto;

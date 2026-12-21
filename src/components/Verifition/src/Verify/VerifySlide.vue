@@ -473,25 +473,27 @@ const getPictrue = async () => {
 <style scoped>
 .verify-image-state {
   display: flex;
+  width: 100%;
+  height: 100%;
+  font: inherit;
+  color: var(--el-text-color-regular);
+  background: var(--el-fill-color-light);
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  width: 100%;
-  height: 100%;
-  color: var(--el-text-color-regular);
-  background: var(--el-fill-color-light);
-  font: inherit;
 }
+
 .verify-image-state button {
   padding: 4px 12px;
+  font: inherit;
+  color: var(--el-color-primary);
+  cursor: pointer;
+  background: var(--el-bg-color);
   border: 1px solid var(--el-border-color);
   border-radius: var(--el-border-radius-base);
-  color: var(--el-color-primary);
-  background: var(--el-bg-color);
-  font: inherit;
-  cursor: pointer;
 }
+
 .verify-refresh {
   border: 0;
 }

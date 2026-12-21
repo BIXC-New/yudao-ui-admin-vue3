@@ -20,11 +20,12 @@ const labels = ['待付款', '待收货', '待评价', '售后单', '全部订�
 <style scoped>
 .account-preview {
   display: flex;
-  justify-content: space-around;
-  padding: 22px 0;
   min-height: 80px;
+  padding: 22px 0;
   box-sizing: border-box;
+  justify-content: space-around;
 }
+
 .account-preview > div {
   display: flex;
   align-items: center;
@@ -32,8 +33,9 @@ const labels = ['待付款', '待收货', '待评价', '售后单', '全部订�
   flex-direction: column;
   font-size: 11px;
 }
+
 .account-preview img {
-  height: 24px;
   width: 24px;
+  height: 24px;
 }
 </style>

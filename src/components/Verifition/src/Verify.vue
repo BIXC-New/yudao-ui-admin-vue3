@@ -176,10 +176,10 @@ export default {
 }
 
 .verifybox-login {
+  font-family: inherit;
   color: var(--el-text-color-primary);
   background-color: var(--el-bg-color-overlay);
   border-color: var(--el-border-color);
-  font-family: inherit;
 }
 
 .verifybox-login .verifybox-top {

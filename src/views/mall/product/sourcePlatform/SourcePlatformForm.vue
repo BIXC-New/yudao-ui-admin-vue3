@@ -229,39 +229,45 @@ const submitForm = async () => {
   container-type: inline-size;
   padding: 8px 16px 24px;
 }
+
 .form-section {
   display: grid;
   grid-template-columns: 160px minmax(0, 1fr);
   gap: 24px;
 }
+
 .form-section + .form-section {
-  margin-top: 24px;
   padding-top: 24px;
+  margin-top: 24px;
   border-top: 1px solid var(--el-border-color-lighter);
 }
+
 .form-section header {
   display: grid;
   align-content: start;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
+
 .form-section h3 {
   margin: 0;
-  line-height: 24px;
-  color: var(--el-text-color-primary);
   font-size: 16px;
   font-weight: 600;
+  line-height: 24px;
+  color: var(--el-text-color-primary);
 }
+
 .form-section p,
 .platform-form small,
 .mode-options :deep(.el-radio__label span) {
-  grid-column: 1 / -1;
   margin: 0;
-  line-height: 20px;
-  color: var(--el-text-color-regular);
   font-size: 13px;
   font-weight: 400;
+  line-height: 20px;
+  color: var(--el-text-color-regular);
+  grid-column: 1 / -1;
 }
+
 .fields,
 .mode-options {
   display: grid;
@@ -270,85 +276,103 @@ const submitForm = async () => {
   width: 100%;
   min-width: 0;
 }
+
 .fields .wide {
   grid-column: 1 / -1;
 }
+
 .fields .el-form-item {
   min-width: 0;
   margin: 0;
 }
+
 .fields :deep(.el-form-item__content) {
   min-width: 0;
 }
+
 .fields :deep(.el-input-number) {
   width: 100%;
 }
+
 .fields :deep(.el-textarea__inner) {
   overflow-wrap: anywhere;
   padding: 8px 12px;
 }
+
 .fields small {
   margin-top: 8px;
 }
+
 .mode-options .el-radio {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0;
   height: 100%;
   min-width: 0;
   padding: 16px;
-  border-radius: 8px;
-  border: 1px solid var(--el-border-color);
-  background: var(--el-bg-color);
+  margin: 0;
   white-space: normal;
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color);
+  border-radius: 8px;
   box-sizing: border-box;
+  align-items: flex-start;
+  gap: 8px;
 }
+
 .mode-options .el-radio.is-checked {
   background: var(--el-color-primary-light-9);
   border-color: var(--el-color-primary);
 }
+
 .mode-options .el-radio:focus-within {
   outline: 2px solid var(--el-color-primary);
   outline-offset: 2px;
 }
+
 .mode-options :deep(.el-radio__input) {
   display: flex;
   align-items: center;
   height: 24px;
 }
+
 .mode-options :deep(.el-radio__label) {
   display: grid;
-  padding: 0;
   min-width: 0;
+  padding: 0;
 }
+
 .form-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
 }
+
 .form-actions .el-button {
   min-width: 80px;
   margin: 0;
 }
+
 @container (max-width: 704px) {
   .form-section {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
 }
+
 @container (max-width: 504px) {
   .fields,
   .mode-options {
     grid-template-columns: minmax(0, 1fr);
   }
+
   .mode-options {
     gap: 8px;
   }
+
   .mode-options .el-radio {
     padding: 8px 16px;
   }
 }
+
 @media (max-width: 640px) {
   .platform-form {
     padding-inline: 8px;

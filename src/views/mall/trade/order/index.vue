@@ -5,11 +5,7 @@
   <!-- 搜索 -->
   <ContentWrap class="mall-surface mall-search">
     <h2 class="mall-page-title">交易订单</h2>
-    <el-form
-      ref="queryFormRef"
-      label-position="left" data-horizontal-fields
-      :model="queryParams"
-    >
+    <el-form ref="queryFormRef" label-position="left" data-horizontal-fields :model="queryParams">
       <el-form-item label="订单状态" prop="status">
         <el-select v-model="queryParams.status" class="!w-280px" clearable placeholder="全部">
           <el-option
@@ -390,8 +386,8 @@ onMounted(async () => {
 
   &__button {
     min-height: 28px;
-    margin: 0;
     padding: 0;
+    margin: 0;
     white-space: nowrap;
   }
 

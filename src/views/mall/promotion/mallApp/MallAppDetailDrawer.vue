@@ -228,11 +228,13 @@ defineExpose({ open })
 :global(.mall-app-detail-header) {
   margin-bottom: 0;
 }
+
 .mall-app-detail {
   display: grid;
   gap: 14px;
   min-width: 0;
 }
+
 .detail-card {
   display: grid;
   gap: 12px;
@@ -242,9 +244,11 @@ defineExpose({ open })
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 12px;
 }
+
 .detail-identity {
   background: var(--el-fill-color-light);
 }
+
 .detail-heading,
 .detail-error,
 .detail-channels {
@@ -253,24 +257,29 @@ defineExpose({ open })
   gap: 8px 12px;
   align-items: center;
 }
+
 .detail-heading {
   justify-content: space-between;
 }
+
 .detail-heading :deep(.el-tag--info),
 .detail-channels :deep(.el-tag--info) {
   --el-tag-text-color: var(--el-text-color-regular);
 }
+
 .detail-heading h3 {
   min-width: 0;
   margin: 0;
-  color: var(--el-text-color-primary);
-  overflow-wrap: anywhere;
   font-size: 15px;
   font-weight: 600;
+  color: var(--el-text-color-primary);
+  overflow-wrap: anywhere;
 }
+
 .detail-identity h3 {
   font-size: 18px;
 }
+
 .detail-fields {
   display: grid;
   grid-template-columns: 78px minmax(0, 1fr);
@@ -279,26 +288,32 @@ defineExpose({ open })
   margin: 0;
   font-size: 14px;
 }
+
 .detail-fields dt,
 .detail-status {
   color: var(--el-text-color-regular);
 }
+
 .detail-fields dd {
   min-width: 0;
   margin: 0;
   color: var(--el-text-color-primary);
   overflow-wrap: anywhere;
 }
+
 .detail-status {
   margin: 0;
 }
+
 .detail-error {
   color: var(--el-text-color-regular);
 }
+
 @media (max-width: 420px) {
   .detail-card {
     padding: 12px;
   }
+
   .detail-fields {
     gap: 8px 12px;
   }

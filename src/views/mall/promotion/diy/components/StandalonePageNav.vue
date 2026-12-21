@@ -26,29 +26,29 @@ const title = computed(() => (props.material && !showTabs.value ? '页面素材'
 <style scoped>
 .standalone-page-nav {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
   width: fit-content;
   max-width: 100%;
-  margin-bottom: 16px;
   padding: 4px;
+  margin-bottom: 16px;
+  background: var(--el-fill-color-light);
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 8px;
-  background: var(--el-fill-color-light);
+  flex-wrap: wrap;
+  gap: 4px;
 }
 
 .standalone-page-nav a {
   padding: 8px 14px;
-  border-radius: 6px;
-  color: var(--el-text-color-regular);
   font-weight: 500;
   line-height: 20px;
+  color: var(--el-text-color-regular);
+  border-radius: 6px;
 }
 
 .standalone-page-nav a:hover,
 .standalone-page-nav .router-link-exact-active {
-  background: var(--el-color-primary-light-9);
   color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
 }
 
 .standalone-page-nav a:focus-visible {

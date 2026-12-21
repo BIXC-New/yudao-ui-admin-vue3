@@ -216,55 +216,67 @@ onMounted(reload)
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-
   color: var(--el-text-color-primary);
 }
+
 .quota-input :deep(.el-form-item__error) {
   color: var(--el-color-primary);
 }
+
 .quota-input.is-error :deep(.el-input__wrapper) {
   box-shadow: 0 0 0 1px var(--el-color-primary) inset;
 }
+
 .quota-panel {
   container-type: inline-size;
 }
+
 .quota-toolbar {
   margin-bottom: 20px;
   flex-wrap: wrap;
 }
+
 .quota-toolbar h3 {
   margin: 0;
   font-size: 18px;
 }
+
 .quota-compact {
   display: none;
   padding: 0;
   margin: 0;
   list-style: none;
 }
+
 .quota-compact li {
   border-top: 1px solid var(--el-border-color-lighter);
   padding-block: 14px;
 }
+
 .quota-pair {
   margin-top: 8px;
   font-size: var(--el-font-size-base);
 }
+
 .quota-pair > :first-child {
   color: var(--el-text-color-regular);
   flex-shrink: 0;
 }
+
 .quota-pair > :last-child {
   text-align: end;
   overflow-wrap: anywhere;
 }
+
 .quota-heading strong {
   overflow-wrap: anywhere;
 }
+
 @container (max-width: 560px) {
   .quota-compact {
     display: block;
   }
+
   .quota-table {
     display: none;
   }

@@ -93,7 +93,9 @@
     <el-table-column label="配送单号" min-width="180">
       <template #default="{ row }">
         <div v-if="row.logisticsNo">运单号 {{ row.logisticsNo }}</div>
-        <div v-if="row.platformOrderId" class="text-info break-all">平台单号 {{ row.platformOrderId }}</div>
+        <div v-if="row.platformOrderId" class="text-info break-all"
+          >平台单号 {{ row.platformOrderId }}</div
+        >
         <div v-if="row.requestNo" class="text-info break-all">商家 {{ row.requestNo }}</div>
         <div v-if="row.platformTaskId" class="text-info break-all"
           >平台 {{ row.platformTaskId }}</div
@@ -128,7 +130,10 @@
     <el-table-column label="操作" fixed="right" min-width="130">
       <template #default="{ row }">
         <el-button
-          v-if="(row.deliveryType === 3 || row.platformTaskId) && ['ACCEPTED', 'UNKNOWN', 'CONFLICT'].includes(row.status)"
+          v-if="
+            (row.deliveryType === 3 || row.platformTaskId) &&
+            ['ACCEPTED', 'UNKNOWN', 'CONFLICT'].includes(row.status)
+          "
           v-hasPermi="['trade:order:update']"
           link
           type="primary"
@@ -296,8 +301,9 @@ const release = async (row: ShipmentLog) => {
 onMounted(async () => {
   await Promise.all([
     getList(),
-    Promise.all([AutoDeliveryApi.getProviders(), AutoDeliveryApi.getLocalProviders()])
-      .then(([express, local]) => (providers.value = [...express, ...local]))
+    Promise.all([AutoDeliveryApi.getProviders(), AutoDeliveryApi.getLocalProviders()]).then(
+      ([express, local]) => (providers.value = [...express, ...local])
+    )
   ])
 })
 </script>
@@ -307,9 +313,11 @@ onMounted(async () => {
 .delivery-log-filters {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
 }
+
 .delivery-log-filters :deep(.el-form-item__label) {
   width: 98px;
 }
+
 .delivery-log-time :deep(.el-range-input) {
   min-width: 0;
 }

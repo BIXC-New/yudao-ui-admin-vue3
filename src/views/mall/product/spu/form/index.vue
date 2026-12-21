@@ -399,32 +399,38 @@ onMounted(async () => {
   background: var(--el-fill-color-lighter);
   border-radius: 12px;
 }
+
 .source-import h3 {
   margin: 0;
   font-size: 16px;
   line-height: 24px;
   color: var(--el-text-color-primary);
 }
+
 .source-import p {
   margin: 8px 0 16px;
-  color: var(--el-text-color-regular);
   font-size: 13px;
   line-height: 20px;
+  color: var(--el-text-color-regular);
 }
+
 .source-tools {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 16px;
 }
+
 .source-tools > .el-select {
   flex: 1 1 192px;
   min-width: 0;
 }
+
 .source-tools > .el-input {
   flex: 2 1 280px;
   min-width: 0;
 }
+
 .source-tools > .el-checkbox {
   margin-right: 0;
 }

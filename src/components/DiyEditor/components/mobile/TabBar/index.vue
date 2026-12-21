@@ -75,22 +75,22 @@ const iconMap: Record<string, string> = {
 
   .tab-bar-bg {
     display: flex;
+    min-height: 56px;
+    padding: 6px 12px;
+    box-sizing: border-box;
     flex-direction: row;
     align-items: center;
     justify-content: space-around;
-    min-height: 56px;
-    box-sizing: border-box;
-    padding: 6px 12px;
 
     .tab-bar-item {
       display: flex;
       width: 100%;
       min-width: 0;
+      overflow: hidden;
       font-size: 12px;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      overflow: hidden;
 
       :deep(img),
       .el-icon {
@@ -104,9 +104,9 @@ const iconMap: Record<string, string> = {
         max-width: 100%;
         margin-top: 3px;
         overflow: hidden;
+        line-height: 16px;
         text-overflow: ellipsis;
         white-space: nowrap;
-        line-height: 16px;
       }
     }
   }

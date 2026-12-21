@@ -304,14 +304,17 @@ onMounted(async () => {
   gap: 8px;
   font-size: 13px;
 }
+
 .channel-group + .channel-group {
   margin-top: 8px;
 }
+
 .channel-group > div {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
 }
+
 .merchant-table .channel-group :deep(.el-button + .el-button) {
   margin: 0;
 }

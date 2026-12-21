@@ -668,21 +668,23 @@ $toolbar-height: 42px;
 
 <style lang="scss">
 .shop-theme-preview .phone-container {
-  background-color: var(--ui-BG-1) !important;
-  color: var(--ui-TC);
   line-height: 1.55;
+  color: var(--ui-TC);
+  background-color: var(--ui-BG-1) !important;
 }
+
 .shop-theme-preview .phone-container .component > div:first-child,
 .shop-theme-preview .phone-container .bg-white {
-  background: var(--ui-BG) !important;
   color: var(--ui-TC);
+  background: var(--ui-BG) !important;
 }
+
 .shop-theme-preview .phone-container .truncate.text-14px {
-  white-space: normal;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
   min-height: 40px;
   overflow: hidden;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 </style>

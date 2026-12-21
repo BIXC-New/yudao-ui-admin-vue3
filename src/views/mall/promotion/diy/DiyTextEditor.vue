@@ -59,11 +59,13 @@ function apply() {
   border-bottom: 1px solid var(--el-border-color-lighter);
   overflow-wrap: anywhere;
 }
+
 small {
   display: block;
-  color: var(--el-text-color-regular);
   margin-bottom: 4px;
+  color: var(--el-text-color-regular);
 }
+
 @media (max-width: 540px) {
   .diy-text {
     grid-template-columns: minmax(0, 1fr);

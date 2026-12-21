@@ -233,24 +233,28 @@ onMounted(async () => {
 
 <style scoped>
 .product-fields h3 {
-  margin: 24px 0 16px;
-  border-top: 1px solid var(--el-border-color-lighter);
   padding-top: 24px;
-  color: var(--el-text-color-primary);
+  margin: 24px 0 16px;
   font-size: 16px;
+  color: var(--el-text-color-primary);
+  border-top: 1px solid var(--el-border-color-lighter);
 }
+
 .product-fields :deep(.el-form-item__content) {
   min-width: 0;
 }
+
 .product-fields :deep(.el-form-item) {
   margin-bottom: 24px;
 }
+
 .product-fields :deep(.el-input),
 .product-fields :deep(.el-select),
 .product-fields :deep(.el-textarea),
 .product-fields :deep(.el-cascader) {
   max-width: 100%;
 }
+
 .source-url {
   display: flex;
   align-items: center;
