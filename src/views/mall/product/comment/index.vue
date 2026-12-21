@@ -4,11 +4,7 @@
   <ContentWrap class="mall-surface mall-search">
     <h2 class="mall-page-title">商品评价</h2>
     <!-- 搜索工作栏 -->
-    <el-form
-      :model="queryParams"
-      ref="queryFormRef"
-      label-position="left" data-horizontal-fields
-    >
+    <el-form :model="queryParams" ref="queryFormRef" label-position="left" data-horizontal-fields>
       <el-form-item label="回复状态" prop="replyStatus">
         <el-select v-model="queryParams.replyStatus" class="!w-240px">
           <el-option label="已回复" :value="true" />

@@ -79,7 +79,12 @@ const open = async (configId?: number) => {
   try {
     if (configId != null) {
       const config = await LocalProviderApi.getConfig(configId)
-      form.value = { provider: config.provider, name: config.name, enabled: config.enabled, apiKey: '' }
+      form.value = {
+        provider: config.provider,
+        name: config.name,
+        enabled: config.enabled,
+        apiKey: ''
+      }
       apiKeyConfigured.value = config.apiKeyConfigured
     }
     await nextTick()

@@ -2,11 +2,7 @@
   <!-- 搜索工作栏 -->
   <ContentWrap class="mall-surface mall-search">
     <h2 class="mall-page-title">属性值</h2>
-    <el-form
-      :model="queryParams"
-      ref="queryFormRef"
-      label-position="left" data-horizontal-fields
-    >
+    <el-form :model="queryParams" ref="queryFormRef" label-position="left" data-horizontal-fields>
       <el-form-item label="属性项" prop="propertyId">
         <el-select v-model="queryParams.propertyId" class="!w-240px" disabled>
           <el-option

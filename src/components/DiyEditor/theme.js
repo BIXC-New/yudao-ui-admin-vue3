@@ -42,9 +42,16 @@ function contrast(first, second) {
 }
 
 function blend(first, second, amount) {
-  return '#' + rgb(first).map((value, index) =>
-    Math.round(value + (rgb(second)[index] - value) * amount).toString(16).padStart(2, '0'),
-  ).join('')
+  return (
+    '#' +
+    rgb(first)
+      .map((value, index) =>
+        Math.round(value + (rgb(second)[index] - value) * amount)
+          .toString(16)
+          .padStart(2, '0')
+      )
+      .join('')
+  )
 }
 
 function readableAccent(primary, background) {

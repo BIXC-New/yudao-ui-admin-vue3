@@ -4,11 +4,7 @@
   <ContentWrap class="mall-surface mall-search">
     <h2 class="mall-page-title">营销文章</h2>
     <!-- 搜索工作栏 -->
-    <el-form
-      ref="queryFormRef"
-      label-position="left" data-horizontal-fields
-      :model="queryParams"
-    >
+    <el-form ref="queryFormRef" label-position="left" data-horizontal-fields :model="queryParams">
       <el-form-item label="文章分类" prop="categoryId">
         <el-select
           v-model="queryParams.categoryId"

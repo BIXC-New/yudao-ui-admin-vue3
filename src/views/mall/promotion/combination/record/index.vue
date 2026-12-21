@@ -71,11 +71,7 @@
   <!-- 搜索工作栏 -->
   <ContentWrap class="mall-surface mall-search">
     <h2 class="mall-page-title">拼团记录</h2>
-    <el-form
-      ref="queryFormRef"
-      label-position="left" data-horizontal-fields
-      :model="queryParams"
-    >
+    <el-form ref="queryFormRef" label-position="left" data-horizontal-fields :model="queryParams">
       <el-form-item label="创建时间" prop="createTime">
         <el-date-picker
           v-model="queryParams.createTime"

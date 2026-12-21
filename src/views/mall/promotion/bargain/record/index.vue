@@ -4,11 +4,7 @@
   <ContentWrap class="mall-surface mall-search">
     <h2 class="mall-page-title">砍价记录</h2>
     <!-- 搜索工作栏 -->
-    <el-form
-      :model="queryParams"
-      ref="queryFormRef"
-      label-position="left" data-horizontal-fields
-    >
+    <el-form :model="queryParams" ref="queryFormRef" label-position="left" data-horizontal-fields>
       <el-form-item label="砍价状态" prop="status">
         <el-select
           v-model="queryParams.status"

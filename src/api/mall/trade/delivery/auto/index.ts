@@ -99,7 +99,8 @@ const localStatusText: Record<string, string> = {
 }
 
 export const getShipmentStatusText = (log: ShipmentLog) =>
-  (log.deliveryType === 3 && localStatusText[log.platformStatus || '']) || shipmentStatusText[log.status]
+  (log.deliveryType === 3 && localStatusText[log.platformStatus || '']) ||
+  shipmentStatusText[log.status]
 
 const baseUrl = '/trade/delivery/auto'
 

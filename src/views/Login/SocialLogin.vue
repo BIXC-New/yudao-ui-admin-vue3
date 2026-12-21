@@ -51,7 +51,8 @@
               :model="loginData.loginForm"
               :rules="LoginRules"
               class="login-form"
-              label-position="left" data-horizontal-fields
+              label-position="left"
+              data-horizontal-fields
               label-width="120px"
               size="large"
             >
@@ -236,7 +237,8 @@ const loginData = reactive({
 let loginPending = false
 // 先验证表单并确定租户，再申请该租户的一次性密码登录凭证。
 let captchaOpening = false
-let captchaAccount: { tenantName: string; username: string; tenantId: unknown; required: boolean } | undefined
+let captchaAccount:
+  { tenantName: string; username: string; tenantId: unknown; required: boolean } | undefined
 const getCode = async () => {
   if (authUtil.getAccessToken() || loginPending || captchaOpening) return
   captchaOpening = true
@@ -245,11 +247,19 @@ const getCode = async () => {
     if (!valid || !getShow.value) return
     const { tenantName, username } = loginData.loginForm
     await getTenantId()
-    if (authUtil.getAccessToken() || !getShow.value || tenantName !== loginData.loginForm.tenantName ||
-      username !== loginData.loginForm.username) return
+    if (
+      authUtil.getAccessToken() ||
+      !getShow.value ||
+      tenantName !== loginData.loginForm.tenantName ||
+      username !== loginData.loginForm.username
+    )
+      return
     const tenantId = authUtil.getTenantId()
-    const stillCurrent = () => getShow.value && !authUtil.getAccessToken() &&
-      tenantName === loginData.loginForm.tenantName && username === loginData.loginForm.username &&
+    const stillCurrent = () =>
+      getShow.value &&
+      !authUtil.getAccessToken() &&
+      tenantName === loginData.loginForm.tenantName &&
+      username === loginData.loginForm.username &&
       tenantId === authUtil.getTenantId()
     const required = await LoginApi.getImageCaptchaRequired()
     if (!stillCurrent()) return
@@ -319,37 +329,53 @@ const tryLogin = async () => {
 
 // 登录
 const handleLogin = async ({ captchaVerification }: { captchaVerification?: string }) => {
-  if (authUtil.getAccessToken() || loginPending || !captchaAccount ||
-    !imageCaptchaSatisfied(captchaAccount.required, captchaVerification)) return
+  if (
+    authUtil.getAccessToken() ||
+    loginPending ||
+    !captchaAccount ||
+    !imageCaptchaSatisfied(captchaAccount.required, captchaVerification)
+  )
+    return
   const verifiedAccount = captchaAccount
   captchaAccount = undefined
-  if (verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
+  if (
+    verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
     verifiedAccount.tenantId !== authUtil.getTenantId() ||
-    verifiedAccount.username !== loginData.loginForm.username) return
+    verifiedAccount.username !== loginData.loginForm.username
+  )
+    return
   loginPending = true
   loginLoading.value = true
   try {
     const data = await validForm().catch(() => false)
-    if (authUtil.getAccessToken() || !data || !loginPassword.value || !getShow.value ||
+    if (
+      authUtil.getAccessToken() ||
+      !data ||
+      !loginPassword.value ||
+      !getShow.value ||
       verifiedAccount.tenantId !== authUtil.getTenantId() ||
       verifiedAccount.tenantName !== loginData.loginForm.tenantName ||
-      verifiedAccount.username !== loginData.loginForm.username) {
+      verifiedAccount.username !== loginData.loginForm.username
+    ) {
       return
     }
 
     let redirect = socialRedirect
 
     const loginDataLoginForm = { ...loginData.loginForm }
-    const pending = LoginApi.login({
-      // 账号密码登录
-      username: loginDataLoginForm.username,
-      password: loginPassword.value,
-      ...(verifiedAccount.required ? { captchaVerification } : {}),
-      // 社交登录
-      socialCode,
-      socialState,
-      socialType
-    }, verifiedAccount.required)
+    const pending = LoginApi.login(
+      {
+        // 账号密码登录
+        username: loginDataLoginForm.username,
+        password: loginPassword.value,
+        ...(verifiedAccount.required ? { captchaVerification } : {}),
+        // 社交登录
+        socialCode,
+        socialState,
+        socialType
+      },
+      verifiedAccount.required
+    )
     loginPassword.value = ''
     const res = await pending
     if (!res) {

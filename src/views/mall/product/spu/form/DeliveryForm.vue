@@ -37,7 +37,12 @@
         filterable
         placeholder="请选择已启用同城配送的门店"
       >
-        <el-option v-for="store in localStores" :key="store.id" :label="store.name" :value="store.id!" />
+        <el-option
+          v-for="store in localStores"
+          :key="store.id"
+          :label="store.name"
+          :value="store.id!"
+        />
       </el-select>
     </el-form-item>
   </el-form>

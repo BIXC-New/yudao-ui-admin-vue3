@@ -28,12 +28,14 @@ export interface SourcePlatformSimpleVO {
 }
 
 // 查询第三方货源平台配置分页
-export const getSourcePlatformPage = (params: PageParam & {
-  name?: string
-  platformCode?: string
-  fetchMode?: number
-  status?: number
-}) => {
+export const getSourcePlatformPage = (
+  params: PageParam & {
+    name?: string
+    platformCode?: string
+    fetchMode?: number
+    status?: number
+  }
+) => {
   return request.get({ url: '/product/source-platform/page', params })
 }
 

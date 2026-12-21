@@ -4,11 +4,7 @@
   <ContentWrap class="mall-surface mall-search">
     <h2 class="mall-page-title">分销用户</h2>
     <!-- 搜索工作栏 -->
-    <el-form
-      ref="queryFormRef"
-      label-position="left" data-horizontal-fields
-      :model="queryParams"
-    >
+    <el-form ref="queryFormRef" label-position="left" data-horizontal-fields :model="queryParams">
       <el-form-item label="推广员编号" prop="bindUserId">
         <el-input
           v-model="queryParams.bindUserId"

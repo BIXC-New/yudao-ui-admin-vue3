@@ -248,9 +248,19 @@
           {{ formData.receiverAreaName }} {{ formData.receiverDetailAddress }}
         </el-descriptions-item>
         <el-descriptions-item label="同城配送">
-          <span>{{ latestShipment ? AutoDeliveryApi.getShipmentStatusText(latestShipment)
-            : formData.payStatus ? '待下单' : '待付款' }}</span>
-          <el-button class="ml-8px" link type="primary" @click="formData.id && autoLogRef?.open(formData.id)">
+          <span>{{
+            latestShipment
+              ? AutoDeliveryApi.getShipmentStatusText(latestShipment)
+              : formData.payStatus
+                ? '待下单'
+                : '待付款'
+          }}</span>
+          <el-button
+            class="ml-8px"
+            link
+            type="primary"
+            @click="formData.id && autoLogRef?.open(formData.id)"
+          >
             下单日志
           </el-button>
         </el-descriptions-item>
@@ -298,7 +308,12 @@
 
   <!-- 各种操作的弹窗 -->
   <ContentWrap v-if="formData.canSyncPaid || formData.verifiedPayRefundId">
-    <el-button v-if="formData.canSyncPaid" :loading="syncingPaid" type="primary" @click="handleSyncPaid">
+    <el-button
+      v-if="formData.canSyncPaid"
+      :loading="syncingPaid"
+      type="primary"
+      @click="handleSyncPaid"
+    >
       同步收款状态
     </el-button>
     <el-button
@@ -450,7 +465,10 @@ const props = defineProps({
 const id = parseId(params.id || props.id)
 const getDetail = async () => {
   if (id) {
-    const res = (await TradeOrderApi.getOrder(id, parseId(route.query.refundId))) as TradeOrderApi.OrderVO
+    const res = (await TradeOrderApi.getOrder(
+      id,
+      parseId(route.query.refundId)
+    )) as TradeOrderApi.OrderVO
     // 没有表单信息则关闭页面返回
     if (!res) {
       message.error('交易订单不存在')
@@ -503,8 +521,13 @@ const getTrack = async () => {
   }
 }
 const getShipmentStatus = async () => {
-  if (formData.value.id == null || ![DeliveryTypeEnum.EXPRESS.type, DeliveryTypeEnum.LOCAL.type]
-    .includes(formData.value.deliveryType ?? 0)) return
+  if (
+    formData.value.id == null ||
+    ![DeliveryTypeEnum.EXPRESS.type, DeliveryTypeEnum.LOCAL.type].includes(
+      formData.value.deliveryType ?? 0
+    )
+  )
+    return
   const data = await AutoDeliveryApi.getOrderShipmentStatus(formData.value.id)
   autoShipmentEnabled.value = data.enabled
   latestShipment.value = data.latest ?? undefined

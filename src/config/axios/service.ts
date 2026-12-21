@@ -397,9 +397,8 @@ service.interceptors.response.use(
 )
 
 // 独立详情区块可自行显示读取错误。仅调用方显式开启的 GET 使用，不改变登录续期或其它请求。
-const handlesOwnReadError = (
-  config?: InternalAxiosRequestConfig & { deferReadError?: boolean }
-) => config?.method === 'get' && config.deferReadError === true
+const handlesOwnReadError = (config?: InternalAxiosRequestConfig & { deferReadError?: boolean }) =>
+  config?.method === 'get' && config.deferReadError === true
 const deferredReadError = (status?: number) =>
   Object.assign(new Error('Read request failed'), { status })
 

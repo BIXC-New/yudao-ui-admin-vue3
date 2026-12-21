@@ -21,7 +21,9 @@
       </el-table-column>
       <el-table-column label="状态" width="110" align="center">
         <template #default="{ row }">
-          <el-tag :type="row.enabled ? 'success' : 'info'">{{ row.enabled ? '启用' : '停用' }}</el-tag>
+          <el-tag :type="row.enabled ? 'success' : 'info'">{{
+            row.enabled ? '启用' : '停用'
+          }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column label="操作" width="100" align="center" fixed="right">
@@ -31,7 +33,8 @@
             link
             type="primary"
             @click="formRef?.open(row.id)"
-          >编辑</el-button>
+            >编辑</el-button
+          >
         </template>
       </el-table-column>
     </el-table>

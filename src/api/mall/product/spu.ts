@@ -157,6 +157,7 @@ export const importPreviewSpu = (data: SpuImportReqVO): Promise<SpuImportRespVO>
 
 export const batchUpdateStatus = (data: { ids: number[]; status: number }) => {
   return request.put<{ updatedCount: number; unchangedCount: number }>({
-    url: '/product/spu/batch-update-status', data
+    url: '/product/spu/batch-update-status',
+    data
   })
 }

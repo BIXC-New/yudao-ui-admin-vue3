@@ -4,11 +4,7 @@
   <!-- 搜索工作栏 -->
   <ContentWrap class="mall-surface mall-search">
     <h2 class="mall-page-title">优惠券模板</h2>
-    <el-form
-      ref="queryFormRef"
-      label-position="left" data-horizontal-fields
-      :model="queryParams"
-    >
+    <el-form ref="queryFormRef" label-position="left" data-horizontal-fields :model="queryParams">
       <el-form-item label="优惠券名称" prop="name">
         <el-input
           v-model="queryParams.name"

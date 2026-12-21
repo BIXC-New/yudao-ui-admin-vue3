@@ -5,7 +5,8 @@
     :model="resetPasswordData"
     :rules="rules"
     class="login-form"
-    label-position="left" data-horizontal-fields
+    label-position="left"
+    data-horizontal-fields
     label-width="120px"
     size="large"
   >
@@ -202,7 +203,8 @@ const redirect = ref<string>('')
 
 // 获取验证码
 let openingSms = false
-let smsAccount: { mobile: string; tenantName: string; tenantId: unknown; required: boolean } | undefined
+let smsAccount:
+  { mobile: string; tenantName: string; tenantId: unknown; required: boolean } | undefined
 const getCode = async () => {
   if (openingSms || !getShow.value || mobileCodeTimer.value > 0) return
   openingSms = true
@@ -211,8 +213,13 @@ const getCode = async () => {
     if (resetPasswordData.tenantEnable === 'true') await getTenantId()
     const tenantId = authUtil.getTenantId()
     const required = await LoginApi.getImageCaptchaRequired()
-    if (!getShow.value || mobile !== resetPasswordData.mobile || tenantName !== resetPasswordData.tenantName ||
-      tenantId !== authUtil.getTenantId()) return
+    if (
+      !getShow.value ||
+      mobile !== resetPasswordData.mobile ||
+      tenantName !== resetPasswordData.tenantName ||
+      tenantId !== authUtil.getTenantId()
+    )
+      return
     smsAccount = { mobile, tenantName, tenantId, required }
     captchaMounted.value = required
     if (!required) {
@@ -229,9 +236,15 @@ const getCode = async () => {
 const getSmsCode = async ({ captchaVerification }: { captchaVerification?: string }) => {
   const account = smsAccount
   smsAccount = undefined
-  if (!getShow.value || !account || account.mobile !== resetPasswordData.mobile ||
-    account.tenantName !== resetPasswordData.tenantName || account.tenantId !== authUtil.getTenantId() ||
-    !imageCaptchaSatisfied(account.required, captchaVerification)) return
+  if (
+    !getShow.value ||
+    !account ||
+    account.mobile !== resetPasswordData.mobile ||
+    account.tenantName !== resetPasswordData.tenantName ||
+    account.tenantId !== authUtil.getTenantId() ||
+    !imageCaptchaSatisfied(account.required, captchaVerification)
+  )
+    return
   smsVO.captchaVerification = account.required ? captchaVerification! : ''
   smsVO.mobile = account.mobile
   await sendSmsCode(smsVO).then(async () => {

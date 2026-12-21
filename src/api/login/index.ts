@@ -33,10 +33,12 @@ export interface SmsLoginVO {
 
 // 登录
 export const getImageCaptchaRequired = () =>
-  readImageCaptchaPolicy(() => request.get<unknown>({
-    url: '/system/auth/login-captcha/policy',
-    headers: { isToken: false, isVisitTenant: false }
-  }))
+  readImageCaptchaPolicy(() =>
+    request.get<unknown>({
+      url: '/system/auth/login-captcha/policy',
+      headers: { isToken: false, isVisitTenant: false }
+    })
+  )
 
 export const login = (data: UserLoginVO, captchaRequired = true) => {
   if (!imageCaptchaSatisfied(captchaRequired, data.captchaVerification)) {
