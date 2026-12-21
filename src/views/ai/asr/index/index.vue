@@ -135,7 +135,9 @@
           <el-empty
             v-else-if="phase === 'ready'"
             class="h-full"
-            :description="audio ? '音频已就绪，点击左侧「开始识别」' : '请在左侧重新上传音频或录音后再识别'"
+            :description="
+              audio ? '音频已就绪，点击左侧「开始识别」' : '请在左侧重新上传音频或录音后再识别'
+            "
           />
           <!-- 识别中 -->
           <div
@@ -218,8 +220,8 @@ const MAX_FILE_SIZE = 50 * 1024 * 1024 // 选择音频的最大字节数：在�
 const modelLoading = ref(false)
 const models = ref<ModelVO[]>([]) // 可用的语音识别模型
 const modelId = ref<number>()
-const model = computed(() => models.value.find((item) => item.id === modelId.value))
-const maxSeconds = computed(() => getAsrMaxSeconds(model.value?.platform)) // 当前模型的最长音频时长
+const selectedModel = computed(() => models.value.find((item) => item.id === modelId.value))
+const maxSeconds = computed(() => getAsrMaxSeconds(selectedModel.value?.platform)) // 当前模型的最长音频时长
 
 const getModelList = async () => {
   modelLoading.value = true
@@ -378,11 +380,11 @@ const uploadAudio = async (wav: Blob): Promise<string> => {
 }
 
 const recognize = async () => {
-  if (!audio.value || !model.value) {
+  if (!audio.value || !selectedModel.value) {
     return
   }
   const currentAudio = audio.value
-  const currentModel = model.value
+  const currentModel = selectedModel.value
   resetResult()
   recognizing.value = true
   try {

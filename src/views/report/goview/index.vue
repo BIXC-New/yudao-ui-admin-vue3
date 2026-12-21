@@ -9,7 +9,7 @@
       referrerpolicy="no-referrer"
       allowfullscreen
       class="w-full border-0 h-[calc(100vh-var(--top-tool-height)-var(--tags-view-height)-var(--app-content-padding)-var(--app-content-padding)-2px)]"
-    />
+    ></iframe>
     <el-empty v-else description="未配置可用的 GoView 独立地址，请联系管理员。" />
   </ContentWrap>
 </template>
