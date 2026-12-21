@@ -121,7 +121,10 @@ import { Qrcode } from '@/components/Qrcode'
 import * as PayOrderApi from '@/api/pay/order'
 import { PayChannelEnum, PayDisplayModeEnum, PayOrderStatusEnum } from '@/utils/constants'
 import { formatDate } from '@/utils/formatTime'
+import { getPaymentProviderUrl } from '@/utils/provider-navigation'
 import { useTagsViewStore } from '@/store/modules/tagsView'
+import { buildCashierReturnPath, getCashierReturnLocation } from './return-path'
+import type { CashierResult } from './return-path'
 
 // 导入图标
 import svg_alipay_pc from '@/assets/svgs/pay/icon/alipay_pc.svg'
@@ -145,7 +148,7 @@ const { push, currentRoute } = useRouter() // 路由
 const { delView } = useTagsViewStore() // 视图操作
 
 const id = ref<number>() // 支付单号
-const returnUrl = ref<string | undefined>(undefined) // 支付完的回调地址
+let businessReturn: URL | undefined // 支付完成后的站内业务页面
 const loading = ref(false) // 支付信息的 loading
 const payOrder = ref<PayOrderApi.OrderVO>({} as PayOrderApi.OrderVO) // 支付信息
 const channelsAlipay = [
@@ -308,7 +311,7 @@ const submit0 = async (channelCode) => {
     const formData = {
       id: id.value,
       channelCode: channelCode,
-      returnUrl: location.href, // 支付成功后，支付渠道跳转回当前页；再由当前页，跳转回 {@link returnUrl} 对应的地址
+      returnUrl: getGatewayReturnUrl(), // 支付渠道返回当前收银台，再由收银台回到站内业务页面
       ...buildSubmitParam(channelCode)
     }
     const data = await PayOrderApi.submitOrder(formData)
@@ -316,7 +319,9 @@ const submit0 = async (channelCode) => {
 
     // 展示对应的界面
     if (data.displayMode === PayDisplayModeEnum.URL.mode) {
-      displayUrl(channelCode, data)
+      if (!displayUrl(channelCode, data)) {
+        return
+      }
     } else if (data.displayMode === PayDisplayModeEnum.QR_CODE.mode) {
       displayQrCode(channelCode, data)
     } else if (data.displayMode === PayDisplayModeEnum.APP.mode) {
@@ -352,9 +357,14 @@ const buildSubmitParam = (channelCode) => {
 }
 
 /** 提交支付后，URL 的展示形式 */
-const displayUrl = (_channelCode, data) => {
-  location.href = data.displayContent
-  submitLoading.value = false
+const displayUrl = (channelCode: string, data: { displayContent?: string }) => {
+  const url = getPaymentProviderUrl(channelCode, data.displayContent)
+  if (!url) {
+    message.error('支付渠道返回的地址无效')
+    return false
+  }
+  window.location.assign(url)
+  return true
 }
 
 /** 提交支付后（扫码支付） */
@@ -418,36 +428,28 @@ const clearQueryInterval = () => {
   interval.value = undefined
 }
 
-/**
- * 回到业务的 URL
- *
- * @param payResult 支付结果
- *                  ① success：支付成功
- *                  ② cancel：取消支付
- *                  ③ close：支付已关闭
- */
-const goReturnUrl = (payResult) => {
-  // 清理任务
-  clearQueryInterval()
-
-  // 未配置的情况下，只能关闭
-  if (!returnUrl.value) {
-    delView(unref(currentRoute))
-    return
+/** 支付渠道的回调保留已校验的业务路径，不透传不支持的回跳参数。 */
+const getGatewayReturnUrl = () => {
+  const url = new URL(location.href)
+  url.search = ''
+  if (id.value) {
+    url.searchParams.set('id', String(id.value))
   }
+  if (businessReturn) {
+    url.searchParams.set(
+      'returnUrl',
+      businessReturn.pathname + businessReturn.search + businessReturn.hash
+    )
+  }
+  return url.href
+}
 
-  const url =
-    returnUrl.value.indexOf('?') >= 0
-      ? returnUrl.value + '&payResult=' + payResult
-      : returnUrl.value + '?payResult=' + payResult
-  // 如果有配置，且是 http 开头，则浏览器跳转
-  if (returnUrl.value.indexOf('http') === 0) {
-    location.href = url
-  } else {
-    delView(unref(currentRoute))
-    push({
-      path: url
-    })
+/** 返回业务页面；无合法返回路径时只关闭收银台标签。 */
+const goReturnUrl = (result: CashierResult) => {
+  clearQueryInterval()
+  delView(unref(currentRoute))
+  if (businessReturn) {
+    void push(buildCashierReturnPath(businessReturn, result))
   }
 }
 
@@ -456,9 +458,7 @@ onMounted(() => {
   if (typeof route.query.id === 'string') {
     id.value = parseId(route.query.id)
   }
-  if (typeof route.query.returnUrl === 'string') {
-    returnUrl.value = decodeURIComponent(route.query.returnUrl)
-  }
+  businessReturn = getCashierReturnLocation(route.query.returnUrl, location.origin)
   getDetail()
 })
 

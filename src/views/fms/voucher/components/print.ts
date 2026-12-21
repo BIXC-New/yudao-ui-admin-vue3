@@ -56,8 +56,9 @@ export function buildVoucherPrintHtml(
   setting: VoucherPrintSetting
 ) {
   const { width, height } = getPaperSize(setting)
-  const marginTop = VOUCHER_PRINT_BASE_MARGIN + setting.marginTop
-  const marginLeft = VOUCHER_PRINT_BASE_MARGIN + setting.marginLeft
+  const marginTop = VOUCHER_PRINT_BASE_MARGIN + printNumber(setting.marginTop, 0, 0, height)
+  const marginLeft = VOUCHER_PRINT_BASE_MARGIN + printNumber(setting.marginLeft, 0, 0, width)
+  const fontSize = printNumber(setting.fontSize, DEFAULT_VOUCHER_PRINT_SETTING.fontSize, 12, 24)
   const pages = buildVoucherPrintPages(vouchers)
   const content = pages.map((page) => buildVoucherPageHtml(companyName, page)).join('')
   return buildPrintDocument(
@@ -67,7 +68,7 @@ export function buildVoucherPrintHtml(
         @page { size: ${width}mm ${height}mm; margin: ${marginTop}mm ${VOUCHER_PRINT_BASE_MARGIN}mm ${VOUCHER_PRINT_BASE_MARGIN}mm ${marginLeft}mm; }
         .voucher-page { width: ${width}mm; min-height: ${height}mm; padding: 8mm; }
       `,
-    setting.fontSize
+    fontSize
   )
 }
 
@@ -208,12 +209,22 @@ function buildPrintDocument(title: string, content: string, pageStyle: string, f
     </html>`
 }
 
+const printNumber = (value: unknown, fallback: number, minimum: number, maximum: number) =>
+  typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(maximum, Math.max(minimum, value))
+    : fallback
+
 /** 根据纸张和方向获得实际打印尺寸 */
 function getPaperSize(setting: VoucherPrintSetting) {
-  const rawSize =
-    setting.paperType === 'CUSTOM'
-      ? { width: setting.width, height: setting.height }
-      : STANDARD_PAPER_SIZE[setting.paperType]
+  let rawSize = STANDARD_PAPER_SIZE.B5
+  if (setting.paperType === 'CUSTOM') {
+    rawSize = {
+      width: printNumber(setting.width, DEFAULT_VOUCHER_PRINT_SETTING.width, 1, 1000),
+      height: printNumber(setting.height, DEFAULT_VOUCHER_PRINT_SETTING.height, 1, 1000)
+    }
+  } else if (setting.paperType === 'A4') {
+    rawSize = STANDARD_PAPER_SIZE.A4
+  }
   const shortSide = Math.min(rawSize.width, rawSize.height)
   const longSide = Math.max(rawSize.width, rawSize.height)
   return setting.orientation === 'landscape'

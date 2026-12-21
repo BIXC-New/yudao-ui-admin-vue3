@@ -7,6 +7,7 @@
 import { gantt } from 'dhtmlx-gantt'
 import 'dhtmlx-gantt/codebase/dhtmlxgantt.css'
 import { BarcodeBizTypeEnum } from '@/views/mes/utils/constants'
+import { renderGanttTaskLabel, toGanttBarColor, toGanttDisplayText } from './gantt-display'
 
 /**
  * GanttChart - 甘特图组件
@@ -116,23 +117,9 @@ const initGantt = () => {
   gantt.plugins({ marker: true, tooltip: true })
   addTodayMarker()
 
-  // 甘特条上的文本
-  gantt.templates.task_text = (_start: any, _end: any, task: any) => {
-    const percent = Math.round((task.progress || 0) * 100)
-    if (task.type === 'project') {
-      return `<b>生产工单:</b> ${task.text} <span>完成比例：${percent}%</span>`
-    }
-    return `<b>生产任务:</b> ${task.process || ''} ${task.text} <span>完成比例：${percent}%</span>`
-  }
-
-  // 鼠标悬浮提示
-  gantt.templates.tooltip_text = (_start: any, _end: any, task: any) => {
-    const percent = Math.round((task.progress || 0) * 100)
-    if (task.type === 'project') {
-      return `<b>生产工单:</b> ${task.text} <span>完成比例：${percent}%</span>`
-    }
-    return `<b>生产任务:</b> ${task.process || ''} ${task.text} <span>完成比例：${percent}%</span>`
-  }
+  // 甘特条和悬浮提示都使用同一组已转义的显示字段。
+  gantt.templates.task_text = (_start, _end, task) => renderGanttTaskLabel(task)
+  gantt.templates.tooltip_text = (_start, _end, task) => renderGanttTaskLabel(task)
 
   // 任务颜色模板
   gantt.templates.task_class = (_start: any, _end: any, task: any) => {
@@ -187,6 +174,10 @@ const loadData = (tasks: any[]) => {
   const transformed = {
     data: tasks.map((item: any) => ({
       ...item,
+      text: toGanttDisplayText(item.text),
+      workstation: toGanttDisplayText(item.workstation),
+      process: toGanttDisplayText(item.process),
+      color: toGanttBarColor(item.color),
       type: TYPE_MAP[item.type] || item.type,
       start_date: item.startDate ? new Date(item.startDate) : undefined,
       end_date: item.endDate ? new Date(item.endDate) : undefined

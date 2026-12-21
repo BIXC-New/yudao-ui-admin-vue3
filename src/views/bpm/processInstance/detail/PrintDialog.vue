@@ -66,7 +66,8 @@ const printData = ref()
 const userName = computed(() => userStore.user.nickname ?? '')
 const printTime = ref(formatDate(new Date(), 'YYYY-MM-DD HH:mm'))
 const formFields = ref<FormFieldItem[]>([])
-const printDataMap = ref<Record<string, string>>({})
+const printDataMap = ref<Record<string, string>>(Object.create(null))
+const printTextMap = ref<Record<string, string>>({})
 const fieldsPermission = ref<Record<string, string>>() // 表单字段权限，沿用审批详情的计算结果
 const BusinessFormComponent = shallowRef<any>()
 
@@ -327,8 +328,8 @@ const loadPrintLookupMaps = async (formFieldsObj: FormFieldRule[]) => {
         apiSelectOptionsMap.set(key, [])
         try {
           apiSelectOptionsMap.set(key, (await getApiSelectOptions(getApiSelectProps(item))) ?? [])
-        } catch (e) {
-          console.warn(`[loadPrintLookupMaps][接口选择器(${item.field}) 加载选项失败]`, e)
+        } catch {
+          console.warn('[loadPrintLookupMaps] 接口选择器加载选项失败')
         }
       })
   )
@@ -501,18 +502,20 @@ const formatSubFormField = (rule: FormFieldRule, value: unknown, lookupMaps: Pri
 const initPrintDataMap = () => {
   if (!printData.value) return
 
-  printDataMap.value['startUser'] = printData.value.processInstance.startUser?.nickname || ''
-  printDataMap.value['startUserDept'] = printData.value.processInstance.startUser?.deptName || ''
-  printDataMap.value['processName'] = printData.value.processInstance.name
-  printDataMap.value['processNum'] = String(printData.value.processInstance.id ?? '')
-  printDataMap.value['startTime'] = formatDate(printData.value.processInstance.startTime)
-  printDataMap.value['endTime'] = formatDate(printData.value.processInstance.endTime)
-  printDataMap.value['processStatus'] = String(
-    getDictLabel(DICT_TYPE.BPM_PROCESS_INSTANCE_STATUS, printData.value.processInstance.status) ??
-      ''
-  )
-  printDataMap.value['printUser'] = userName.value
-  printDataMap.value['printTime'] = printTime.value
+  const instance = printData.value.processInstance
+  printTextMap.value = {
+    startUser: instance.startUser?.nickname || '',
+    startUserDept: instance.startUser?.deptName || '',
+    processName: instance.name,
+    processNum: String(instance.id ?? ''),
+    startTime: formatDate(instance.startTime),
+    endTime: formatDate(instance.endTime),
+    processStatus: String(
+      getDictLabel(DICT_TYPE.BPM_PROCESS_INSTANCE_STATUS, instance.status) ?? ''
+    ),
+    printUser: userName.value,
+    printTime: printTime.value
+  }
 }
 
 const getPrintTemplateHTML = () => {
@@ -529,7 +532,20 @@ const getPrintTemplateHTML = () => {
   // 替换 mentions
   const mentions = doc.querySelectorAll('[data-w-e-type="mention"]')
   mentions.forEach((item) => {
-    const mentionId = JSON.parse(decodeURIComponent(item.getAttribute('data-info') ?? ''))['id']
+    let mentionId: unknown
+    try {
+      mentionId = JSON.parse(decodeURIComponent(item.getAttribute('data-info') ?? ''))?.id
+    } catch {
+      return
+    }
+    if (typeof mentionId !== 'string' && typeof mentionId !== 'number') {
+      return
+    }
+    if (Object.hasOwn(printTextMap.value, mentionId)) {
+      item.textContent = printTextMap.value[mentionId]
+      return
+    }
+    // 上传文件、富文本等表单项保留结构，最终输出经过 DOMPurify 指令。
     item.innerHTML = printDataMap.value[mentionId] ?? ''
   })
   // 替换流程记录
@@ -559,7 +575,7 @@ const getPrintTemplateHTML = () => {
     })
   }
   processRecords.forEach((item) => {
-    item.innerHTML = processRecordTable.outerHTML
+    item.replaceChildren(processRecordTable.cloneNode(true))
   })
   // 返回 html
   return doc.body.innerHTML

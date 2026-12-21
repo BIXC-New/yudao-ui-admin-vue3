@@ -135,14 +135,13 @@ export function isServerHost(value?: null | string): boolean {
     const parts = address.split('::')
     if (
       parts.length > 2 ||
-      !parts.every((part) => part === '' || /^[\da-f]{1,4}(?::[\da-f]{1,4})*$/i.test(part))
+      !parts.every((part) => !part || part.split(':').every((word) => /^[\da-f]{1,4}$/i.test(word)))
     )
       return false
     const count = parts.reduce((total, part) => total + (part ? part.split(':').length : 0), 0)
     return parts.length === 2 ? count < 8 : count === 8
   }
   if (/^\d+(?:\.\d+){3}$/.test(value)) return ipv4.test(value)
-  return /^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?(?:\.[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?)*\.?$/i.test(
-    value
-  )
+  const hostname = value.endsWith('.') ? value.slice(0, -1) : value
+  return hostname.split('.').every((label) => /^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?$/i.test(label))
 }

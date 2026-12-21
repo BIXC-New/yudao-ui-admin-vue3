@@ -86,7 +86,14 @@ function toConversationDO(conversation: Conversation): ConversationDO {
     atAll: conversation.atAll,
     atMessageId: conversation.atMessageId,
     atAllMessageId: conversation.atAllMessageId,
-    draft: draft ? { ...draft, reply: draft.reply ? { ...draft.reply } : undefined } : undefined,
+    draft: draft
+      ? {
+          // IndexedDB 不接受响应式 Proxy；只写新的结构字段，不继续持久化旧 HTML。
+          nodes: draft.nodes ? JSON.parse(JSON.stringify(draft.nodes)) : undefined,
+          plain: draft.plain,
+          reply: draft.reply ? { ...draft.reply } : undefined
+        }
+      : undefined,
     clientConversationId: getClientConversationId(conversation.type, conversation.targetId)
   }
 }
@@ -143,7 +150,10 @@ function applyConversationUnreadState(
     if (message.atUserIds?.includes(userId) && compareId(message.id, atMessageId || 0) > 0) {
       atMessageId = message.id
     }
-    if (message.atUserIds?.includes(IM_AT_ALL_USER_ID) && compareId(message.id, atAllMessageId || 0) > 0) {
+    if (
+      message.atUserIds?.includes(IM_AT_ALL_USER_ID) &&
+      compareId(message.id, atAllMessageId || 0) > 0
+    ) {
       atAllMessageId = message.id
     }
   }
@@ -512,7 +522,10 @@ export const useConversationStore = defineStore('imConversationStore', {
         const conversation =
           changedConversations.get(clientConversationId) ||
           (currentConversation ? { ...currentConversation } : undefined)
-        if (conversation && compareId(record.messageId, conversation.reportedReadMessageId || 0) > 0) {
+        if (
+          conversation &&
+          compareId(record.messageId, conversation.reportedReadMessageId || 0) > 0
+        ) {
           conversation.reportedReadMessageId = record.messageId
           changedConversations.set(clientConversationId, conversation)
         }
@@ -1129,7 +1142,7 @@ export const useConversationStore = defineStore('imConversationStore', {
       }
       const existing = this.getConversationDraft(conversation)
       this.setConversationDraft(conversation, {
-        html: existing?.html ?? '',
+        nodes: existing?.nodes,
         plain: existing?.plain ?? '',
         reply: quote
       })

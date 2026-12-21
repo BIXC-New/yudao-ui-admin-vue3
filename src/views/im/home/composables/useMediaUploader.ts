@@ -366,15 +366,15 @@ export const useMediaUploader = () => {
         createUploadProgressHandler(conversation, clientMessageId)
       )) as { data?: string }
       url = res?.data
-    } catch (e) {
-      console.error(`[IM] ${handler.kind}上传失败`, e)
+    } catch {
+      console.error('[IM] 媒体消息上传失败', { kind: handler.kind })
     }
     if (!url) {
       markMediaFailed(conversation.type, conversation.targetId, clientMessageId)
       return clientMessageId
     }
     if (!isOpenableUrl(url)) {
-      console.warn(`[IM] ${handler.kind}上传返回了不支持打开的 URL`, { url })
+      console.warn('[IM] 媒体消息上传返回了不支持的地址', { kind: handler.kind })
       message.warning('上传返回的文件地址不支持打开')
       markMediaFailed(conversation.type, conversation.targetId, clientMessageId)
       return clientMessageId

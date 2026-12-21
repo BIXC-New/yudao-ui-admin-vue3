@@ -136,6 +136,7 @@ import { useIcon } from '@/hooks/web/useIcon'
 
 import * as authUtil from '@/utils/auth'
 import { buildSocialRedirectUri } from '@/utils/social'
+import { getSocialProviderUrl } from '@/utils/provider-navigation'
 import * as LoginApi from '@/api/login'
 import { imageCaptchaSatisfied } from '@/api/login/imageCaptchaPolicy'
 import {
@@ -400,7 +401,19 @@ const doSocialLogin = async (type: number) => {
     })
 
     // 进行跳转
-    window.location.href = await LoginApi.socialAuthRedirect(type, encodeURIComponent(redirectUri))
+    try {
+      const url = getSocialProviderUrl(
+        type,
+        await LoginApi.socialAuthRedirect(type, encodeURIComponent(redirectUri))
+      )
+      if (!url) {
+        message.error('授权平台返回的地址无效')
+        return
+      }
+      window.location.assign(url)
+    } finally {
+      loginLoading.value = false
+    }
   }
 }
 // 取消记住我时，立即清除已缓存的登录信息

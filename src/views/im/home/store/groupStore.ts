@@ -273,7 +273,7 @@ export const useGroupStore = defineStore('imGroupStore', {
       const records = JSON.parse(JSON.stringify(members)) as GroupMemberDO[]
       void enqueueConversationWrite(clientConversationId, () =>
         this.saveGroupMemberListRecord(groupId, records, db)
-      ).catch((e) => console.warn(`[IM groupStore] 本地群成员缓存写入失败 (groupId=${groupId})`, e))
+      ).catch(() => console.warn('[IM groupStore] 本地群成员缓存写入失败'))
     },
 
     // ==================== 远端拉取 ====================

@@ -1,3 +1,5 @@
+import type { DraftNode } from '@/views/im/home/pages/conversation/components/input/draft-nodes'
+
 // ==================== WebSocket 帧 / 事件 ====================
 
 // 后端 WebSocket 统一帧结构：{ type, content }
@@ -114,7 +116,7 @@ export interface Conversation {
   atAllMessageId?: number // 最近一次未读 @全体成员的消息编号，用于点击提醒后定位
   reportedReadMessageId?: number // 已上报到服务端的最大已读消息编号
   draft?: {
-    html: string // 输入框 HTML
+    nodes?: DraftNode[] // 输入框文本、换行和 @ 成员节点；旧草稿回退到纯文本
     plain: string // 输入框纯文本
     reply?: QuoteMessage // 引用消息
   } // 输入框草稿

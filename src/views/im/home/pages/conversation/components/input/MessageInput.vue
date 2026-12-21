@@ -38,6 +38,7 @@
         @input="onInput"
         @scroll.passive="onEditorScroll"
         @paste.prevent="onPaste"
+        @drop.prevent
       ></div>
 
       <!-- 引用预览条 -->
@@ -194,6 +195,7 @@ import {
   withQuotePayload
 } from '@/views/im/utils/message'
 
+import { captureDraftNodes, restoreDraftNodes } from './draft-nodes'
 import FacePicker from './FacePicker.vue'
 import MentionPicker from './MentionPicker.vue'
 import VoiceRecorder from './VoiceRecorder.vue'
@@ -270,7 +272,7 @@ function syncDraftToStore(editor: HTMLDivElement) {
   const { text } = collectFromEditor(editor)
   const existing = conversationStore.getConversationDraft(conversation)
   conversationStore.setConversationDraft(conversation, {
-    html: editor.innerHTML,
+    nodes: captureDraftNodes(editor, String(IM_AT_ALL_USER_ID)),
     plain: text,
     reply: existing?.reply
   })
@@ -284,10 +286,10 @@ function restoreDraftToEditor() {
   }
   const conversation = conversationStore.activeConversation
   const draft = conversation ? conversationStore.getConversationDraft(conversation) : undefined
-  editor.innerHTML = draft?.html || ''
+  restoreDraftNodes(editor, draft?.nodes, draft?.plain, String(IM_AT_ALL_USER_ID))
   applyEditorUiState(editor)
   // 把光标移到末尾，让用户接着输入；空内容直接 focus 即可
-  if (draft?.html) {
+  if (editor.hasChildNodes()) {
     placeCaretAtEnd(editor)
   }
 }
@@ -368,7 +370,7 @@ function collectFromEditor(root: HTMLElement): { text: string; atUserIds: number
  * 1. 防御：canSend 是 false（trim 后空 / 没激活会话）或 editor 没 mount → 直接 return
  * 2. 收集：DOM walk 拿到要发送的文本 + atUserIds
  * 3. 二次防御：collectFromEditor 走 trim，可能比 syncEditorState 更严格（例如全 ZWSP），仍空就 return
- * 4. 清空 + 同步状态：先清 innerHTML 再 syncEditorState 让 placeholder / canSend 一起回归
+ * 4. 清空 + 同步状态：先清空编辑器再 syncEditorState 让 placeholder / canSend 一起回归
  *    （顺序很重要：先清后 sync，否则 sync 看到旧内容会误判）
  * 5. 上送：atUserIds 非空才传，避免发空数组；quote 由 clearConversationDraft 前抓取，确保引用条立即消失
  */
@@ -384,7 +386,7 @@ async function handleSend(options?: { receipt?: boolean }) {
   // 1. 抓 quote 后清空 editor + 当前会话草稿（包含 reply）；syncEditorState 后 plain / reply 都为空
   //    store 内部会自动清理，但显式 clearConversationDraft 能立即同步、不依赖 debounce 时序，列表上的 [草稿] 立即消失
   const replyQuote = replyTarget.value
-  editor.innerHTML = ''
+  editor.replaceChildren()
   if (conversationStore.activeConversation) {
     conversationStore.clearConversationDraft(conversationStore.activeConversation)
   }

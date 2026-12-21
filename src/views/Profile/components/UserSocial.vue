@@ -26,6 +26,7 @@ import { SystemUserSocialTypeEnum } from '@/utils/constants'
 import { getBindSocialUserList } from '@/api/system/social/user'
 import { socialAuthRedirect, socialBind, socialUnbind } from '@/api/system/user/socialUser'
 import { buildSocialRedirectUri, clearSocialCallback, getSocialCallback } from '@/utils/social'
+import { getSocialProviderUrl } from '@/utils/provider-navigation'
 import { useTagsViewStore } from '@/store/modules/tagsView'
 
 defineOptions({ name: 'UserSocial' })
@@ -92,7 +93,12 @@ const bind = (row) => {
   const redirectUri = buildSocialRedirectUri(resolve('/user/profile').href, { type: row.type })
   // 进行跳转
   socialAuthRedirect(row.type, encodeURIComponent(redirectUri)).then((res) => {
-    window.location.href = res
+    const url = getSocialProviderUrl(row.type, res)
+    if (!url) {
+      message.error('授权平台返回的地址无效')
+      return
+    }
+    window.location.assign(url)
   })
 }
 const unbind = async (row) => {

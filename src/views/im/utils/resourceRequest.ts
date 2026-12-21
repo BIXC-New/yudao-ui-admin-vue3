@@ -83,7 +83,7 @@ function finishResourceRequest(
   if (entry.trailingExecute) {
     void runResourceRequest(key, entry.trailingExecute, {
       mode: ResourceRequestMode.SINGLE_FLIGHT
-    }).catch((error) => console.warn(`[IM] 尾随刷新 ${key} 失败`, error))
+    }).catch(() => console.warn('[IM] 尾随刷新失败'))
   }
 }
 

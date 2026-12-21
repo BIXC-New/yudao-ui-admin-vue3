@@ -1,3 +1,4 @@
+import { isValidEmailAddress } from '@/utils/email-address'
 import { useI18n } from '@/hooks/web/useI18n'
 import { FormItemRule } from 'element-plus'
 
@@ -69,7 +70,7 @@ export const useValidator = () => {
   const email = (message?: string): FormItemRule => {
     return {
       validator: ((_, val) => {
-        if (!isEmptyValue(val) && !/^(\w-*\.*)+@(\w-?)+(\.\w{2,})+$/.test(String(val))) {
+        if (!isEmptyValue(val) && !isValidEmailAddress(String(val))) {
           return Promise.reject(new Error(message || t('common.email')))
         }
         return Promise.resolve()
